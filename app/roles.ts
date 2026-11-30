@@ -67,6 +67,18 @@ const NAV_ITEMS: NavItem[] = [
     roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
     group: 'section',
   },
+  // Rankings: Massey's men's college basketball team ratings, by association.
+  // A sports browse surface, so it sits beside Games -- NOT beside Leaderboard,
+  // which is fan POINTS. The two are different things that share a word for
+  // "ordered list"; do not merge them. Every role, matching the backend's
+  // GET /rankings/massey/cb (all authenticated roles). THIS NAV ITEM IS THE
+  // PAGE'S ONLY DOOR -- nothing else links to /rankings -- so it must stay.
+  {
+    href: '/rankings',
+    label: 'Rankings',
+    roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
+    group: 'section',
+  },
   // Contests: browse open pick'em contests, enter, fill a pick sheet, follow the
   // leaderboard. A play surface, so it carries a nav LINK for every role (unlike
   // /picks + /leaderboard, whose pages are open to all but whose links are
@@ -390,6 +402,13 @@ const PAGE_ACCESS: Array<{ match: (path: string) => boolean; roles: Role[] }> = 
   // page that IS nav-reached, so the intent should be legible here.
   {
     match: (p) => p === '/discover',
+    roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
+  },
+  // Massey rankings: every authenticated role, same as the backend route and
+  // the nav item above. Listed explicitly for the same reason as /discover --
+  // an all-roles page that IS nav-reached.
+  {
+    match: (p) => p === '/rankings',
     roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
   },
   // The points surfaces. Open to EVERY authenticated role: the backend puts no

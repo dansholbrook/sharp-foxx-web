@@ -23944,3 +23944,55 @@ main .tseason__table { display: table; overflow: visible; max-width: none; white
 .tseason__res--w, .tseason__res--l { font-weight: 700; color: var(--text); }
 /* The summary table keeps a reading measure on desktop so each number sits by its label. */
 .tseason__table:not(.tseason__table--factors) { max-width: 640px; }
+
+/* ============================================================================
+   RANKINGS (/rankings) -- Massey's men's college basketball ratings. MOBILE IS
+   THE BASE; existing tokens only. The table scrolls inside its own box with the
+   team column sticky (the .boxscore__scroll rule), so the page never scrolls
+   sideways. Linked team names are styled QUIETLY -- text colour, underline on
+   hover -- so the ~15% of rows that are plain text read as deliberate, not as
+   broken links.
+   ============================================================================ */
+.rankings-page { max-width: 1080px; }
+/* Eight associations do not fit one row on a phone; .points-tabs never wraps. */
+.rankings-tabs { flex-wrap: wrap; gap: 8px; }
+.rankings__explain { margin: 0 0 10px; font-size: 0.8rem; line-height: 1.5; color: var(--muted); max-width: 640px; }
+.rankings__updated { color: var(--muted); }
+.rankings__scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.rankings__table { width: 100%; border-collapse: collapse; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+main .rankings__table { display: table; overflow: visible; max-width: none; }
+.rankings__table th, .rankings__table td { padding: 9px 10px; vertical-align: top; white-space: nowrap; text-transform: none; letter-spacing: normal; }
+.rankings__table thead th { font-size: 0.68rem; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--border); }
+.rankings__table tbody td, .rankings__table tbody th { color: var(--text); border-bottom: 1px solid var(--border); }
+.rankings__table tbody tr:last-child td, .rankings__table tbody tr:last-child th { border-bottom: 0; }
+.rankings__table abbr { text-decoration: none; cursor: help; }
+.rankings__sub { display: block; margin-top: 2px; font-size: 0.7rem; font-weight: 400; color: var(--muted); }
+.rankings__rank-num { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+/* The team column: left, sticky, capped on a phone so the numbers stay on screen. */
+.rankings__table .rankings__team {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--panel);
+  text-align: left;
+  font-weight: 600;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 640px) { .rankings__table .rankings__team { max-width: 300px; } }
+.rankings__table thead .rankings__team { font-weight: 700; color: var(--muted); }
+.rankings__team-link, .rankings__team-plain { color: var(--text); font-weight: 600; }
+.rankings__team-link:hover { color: var(--accent-hover); text-decoration: underline; }
+.rankings__nogames { color: var(--muted); }
+.rankings__power { font-weight: 700; }
+/* Massey's global rank is secondary: smaller and muted, never the row's lead. */
+.rankings__global { font-size: 0.78rem; color: var(--muted) !important; }
+.rankings__count { margin: 10px 0 0; font-size: 0.78rem; color: var(--muted); }
+.rankings__more { margin-top: 10px; }

@@ -1979,6 +1979,72 @@ export type TeamSeasonView =
 export const getTeamSeason = (token: string, id: string) =>
   authGet<TeamSeasonView>(`/teams/${encodeURIComponent(id)}/season`, token);
 
+// ---- MASSEY RANKINGS (GET /rankings/massey/cb) -- mirrors the API's RankingsService.
+// Massey's men's college basketball ratings, ONE generation per response: the
+// latest fetch for `season`, or with season omitted the latest fetch of the
+// latest season stored (the response's `season` says which). EVERY rated team,
+// linked or not: name, conference, division and state are Massey's on every
+// row; our team appears only under `team`, and only `resolved` has an id to
+// link to.
+//   * power.rank / offense.rank / defense.rank: Massey's GLOBAL ranks, out of
+//     generation.fileRowCount -- every team in Massey's file, two-year and
+//     Canadian schools included -- as given.
+//   * power.associationRank: computed by the API over every rated team in the
+//     row's association in this generation; filters and paging never renumber it.
+//   * generation.teamCount: rows stored (four-year); fileRowCount: rows in the file.
+//   * associations: every association in the generation with its team count,
+//     ignoring filters, largest first.
+//   * record.raw '-' = no games yet: wins, losses and pct are null and the
+//     ratings rest on Massey's preseason estimate, not results.
+//   * ratings and pct are numeric STRINGS ("8.020") -- no math on them here.
+//   * attribution is required by Massey's permission to display: render it visibly.
+export type MasseyTeamLink =
+  | { status: 'resolved'; id: string; conference: { id: string; name: string } | null }
+  | { status: 'not_linked' }
+  | { status: 'no_team' }
+  | { status: 'ambiguous' };
+export interface MasseyRanking {
+  providerId: string;
+  name: string;
+  shortName: string;
+  association: string;
+  division: string | null;
+  conference: string | null;
+  state: string | null;
+  team: MasseyTeamLink;
+  record: { raw: string; wins: number | null; losses: number | null };
+  pct: string | null;
+  power: { rating: string; rank: number; associationRank: number; associationSize: number };
+  offense: { rating: string; rank: number };
+  defense: { rating: string; rank: number };
+}
+export interface MasseyRankingsView {
+  source: 'massey';
+  sport: 'cb';
+  season: number;
+  attribution: { text: string; url: string };
+  generation: { fetchedAt: string; teamCount: number; fileRowCount: number };
+  associations: Array<{ name: string; teamCount: number }>;
+  filters: { association: string | null; conference: string | null };
+  total: number;
+  limit: number;
+  offset: number;
+  rankings: MasseyRanking[];
+}
+export const getMasseyRankings = (
+  token: string,
+  params: { season?: number; association?: string; conference?: string; limit?: number; offset?: number } = {},
+) => {
+  const qs = new URLSearchParams();
+  if (params.season !== undefined) qs.set('season', String(params.season));
+  if (params.association) qs.set('association', params.association);
+  if (params.conference) qs.set('conference', params.conference);
+  if (params.limit !== undefined) qs.set('limit', String(params.limit));
+  if (params.offset !== undefined) qs.set('offset', String(params.offset));
+  const q = qs.toString();
+  return authGet<MasseyRankingsView>(`/rankings/massey/cb${q ? `?${q}` : ''}`, token);
+};
+
 export const getEventLineMovement = (token: string, id: string) =>
   authGet<LineMovement>(`/events/${encodeURIComponent(id)}/line-movement`, token);
 
