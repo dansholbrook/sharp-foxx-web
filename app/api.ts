@@ -7969,6 +7969,232 @@ export function bingoCallCountdown(
 }
 
 // ============================================================================
+// SQUARE BINGO — a DIFFERENT GAME from Sports Bingo above, under
+// /arena/square-bingo/[eventId]. One card per fan per game: 24 squares that are
+// sentences about the game ("Both teams score 65") and a free centre, settled
+// from the game's own box score. Nothing here is a number from 1 to 75.
+//
+// Mirrors sharp-foxx-api/src/modules/arena/square-bingo.service.ts (CardView)
+// and bingo/resolve-card.ts (Resolution). Read drizzle/square_bingo_cards.sql and
+// docs/square-bingo/FINDINGS.md before changing anything in this section.
+//
+// ----------------------------------------------------------------------------
+// !!  THE CLIENT COMPUTES NOTHING. Every hit, miss, push, void, line and pattern
+// !!  comes from GET .../resolution, which the server derives and never stores.
+//
+//   * The ONLY write is issuing a card (POST events/:eventId/card). No daub, no
+//     claim, no prize: there is no route here that could make one.
+//   * patternMasks arrive WITH THE CARD, from the card's own patterns_version,
+//     because two fans at one game can hold different pattern sets and a copy of
+//     the masks in this file would be a second source of truth that drifts. The
+//     masks are used to DRAW outlines only — whether a pattern is won is
+//     resolution.patterns, never a mask test here.
+//   * The client still has to KNOW a set to label it. A card whose
+//     patternsVersion is not in SQUARE_BINGO_PATTERN_VERSIONS, or whose masks
+//     name a key with no label, is shown with its squares and a sentence saying
+//     its patterns are unknown to this app — NEVER drawn with the newest set's
+//     names (FINDINGS §9). squareBingoPatternsKnown() is that test.
+//   * The cell label (`short`) is the server's, derived from the square's own
+//     rule and the cell's stored threshold. The cell's `text` is the square's
+//     words and is shown verbatim; nothing here abbreviates or truncates a
+//     square, because a clipped "Fewer than 130" reads as its opposite.
+//   * pushesFill is READ OFF THE CARD, never assumed: it was fixed at issue.
+// ----------------------------------------------------------------------------
+
+export type SquareBingoLeague = 'cbb' | 'nba';
+export type SquareBingoBand = 'high' | 'mid' | 'low';
+
+export interface SquareBingoSquareCell {
+  index: number; // 0-24, row-major; 12 is the free centre
+  free: false;
+  squareId: string; // a FROZEN id: its rule never changes once a card holds it
+  threshold: number | [number, number] | null; // the card's own, stored at issue
+  text: string; // the square in words, threshold substituted. THE authority.
+  short: string; // the cell label, at most 30 characters (server-derived)
+  band: SquareBingoBand;
+  cardClass?: string; // Guide cards only: Easy / Moderate / Difficult
+  corner?: 'corner' | 'stand-in'; // Guide cards only
+}
+export interface SquareBingoFreeCell {
+  index: number;
+  free: true;
+}
+export type SquareBingoCell = SquareBingoSquareCell | SquareBingoFreeCell;
+
+export interface SquareBingoCard {
+  id: string;
+  eventId: string;
+  league: SquareBingoLeague;
+  libraryVersion: string;
+  recipe: string;
+  seed: string;
+  playerSquares: boolean;
+  pushesFill: boolean;
+  patternsVersion: string;
+  issuedAt: string;
+  cells: SquareBingoCell[];
+  // Pattern key -> every instance mask (bit i = cell i). A pattern is complete when
+  // ANY instance is. Keyed by string, not by the four keys this app knows, because
+  // a newer set may name one it does not — see squareBingoPatternsKnown.
+  patternMasks: Record<string, number[]>;
+  // How this card's deal departed from its recipe's designed mix; [] = dealt exactly.
+  // Fixed at issue and stored (deal_relaxations). Today's engine cards are always [].
+  // The screen does not render it: it is a measurement fact (Drew counts and excludes
+  // relaxed cards), not something a fan acts on.
+  dealRelaxations: SquareBingoDealRelaxation[];
+}
+
+// Mirrors generate-card.ts DealRelaxation.
+export interface SquareBingoDealRelaxation {
+  rule: 'class-mix';
+  from: string;
+  to: string;
+  swaps: number;
+  wanted: Record<string, number>;
+  dealt: Record<string, number>;
+}
+
+// POST answers 201 either way; `issued` false means the card was already held.
+export interface SquareBingoIssue {
+  card: SquareBingoCard;
+  issued: boolean;
+}
+
+export type SquareBingoVoidReason =
+  | 'players-unpublished'
+  | 'score-only-team-row'
+  | 'periods-incomplete'
+  | 'minutes-unreconciled';
+
+export type SquareBingoUnresolvable =
+  | 'not-final'
+  | 'no-box-score'
+  | 'league-not-supported'
+  | 'team-row-missing'
+  | 'final-score-missing'
+  | 'team-row-disagrees-with-final';
+
+export type SquareBingoCellResult =
+  | { index: number; free: true }
+  | { index: number; free: false; squareId: string; result: 'hit' | 'miss' | 'push' }
+  | { index: number; free: false; squareId: string; result: 'void'; voidReason: SquareBingoVoidReason };
+
+export interface SquareBingoResolution {
+  eventId: string;
+  status: 'resolved' | 'partial' | 'unresolvable'; // partial = at least one void
+  unresolvable?: SquareBingoUnresolvable;
+  cardLibraryVersion: string;
+  resolverLibraryVersion: string;
+  cells: SquareBingoCellResult[]; // 25 when evaluated; EMPTY when unresolvable
+  pushesFill: boolean;
+  patternsVersion: string; // the set that judged it — the card's own
+  marks: number;
+  filled: number; // what lines and patterns were judged on
+  lines: number[]; // indexes into card.patternMasks.straight_line
+  bingo: boolean;
+  patterns: Record<string, boolean>;
+  hits: number;
+  misses: number;
+  pushes: number;
+  voids: number;
+  linesBlockedByVoid: number;
+  linesBlockedByPush: number;
+}
+
+export interface SquareBingoResolved {
+  card: SquareBingoCard;
+  resolution: SquareBingoResolution;
+}
+
+const squareBingoEventPath = (eventId: string) =>
+  `/arena/square-bingo/events/${encodeURIComponent(eventId)}/card`;
+const squareBingoCardPath = (id: string) =>
+  `/arena/square-bingo/cards/${encodeURIComponent(id)}`;
+
+// Deal the caller's card for a game, or return the one already held. 409 once the
+// game has tipped (or its start is TBA) and no card is held; 422 when the game is
+// not a cbb/nba game or no card can be dealt. Both messages are the SERVER'S
+// sentence and the page renders them as written. No age gate: a free card is free
+// play, and the gate belongs on the prize claim (not built).
+export const issueSquareBingoCard = (token: string, eventId: string) =>
+  authPost<SquareBingoIssue>(squareBingoEventPath(eventId), token, {});
+
+// The caller's card for a game. A 404 is "no card yet" — a STATE the page renders,
+// not an error — so it resolves to null (authGetOrNull).
+export const getMySquareBingoCard = (token: string, eventId: string) =>
+  authGetOrNull<SquareBingoCard>(squareBingoEventPath(eventId), token);
+
+// A card by id: its holder, or an admin. Someone else's card answers 404.
+export const getSquareBingoCard = (token: string, id: string) =>
+  authGet<SquareBingoCard>(squareBingoCardPath(id), token);
+
+// The card against the game's FINAL box score. A read: writes nothing, and after a
+// box-score correction it gives the corrected answer. Before the final it answers
+// status 'unresolvable', unresolvable 'not-final'.
+export const getSquareBingoResolution = (token: string, id: string) =>
+  authGet<SquareBingoResolved>(`${squareBingoCardPath(id)}/resolution`, token);
+
+// ---- Rendering helpers -----------------------------------------------------
+
+export const SQUARE_BINGO_FREE_INDEX = 12;
+
+// The pattern sets this app has been written for. APPEND a version here only once
+// its keys are labelled below and the screen has been checked against its masks.
+export const SQUARE_BINGO_PATTERN_VERSIONS = ['2026-12-06.1', '2026-12-08.1'] as const;
+
+// Display names only. Not masks: those come with each card.
+export const SQUARE_BINGO_PATTERN_LABELS: Readonly<Record<string, string>> = {
+  straight_line: 'Straight Line',
+  four_corners: 'Four Corners',
+  letter_x: 'Letter X',
+  foxx_trail: 'Foxx Trail',
+};
+
+// True only when this app knows the card's pattern set AND has a name for every
+// pattern in it. False is rendered as a sentence, never as a fallback.
+export function squareBingoPatternsKnown(card: SquareBingoCard): boolean {
+  if (!(SQUARE_BINGO_PATTERN_VERSIONS as readonly string[]).includes(card.patternsVersion)) return false;
+  return Object.keys(card.patternMasks).every((k) => k in SQUARE_BINGO_PATTERN_LABELS);
+}
+
+// Why a square could not be judged. Unknown reasons render the raw code rather than
+// nothing, so a new backend reason is visible the day it ships.
+export function squareBingoVoidLabel(reason: string): string {
+  switch (reason) {
+    case 'players-unpublished':
+      return 'A team’s player stats were never published, so no player square can be judged.';
+    case 'score-only-team-row':
+      return 'The box score carries a team’s score but not its totals.';
+    case 'periods-incomplete':
+      return 'The half-by-half scores are incomplete.';
+    case 'minutes-unreconciled':
+      return 'A team’s player minutes don’t add up, so minutes can’t be trusted.';
+    default:
+      return `Not judged (${reason}).`;
+  }
+}
+
+// Why a FINAL game's card has not settled yet.
+export function squareBingoUnresolvableLabel(reason: string): string {
+  switch (reason) {
+    case 'not-final':
+      return 'The game isn’t final yet.';
+    case 'no-box-score':
+      return 'The box score hasn’t arrived yet.';
+    case 'league-not-supported':
+      return 'This league has no box-score settlement.';
+    case 'team-row-missing':
+      return 'A team’s line is missing from the box score.';
+    case 'final-score-missing':
+      return 'The final score hasn’t been recorded.';
+    case 'team-row-disagrees-with-final':
+      return 'The box score disagrees with the final score; the card waits for a correction.';
+    default:
+      return `Not settled (${reason}).`;
+  }
+}
+
+// ============================================================================
 // THE FAN'S OWN INVENTORY — GET /me/items. Every badge, pennant and trophy the
 // caller owns, from every game, in one read.
 //

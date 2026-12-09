@@ -1413,6 +1413,24 @@ export default function GamePage() {
               {/* The reason this page exists for a feed game. Renders on every
                   game (an upcoming one can carry open questions pre-tip) but
                   only polls while live. */}
+              {/* SQUARE BINGO, the way in (/arena/square-bingo/[eventId]). The
+                  game is cbb or nba only, but THIS PAGE CANNOT SEE THE LEAGUE:
+                  EventDetail carries sport and gender, not the cbb/nba ref the
+                  API deals by (team_external_refs). So the gate here is the
+                  nearest honest proxy -- men's basketball -- and the server is
+                  the authority: a men's game that is neither cbb nor nba (a
+                  non-D1 opponent's league, say) gets its 422 sentence on the
+                  card page, rendered as written, not a broken screen. */}
+              {event.sport === 'basketball' && event.homeGender !== 'womens' && event.awayGender !== 'womens' && (
+                <section className="sqb-entry">
+                  <Link href={`/arena/square-bingo/${encodeURIComponent(event.id)}`} className="sqb-entry__link">
+                    <span className="sqb-entry__title">Square Bingo</span>
+                    <span className="sqb-entry__sub">
+                      {event.status === 'scheduled' ? 'Get a free card before tip-off' : 'Your card for this game'}
+                    </span>
+                  </Link>
+                </section>
+              )}
               <PredictionsSection token={token} eventId={id} live={live} />
             </div>
           ) : (

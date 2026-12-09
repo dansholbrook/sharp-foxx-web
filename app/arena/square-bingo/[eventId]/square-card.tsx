@@ -1,0 +1,312 @@
+'use client';
+
+// ============================================================================
+// THE SQUARE BINGO CARD — 24 sentences and a free centre, on a phone.
+//
+// FOLLOWS /arena/bingo/bingo-card.tsx: designed at 390px, five minmax(0, 1fr)
+// tracks, one breakpoint that only stops the cells growing into slabs. The
+// arithmetic for THIS grid (wider cells than number bingo's ~58px, because a
+// sentence is not two digits) is in the CSS section header, `SQUARE BINGO`.
+//
+// THE HARD PROBLEM IS 25 SENTENCES IN ~70px CELLS, and it is solved by not
+// putting sentences in the cells:
+//   * THE CELL SHOWS THE SERVER'S LABEL (`short`, at most 30 characters, derived
+//     from the square's own rule and the cell's stored threshold). Never a
+//     client-side truncation or abbreviation: a clipped "Fewer than 130
+//     combined" reads as its opposite, and an abbreviation table here would be
+//     a second copy of the square library that drifts.
+//   * THE SENTENCE IS ONE TAP AWAY. A tap SELECTS a cell and the panel under the
+//     grid shows the square verbatim (`text`), with its result or void reason.
+//   * "Show all 24" lists every sentence in grid order, which is also the order
+//     a screen reader meets them; each cell's aria-label is its full sentence
+//     plus its state.
+//
+// A TAP INSPECTS; IT NEVER DAUBS. Number bingo makes nothing tappable because a
+// tap there would teach the fan their tap matters on a card whose marks are
+// already decided. Here the tap reveals information and changes nothing — the
+// result is server-computed (resolution), and the panel copy says so. There is
+// no daub, no claim and no write anywhere in this file.
+//
+// PATTERN MASKS COME WITH THE CARD (its own patterns_version) and are used to
+// DRAW only. Whether a pattern is won is resolution.patterns; whether a line is
+// complete is resolution.lines. Nothing here tests a mask against a fill. A card
+// whose pattern set this app does not know says so instead of borrowing the
+// newest set's names (squareBingoPatternsKnown; FINDINGS §9).
+// ============================================================================
+
+import {
+  SQUARE_BINGO_FREE_INDEX,
+  SQUARE_BINGO_PATTERN_LABELS,
+  squareBingoPatternsKnown,
+  squareBingoVoidLabel,
+  SquareBingoCard,
+  SquareBingoCellResult,
+  SquareBingoResolution,
+  SquareBingoSquareCell,
+} from '../../../api';
+
+// What the page knows about the game, as the card must render it.
+//   pretip   before tip-off: nothing to show but the squares
+//   live     tipped, not final: LIVE TRACKING IS NOT BUILT — drawn, visibly empty
+//   final    final, and the resolution settled (resolved or partial)
+//   pending  final, but the box score could not settle it yet (unresolvable)
+//   off      postponed or canceled: the card is held, nothing settles
+export type SquareCardPhase = 'pretip' | 'live' | 'final' | 'pending' | 'off';
+
+type Settled = Exclude<SquareBingoCellResult, { free: true }>;
+
+function resultOf(resolution: SquareBingoResolution | null, index: number): Settled | null {
+  if (!resolution) return null;
+  const r = resolution.cells.find((c) => c.index === index);
+  return r && !r.free ? r : null;
+}
+
+// The words for a settled square, for the panel, the list and the aria-label.
+function resultWords(r: Settled | null, pushesFill: boolean): string {
+  if (!r) return '';
+  switch (r.result) {
+    case 'hit':
+      return 'Hit';
+    case 'miss':
+      return 'Missed';
+    case 'push':
+      return pushesFill
+        ? 'Push — landed exactly on the number, which counts as filled on this card'
+        : 'Push — landed exactly on the number, which does not count on this card';
+    case 'void':
+      return `Void — ${squareBingoVoidLabel(r.voidReason)}`;
+  }
+}
+
+function phaseWords(phase: SquareCardPhase): string {
+  switch (phase) {
+    case 'pretip':
+      return 'Settles after the final';
+    case 'live':
+      return 'Live tracking isn’t built yet — settles after the final';
+    case 'pending':
+      return 'Waiting on the box score';
+    case 'off':
+      return 'The game is off — nothing settles';
+    default:
+      return '';
+  }
+}
+
+// Cells on a completed line, for the outline. Drawn from the card's own masks and
+// the SERVER's list of completed lines — never from a mask test here.
+function cellsOnCompletedLines(card: SquareBingoCard, resolution: SquareBingoResolution | null): Set<number> {
+  const on = new Set<number>();
+  if (!resolution) return on;
+  const lineMasks = card.patternMasks.straight_line ?? [];
+  for (const i of resolution.lines) {
+    const mask = lineMasks[i];
+    if (mask === undefined) continue;
+    for (let c = 0; c < 25; c += 1) if (mask & (1 << c)) on.add(c);
+  }
+  return on;
+}
+
+// ---------------------------------------------------------------------------
+// THE GRID
+// ---------------------------------------------------------------------------
+export function SquareCard({
+  card,
+  resolution,
+  phase,
+  selected,
+  onSelect,
+}: {
+  card: SquareBingoCard;
+  resolution: SquareBingoResolution | null;
+  phase: SquareCardPhase;
+  selected: number | null;
+  onSelect: (index: number | null) => void;
+}) {
+  const settled = phase === 'final' ? resolution : null;
+  const online = cellsOnCompletedLines(card, settled);
+
+  return (
+    <div className="sqb-grid" role="group" aria-label="Your square bingo card">
+      {card.cells.map((cell) => {
+        if (cell.free) {
+          return (
+            <div key={cell.index} className="sqb-cell sqb-cell--free" aria-label="Free square">
+              <span className="sqb-cell__label">FREE</span>
+            </div>
+          );
+        }
+        const r = resultOf(settled, cell.index);
+        const cls = [
+          'sqb-cell',
+          r ? `sqb-cell--${r.result}` : '',
+          phase === 'live' ? 'sqb-cell--live' : '',
+          online.has(cell.index) ? 'sqb-cell--online' : '',
+          cell.corner ? 'sqb-cell--corner' : '',
+          selected === cell.index ? 'sqb-cell--selected' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const state = r ? resultWords(r, card.pushesFill) : phaseWords(phase);
+        return (
+          <button
+            key={cell.index}
+            type="button"
+            className={cls}
+            aria-pressed={selected === cell.index}
+            aria-label={`${cell.text}. ${state}`}
+            onClick={() => onSelect(selected === cell.index ? null : cell.index)}
+          >
+            <span className="sqb-cell__label">{cell.short}</span>
+            {/* THE LIVE SLOT, DRAWN EMPTY ON PURPOSE. Mid-game this is where a
+                cell will show progress toward its threshold and a provisional or
+                confirmed daub (sharp-foxx-api docs/square-bingo/FINDINGS.md §19). Nothing feeds
+                it yet, so it is hatched rather than absent: the live state is
+                designed, visibly unimplemented, and will not be retrofitted. */}
+            {phase === 'live' && <span className="sqb-cell__slot" aria-hidden="true" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// THE PANEL — the selected square, verbatim.
+// ---------------------------------------------------------------------------
+export function SquareDetail({
+  card,
+  resolution,
+  phase,
+  selected,
+}: {
+  card: SquareBingoCard;
+  resolution: SquareBingoResolution | null;
+  phase: SquareCardPhase;
+  selected: number | null;
+}) {
+  const cell = selected === null ? null : card.cells[selected];
+  if (!cell || cell.free) {
+    return (
+      <p className="sqb-detail sqb-detail--empty">
+        Tap a square to read it in full. Tapping only shows a square — results come
+        from the game’s box score after the final.
+      </p>
+    );
+  }
+  const r = resultOf(phase === 'final' ? resolution : null, cell.index);
+  return (
+    <section className="sqb-detail" aria-live="polite">
+      <p className="sqb-detail__text">{cell.text}</p>
+      <p className={`sqb-detail__state${r ? ` sqb-detail__state--${r.result}` : ''}`}>
+        {r ? resultWords(r, card.pushesFill) : phaseWords(phase)}
+      </p>
+      {cell.corner && (
+        <p className="sqb-detail__meta">
+          {cell.corner === 'stand-in' ? 'Corner square (a stand-in)' : 'Corner square'}
+        </p>
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// ALL 24, in grid order.
+// ---------------------------------------------------------------------------
+export function SquareList({
+  card,
+  resolution,
+  phase,
+}: {
+  card: SquareBingoCard;
+  resolution: SquareBingoResolution | null;
+  phase: SquareCardPhase;
+}) {
+  const squares = card.cells.filter((c): c is SquareBingoSquareCell => !c.free);
+  return (
+    <details className="sqb-list">
+      <summary className="sqb-list__toggle">Show all 24 squares</summary>
+      <ol className="sqb-list__items">
+        {squares.map((cell) => {
+          const r = resultOf(phase === 'final' ? resolution : null, cell.index);
+          const row = Math.floor(cell.index / 5) + 1;
+          const col = (cell.index % 5) + 1;
+          return (
+            <li key={cell.index} className={`sqb-list__item${r ? ` sqb-list__item--${r.result}` : ''}`}>
+              <span className="sqb-list__pos">
+                Row {row}, square {col}
+              </span>
+              <span className="sqb-list__text">{cell.text}</span>
+              {r && <span className="sqb-list__state">{resultWords(r, card.pushesFill)}</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </details>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// THE PATTERNS — this card's own set, by name, with a small diagram of each.
+// ---------------------------------------------------------------------------
+function MiniMask({ mask }: { mask: number }) {
+  return (
+    <span className="sqb-mini" aria-hidden="true">
+      {Array.from({ length: 25 }, (_, c) => (
+        <span
+          key={c}
+          className={`sqb-mini__dot${mask & (1 << c) ? ' sqb-mini__dot--on' : ''}${
+            c === SQUARE_BINGO_FREE_INDEX ? ' sqb-mini__dot--free' : ''
+          }`}
+        />
+      ))}
+    </span>
+  );
+}
+
+export function SquarePatterns({
+  card,
+  resolution,
+  phase,
+}: {
+  card: SquareBingoCard;
+  resolution: SquareBingoResolution | null;
+  phase: SquareCardPhase;
+}) {
+  if (!squareBingoPatternsKnown(card)) {
+    // FINDINGS §9: never fall back to the newest set. The squares above are still
+    // right — they are the card's own — but which shapes pay is not known here.
+    return (
+      <p className="sqb-patterns sqb-patterns--unknown">
+        This card uses pattern set <code>{card.patternsVersion}</code>, which this
+        version of the app doesn’t recognise, so its patterns aren’t shown. Your
+        squares above are unaffected.
+      </p>
+    );
+  }
+  const settled = phase === 'final' ? resolution : null;
+  return (
+    <section className="sqb-patterns">
+      <ul className="sqb-patterns__list">
+        {Object.entries(card.patternMasks).map(([key, masks]) => {
+          const won = settled?.patterns[key] === true;
+          // Straight Line has twelve instances; its diagram shows one and says so.
+          const many = masks.length > 1;
+          return (
+            <li key={key} className={`sqb-pattern${won ? ' sqb-pattern--won' : ''}`}>
+              {masks[0] !== undefined && <MiniMask mask={masks[0]} />}
+              <span className="sqb-pattern__name">
+                {SQUARE_BINGO_PATTERN_LABELS[key]}
+                {many && <span className="sqb-pattern__note">any of {masks.length}</span>}
+              </span>
+              {won && <span className="sqb-pattern__won">won</span>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="sqb-patterns__version">
+        Pattern set {card.patternsVersion} — the set this card was issued under.
+      </p>
+    </section>
+  );
+}

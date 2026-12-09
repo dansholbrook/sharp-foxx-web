@@ -23996,3 +23996,489 @@ main .rankings__table { display: table; overflow: visible; max-width: none; }
 .rankings__global { font-size: 0.78rem; color: var(--muted) !important; }
 .rankings__count { margin: 10px 0 0; font-size: 0.78rem; color: var(--muted); }
 .rankings__more { margin-top: 10px; }
+
+/* ==========================================================================
+   SQUARE BINGO — /arena/square-bingo/[eventId]. A DIFFERENT GAME from Sports
+   Bingo (/arena/bingo, number bingo): 24 sentences about one game and a free
+   centre. Same palette and the same daub as number bingo — gold ink on the
+   square, digits reversed to --accent-text — so the two read as one family.
+
+   ------------------------------------------------------------------------
+   DESIGNED AT 390px. THE BASE RULES ARE THE PHONE. AND THIS PAGE BREAKS THE
+   HOUSE 24px SIDES ON PURPOSE, SCOPED TO .sqb-page ONLY.
+
+   Number bingo's arithmetic gives ~58px squares (390 − 48 main sides − 32
+   card padding − 16 gaps = 294 ÷ 5). That holds two digits. It does not hold
+   a square: ~8 characters a line. So below the breakpoint this page drops to
+   12px sides and draws NO card frame:
+
+     390 viewport
+     − 24  .sqb-page's 12px sides   (NOT main's 24px — this page only)
+     −  0  no .sqb-card frame below 560px
+     − 16  four 4px gaps
+     ────
+     350 ÷ 5 = 70px per cell
+
+   70px holds three lines of ~10 characters at 0.72rem, and the label the
+   server sends is at most 30 characters (square-library.ts SHORT_MAX, with a
+   fit test across all 59 squares). Rows are auto-height, so a label that
+   needs a fourth line grows its row rather than clipping: nothing on this
+   card is ever truncated. The full sentence is one tap away in .sqb-detail.
+
+   The ONE breakpoint (560px) restores the 24px sides and the card frame, and
+   caps the grid so cells stop growing into slabs. The phone never pays for
+   the desktop case. Do not copy the 12px sides to another page without doing
+   that page's own arithmetic.
+   ------------------------------------------------------------------------
+
+   THE LIVE SLOT IS HATCHED ON PURPOSE. .sqb-cell__slot is where mid-game
+   progress and the provisional/confirmed daub will draw. Nothing feeds it
+   yet; it is shown empty and hatched so the live state is visibly
+   unimplemented rather than missing.
+   ========================================================================== */
+
+.sqb-page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px 12px 48px;
+}
+
+.sqb-band {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.sqb-band p {
+  margin: 0 0 8px;
+}
+
+.sqb-band--live {
+  border-color: var(--border-strong);
+  background: repeating-linear-gradient(135deg, var(--panel) 0 8px, var(--panel-raised) 8px 16px);
+}
+
+.sqb-band--final {
+  color: var(--muted);
+}
+
+/* No frame on a phone: every pixel goes to the cells (see header). */
+.sqb-card {
+  margin: 0 0 16px;
+}
+
+.sqb-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: minmax(70px, auto);
+  gap: 4px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.sqb-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sqb-cell__label {
+  display: block;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+.sqb-cell--free {
+  cursor: default;
+  border-color: var(--accent-dim);
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: var(--tracking);
+}
+
+/* A Guide-card corner: a small gold tick, top left. */
+.sqb-cell--corner::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid var(--accent-dim);
+  border-left: 2px solid var(--accent-dim);
+}
+
+/* THE DAUB: gold ink, label reversed — number bingo's flip, no new colour. */
+.sqb-cell--hit {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* A push: half-inked, labelled in the panel with whether this card counts it. */
+.sqb-cell--push {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, var(--accent-dim) 0 50%, var(--panel) 50% 100%);
+}
+
+.sqb-cell--miss {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+/* A void: hatched — "not judged", which is neither a hit nor a miss. */
+.sqb-cell--void {
+  color: var(--muted);
+  border-style: dashed;
+  background: repeating-linear-gradient(135deg, var(--panel) 0 4px, var(--bg) 4px 8px);
+}
+
+/* A completed line: an outer gold ring, visible around a gold daub. */
+.sqb-cell--online {
+  box-shadow: 0 0 0 2px var(--accent-hover);
+}
+
+.sqb-cell--selected {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.sqb-cell:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 1px;
+}
+
+/* The live slot: drawn, empty, hatched. See the header. */
+.sqb-cell__slot {
+  display: block;
+  width: 80%;
+  height: 4px;
+  margin-top: 5px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(135deg, var(--border-strong) 0 3px, transparent 3px 6px);
+}
+
+.sqb-detail {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-raised);
+}
+
+.sqb-detail--empty {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.sqb-detail__text {
+  margin: 0 0 4px;
+  color: var(--text);
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+
+.sqb-detail__state {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.sqb-detail__state--hit {
+  color: var(--accent);
+}
+
+.sqb-detail__state--void {
+  color: var(--warn);
+}
+
+.sqb-detail__meta {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.sqb-patterns {
+  margin: 0 0 16px;
+}
+
+.sqb-patterns--unknown {
+  padding: 10px 12px;
+  border: 1px solid var(--warn-border);
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 0.84rem;
+}
+
+.sqb-patterns__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sqb-pattern {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 0.8rem;
+}
+
+.sqb-pattern--won {
+  border-color: var(--accent);
+}
+
+.sqb-pattern__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text);
+}
+
+.sqb-pattern__note {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.sqb-pattern__won {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+
+.sqb-patterns__version {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+/* A 5x5 diagram, 30px: a reference, never a competitor to the card. */
+.sqb-mini {
+  display: grid;
+  flex: 0 0 30px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1px;
+  width: 30px;
+  height: 30px;
+}
+
+.sqb-mini__dot {
+  border-radius: 1px;
+  background: var(--border);
+}
+
+.sqb-mini__dot--on {
+  background: var(--accent);
+}
+
+.sqb-mini__dot--free {
+  outline: 1px solid var(--accent-dim);
+}
+
+.sqb-list {
+  margin: 0 0 16px;
+}
+
+.sqb-list__toggle {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 0.86rem;
+}
+
+.sqb-list__items {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sqb-list__item {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.sqb-list__pos {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.sqb-list__text {
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.sqb-list__state {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.sqb-list__item--hit .sqb-list__state {
+  color: var(--accent);
+}
+
+.sqb-issue {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.sqb-issue__lead {
+  margin: 0 0 12px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.sqb-issue__btn {
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sqb-issue__btn:hover {
+  background: var(--accent-hover);
+}
+
+.sqb-issue__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.sqb-issue__error {
+  margin: 10px 0 0;
+  color: var(--warn);
+  font-size: 0.86rem;
+}
+
+.sqb-fineprint {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+/* THE ONE BREAKPOINT: the house sides and the card frame come back, and the grid
+   is capped so cells stop growing into slabs. */
+@media (min-width: 560px) {
+  .sqb-page {
+    padding: 32px 24px 48px;
+  }
+
+  .sqb-card {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel-raised);
+  }
+
+  .sqb-grid {
+    max-width: 470px;
+    grid-auto-rows: minmax(84px, auto);
+  }
+
+  .sqb-cell {
+    font-size: 0.78rem;
+  }
+}
+
+/* ---- .sqb-cell IS A <button>, AND THE GLOBAL button RULES REACH IT ---------
+   `button` adds a 14px top margin, uppercase and tracking; `button:hover:not(
+   :disabled)` (0,2,1) paints every hovered button gold — which on this grid
+   would make every square look daubed under the pointer. A daub is the one
+   thing on this card that must never be faked. So the cell resets the type,
+   and each state restates its own background on hover at (0,3,0), the same
+   way .link-btn beats the global rule. */
+button.sqb-cell,
+button.sqb-issue__btn {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.sqb-cell:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--panel-raised);
+}
+
+.sqb-cell--hit:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+.sqb-cell--push:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--accent-dim) 0 50%, var(--panel-raised) 50% 100%);
+}
+
+.sqb-cell--void:hover:not(:disabled) {
+  background: repeating-linear-gradient(135deg, var(--panel-raised) 0 4px, var(--bg) 4px 8px);
+}
+
+/* ---- .sqb-entry — the Square Bingo link block on the game page (games/[id]).
+   One row, a 44px+ target, nothing that competes with the predictions below. */
+.sqb-entry {
+  margin: 0 0 16px;
+}
+
+.sqb-entry__link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  text-decoration: none;
+}
+
+.sqb-entry__link:hover {
+  border-color: var(--accent-dim);
+}
+
+.sqb-entry__title {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.sqb-entry__sub {
+  color: var(--muted);
+  font-size: 0.82rem;
+}

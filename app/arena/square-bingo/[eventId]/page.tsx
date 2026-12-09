@@ -1,0 +1,284 @@
+'use client';
+
+// ============================================================================
+// /arena/square-bingo/[eventId] — SQUARE BINGO, one fan's card for one game.
+//
+// NOT /arena/bingo. That route is Sports Bingo, 75-ball number bingo, a
+// different game; this one's squares are sentences about a single game, settled
+// from its box score. The route mirrors the API's /arena/square-bingo/... and
+// keys on the event because a card is one per fan per game. There is no index
+// page: no "my cards" read exists, and this does not invent one. The way in is
+// the link block on the game page (games/[id]).
+//
+// NOT INSIDE my-games/[eventId]. That page is the field rep's workspace, gated
+// to field_rep (AccessDenied / TrainingGate for anyone else); a fan can never
+// reach it.
+//
+// ----------------------------------------------------------------------------
+// THE STATES come from the EVENT's status (getEvent), never from the resolution:
+//
+//   no card, pre-tip   "Get my card" — the ONLY write on this page.
+//   no card, closed    cards are issued before tip-off only. No button.
+//   pre-tip            neutral grid, the patterns, "settles after the final".
+//   live               the full live layout with LIVE TRACKING NOT BUILT stated
+//                      in a band and every cell's progress slot drawn empty and
+//                      hatched. No invented values. The event is polled at the
+//                      platform's flat 30s ONLY so the page moves to final on its
+//                      own — nothing about the card is read while live.
+//   final              hit / miss / push / void from the resolution; completed
+//                      lines outlined; pattern chips.
+//   final, unsettled   "waiting on the box score" and the server's reason. The
+//                      resolution is NOT polled: it is fetched on arrival and on
+//                      "Check again", a fan's explicit ask.
+//   postponed/canceled the card is held, nothing settles.
+//
+// THE ISSUE BUTTON AND ANYTHING NEAR-MISS-LIKE NEVER SHARE A STATE. The button
+// exists only pre-tip; any progress or "one away" (none built yet) belongs to
+// live. Same separation number bingo's rule 2 enforces, on its own condition.
+// ============================================================================
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useAuth } from '../../../auth-context';
+import { AccessDenied } from '../../../nav';
+import { canAccess } from '../../../roles';
+import {
+  etDateTime,
+  eventStatusLabel,
+  getEvent,
+  getMySquareBingoCard,
+  getSquareBingoResolution,
+  hasKickedOff,
+  issueSquareBingoCard,
+  squareBingoUnresolvableLabel,
+  startLabel,
+  teamLabel,
+  EventDetail,
+  SquareBingoCard,
+  SquareBingoResolution,
+} from '../../../api';
+import { SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns } from './square-card';
+
+// The platform's flat live poll (the Oracle, the Trail, the contest boards).
+const LIVE_POLL_MS = 30_000;
+
+function phaseOf(event: EventDetail, resolution: SquareBingoResolution | null): SquareCardPhase {
+  if (event.status === 'postponed' || event.status === 'canceled') return 'off';
+  if (event.status === 'final') return resolution && resolution.status !== 'unresolvable' ? 'final' : 'pending';
+  if (event.status === 'live' || hasKickedOff(event.scheduledAt)) return 'live';
+  return 'pretip';
+}
+
+export default function SquareBingoPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useParams<{ eventId: string }>();
+  const eventId = params.eventId;
+  const { token, user } = useAuth();
+  const allowed = canAccess(user?.roles ?? [], pathname);
+
+  const [event, setEvent] = useState<EventDetail | null>(null);
+  const [card, setCard] = useState<SquareBingoCard | null>(null);
+  const [resolution, setResolution] = useState<SquareBingoResolution | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [issuing, setIssuing] = useState(false);
+  const [issueError, setIssueError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
+
+  const loadResolution = useCallback(
+    async (c: SquareBingoCard) => {
+      if (!token) return;
+      const r = await getSquareBingoResolution(token, c.id);
+      setResolution(r.resolution);
+    },
+    [token],
+  );
+
+  // First load: the event and the caller's card together; the resolution only
+  // when there is a card AND the game is final.
+  useEffect(() => {
+    if (!token) {
+      router.replace('/');
+      return;
+    }
+    if (!allowed) return;
+    let cancelled = false;
+    setLoading(true);
+    (async () => {
+      try {
+        const [ev, mine] = await Promise.all([getEvent(token, eventId), getMySquareBingoCard(token, eventId)]);
+        if (cancelled) return;
+        setEvent(ev);
+        setCard(mine);
+        if (mine && ev.status === 'final') {
+          const r = await getSquareBingoResolution(token, mine.id);
+          if (!cancelled) setResolution(r.resolution);
+        }
+        if (!cancelled) setError(null);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load this card');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, router, allowed, eventId]);
+
+  // While the game is in play, re-read the EVENT so the page reaches final by
+  // itself. Never the card, never the resolution.
+  const inPlay = event !== null && (event.status === 'live' || (event.status === 'scheduled' && hasKickedOff(event.scheduledAt)));
+  useEffect(() => {
+    if (!inPlay || !token) return;
+    const timer = setInterval(() => {
+      void getEvent(token, eventId)
+        .then(async (ev) => {
+          setEvent(ev);
+          if (ev.status === 'final' && card) await loadResolution(card);
+        })
+        .catch(() => {
+          // A missed poll is not an error state: the next tick tries again.
+        });
+    }, LIVE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [inPlay, token, eventId, card, loadResolution]);
+
+  async function onIssue() {
+    if (!token || issuing) return;
+    setIssuing(true);
+    setIssueError(null);
+    try {
+      const out = await issueSquareBingoCard(token, eventId);
+      setCard(out.card);
+    } catch (err) {
+      // 409 (tipped / TBA) and 422 (not a cbb or nba game, or no card can be
+      // dealt) carry the SERVER's sentence; it is rendered as written.
+      setIssueError(err instanceof Error ? err.message : 'Could not issue a card');
+    } finally {
+      setIssuing(false);
+    }
+  }
+
+  async function onCheckAgain() {
+    if (!card || checking) return;
+    setChecking(true);
+    try {
+      await loadResolution(card);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not check the card');
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  if (!token) return null;
+  if (!allowed) return <AccessDenied />;
+
+  const home = event ? teamLabel(event.homeInstitution, event.homeTeam) || 'Home' : '';
+  const away = event ? teamLabel(event.awayInstitution, event.awayTeam) || 'Away' : '';
+  const phase = event ? phaseOf(event, resolution) : null;
+
+  return (
+    <main className="sqb-page">
+      <div className="page-head">
+        <div>
+          <h1 className="row-title page-head__title">Square Bingo</h1>
+          {event && (
+            <p className="page-rules">
+              {away} at {home} · {eventStatusLabel(event.status)}
+              {event.status === 'scheduled' &&
+                ` · ${startLabel(event.scheduledAt, event.startTimeTba, (iso) => etDateTime(iso, { zone: true }))}`}
+              {event.status === 'final' && event.homeScore !== null && event.awayScore !== null &&
+                ` · ${away} ${event.awayScore}, ${home} ${event.homeScore}`}
+            </p>
+          )}
+        </div>
+        <div className="masthead-actions">
+          <Link href={`/games/${encodeURIComponent(eventId)}`} className="link-btn">
+            ← The game
+          </Link>
+        </div>
+      </div>
+
+      {loading && <div className="card muted">Opening your card…</div>}
+      {error && <div className="error">{error}</div>}
+
+      {!loading && !error && event && phase && !card && (
+        <section className="sqb-issue">
+          {phase === 'pretip' && !event.startTimeTba && (
+            <>
+              <p className="sqb-issue__lead">
+                Twenty-four squares about this game. Fill a line, the corners, an X or
+                the Foxx Trail when the final box score comes in.
+              </p>
+              <button type="button" className="sqb-issue__btn" onClick={onIssue} disabled={issuing}>
+                {issuing ? 'Dealing…' : 'Get my card'}
+              </button>
+              {issueError && <p className="sqb-issue__error">{issueError}</p>}
+            </>
+          )}
+          {phase === 'pretip' && event.startTimeTba && (
+            <p className="sqb-issue__lead">Cards open once this game’s start time is announced.</p>
+          )}
+          {/* Our own sentence, not the server's: no request is made here, because
+              the only way to hear the server's 409 is to attempt the one write. */}
+          {phase !== 'pretip' && (
+            <p className="sqb-issue__lead">Cards for this game were issued before tip-off only.</p>
+          )}
+        </section>
+      )}
+
+      {!loading && !error && event && phase && card && (
+        <>
+          {phase === 'live' && (
+            <p className="sqb-band sqb-band--live">
+              The game is on. Live tracking isn’t built yet, so squares don’t light up
+              during play — your card settles from the final box score.
+            </p>
+          )}
+          {phase === 'pending' && (
+            <div className="sqb-band sqb-band--pending">
+              <p>
+                Final — waiting on the box score.{' '}
+                {resolution?.unresolvable ? squareBingoUnresolvableLabel(resolution.unresolvable) : ''}
+              </p>
+              <button type="button" className="link-btn" onClick={onCheckAgain} disabled={checking}>
+                {checking ? 'Checking…' : 'Check again'}
+              </button>
+            </div>
+          )}
+          {phase === 'off' && (
+            <p className="sqb-band">
+              This game is {event.status === 'postponed' ? 'postponed' : 'canceled'}. Your
+              card is held; nothing settles unless the game is played.
+            </p>
+          )}
+          {phase === 'final' && resolution && (
+            <p className="sqb-band sqb-band--final">
+              {resolution.hits} hit · {resolution.misses} missed
+              {resolution.pushes > 0 && ` · ${resolution.pushes} push`}
+              {resolution.voids > 0 && ` · ${resolution.voids} void`}
+            </p>
+          )}
+
+          <div className="sqb-card">
+            <SquareCard card={card} resolution={resolution} phase={phase} selected={selected} onSelect={setSelected} />
+            <SquareDetail card={card} resolution={resolution} phase={phase} selected={selected} />
+          </div>
+
+          <SquarePatterns card={card} resolution={resolution} phase={phase} />
+          <SquareList card={card} resolution={resolution} phase={phase} />
+
+          <p className="sqb-fineprint">
+            Free play · points only · no cash value. Results come from the game’s
+            final box score; tapping a square only shows it.
+          </p>
+        </>
+      )}
+    </main>
+  );
+}

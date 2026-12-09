@@ -10,3 +10,4 @@ next-env.d.ts
 # backups of env files -- .env*.local did not catch .env.local.bak
 .env*.local*
 *.bak
+.claude/
