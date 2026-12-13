@@ -809,6 +809,12 @@ export interface AgeAttestationTerms {
   text: string;
 }
 
+// THE AGE-GATE ANSWER -- what app/age-gate-field.tsx reports and what every door
+// (signup, attest-age, /join/start) sends. Mirrors ageGateAnswerSchema in
+// sharp-foxx-api/src/common/age-gate.ts. One variant today; a date-of-birth
+// variant would be added here and in that one component, if counsel says so.
+export type AgeGateAnswer = { kind: 'checkbox'; checked: true; version: string };
+
 // The one exception to "never a literal", and it is deliberately confined here.
 //
 // /join is PUBLIC and pre-auth, and both of the backend's copies of the sentence
@@ -1063,6 +1069,19 @@ async function toAuthError(res: Response): Promise<Error> {
     // Any other 403 keeps the exact "<status> <message>" string it had before.
     return new Error(`403 ${detail}`);
   }
+  // attest-age's contract refusal (the wording changed under the fan) is a 400
+  // with the same code and the current terms: the same typed error, so the prompt
+  // re-renders the new words.
+  if (res.status === 400 || res.status === 429) {
+    const body = await res.json().catch(() => null);
+    const code = (body as { code?: string } | null)?.code;
+    const terms = (body as { attestation?: AgeAttestationTerms } | null)?.attestation;
+    if (code === AGE_GATE_ERROR_CODE && terms) return new AgeAttestationRequiredError(terms, messageFrom(body, res.statusText));
+    // The email-code refusals (POST /join/me/*): typed, with the server's sentence.
+    if (code === 'CODE_INVALID') return new CodeInvalidError(body);
+    if (code === 'CODE_RATE_LIMITED') return new CodeRateLimitedError(body);
+    return new Error(`${res.status} ${messageFrom(body, res.statusText)}`);
+  }
   return toError(res);
 }
 
@@ -1094,8 +1113,8 @@ export interface AttestAgeResponse extends LoginResponse {
   attestation: AgeAttestationTerms;
 }
 
-export const attestAge = (token: string) =>
-  authPost<AttestAgeResponse>('/auth/attest-age', token, { ageAttestation: true });
+export const attestAge = (token: string, ageGate: AgeGateAnswer) =>
+  authPost<AttestAgeResponse>('/auth/attest-age', token, { ageGate });
 
 // Real sign-in: email + password. The backend returns the usual token/user
 // payload plus mustChangePassword (true when the account is still on a temp
@@ -1163,11 +1182,10 @@ export interface SignupInput {
   password: string;
   displayName: string;
   referralCode?: string;
-  // The 18+ gate at the door. REQUIRED and literally `true` -- the backend's
-  // zod field refuses false and refuses absent alike, with
-  // fieldErrors.ageAttestation. Typed as the literal rather than boolean so a
-  // caller can't pass a maybe-false variable and find out at runtime.
-  ageAttestation: true;
+  // The 18+ gate at the door: the AgeGateField's answer. REQUIRED -- the
+  // backend refuses an absent or unchecked answer (fieldErrors.ageGate) and a
+  // stale wording version (code AGE_ATTESTATION_REQUIRED, with the current terms).
+  ageGate: AgeGateAnswer;
 }
 
 // The zod flatten() shape the signup route returns on a 400, same contract as
@@ -1201,6 +1219,11 @@ export async function signup(input: SignupInput): Promise<LoginResponse> {
     const body = await res.json().catch(() => null);
     if (body && (body.fieldErrors || body.formErrors)) {
       throw new SignupValidationError(body.fieldErrors ?? {}, body.formErrors ?? []);
+    }
+    // The contract refused the answer (the wording changed under the fan): hand
+    // back the CURRENT terms so the page re-renders them and asks again.
+    if (body && body.code === AGE_GATE_ERROR_CODE && body.attestation) {
+      throw new AgeAttestationRequiredError(body.attestation, body.message ?? 'Please confirm again.');
     }
   }
   throw await toError(res);
@@ -1532,6 +1555,14 @@ export interface EventDetail extends EventListItem {
 
 export const getEvent = (token: string, id: string) =>
   authGet<EventDetail>(`/events/${encodeURIComponent(id)}`, token);
+
+// The same event, plus the CALLER's confirm-your-email state for it. For the Square
+// Bingo card page, which polls the event anyway: the reminder rides that poll rather
+// than adding a second request per fan. verification is null when the API's join
+// flow is off.
+export type EventWithVerification = EventDetail & { verification: MyVerification | null };
+export const getEventWithVerification = (token: string, id: string) =>
+  authGet<EventWithVerification>(`/events/${encodeURIComponent(id)}?include=verification`, token);
 
 // Each side's record and next fixture, DERIVED on the server from finished and
 // scheduled events. Garnish: its own call so it can fail without taking the
@@ -8114,8 +8145,8 @@ const squareBingoCardPath = (id: string) =>
 // Deal the caller's card for a game, or return the one already held. 409 once the
 // game has tipped (or its start is TBA) and no card is held; 422 when the game is
 // not a cbb/nba game or no card can be dealt. Both messages are the SERVER'S
-// sentence and the page renders them as written. No age gate: a free card is free
-// play, and the gate belongs on the prize claim (not built).
+// sentence and the page renders them as written. AGE-GATED (403
+// AGE_ATTESTATION_REQUIRED): wrap it in useAgeGate().runGated() at the call site.
 export const issueSquareBingoCard = (token: string, eventId: string) =>
   authPost<SquareBingoIssue>(squareBingoEventPath(eventId), token, {});
 
@@ -9200,3 +9231,175 @@ export function scoutRankMove(
   if (previousRank === rank) return `#${rank}`;
   return `#${previousRank} → #${rank}`;
 }
+
+// ============================================================================
+// JOIN — the QR landing page, /g/[code] (sharp-foxx-api src/modules/join).
+//
+// A printed QR carries a 6-character code that resolves to ONE GAME and ONE
+// SCHOOL. getJoinLanding is called while the page renders ON THE SERVER, so it
+// takes no token and touches no browser API.
+//
+// The result is a union, not a throw: "no such code", "withdrawn" and "could not
+// reach the API" are three different things to tell a fan in a gym, and folding
+// them into one error page would hide which one happened.
+// ============================================================================
+// cardWindow on the API (square-bingo.service.ts) -- the same rule card issue
+// refuses on, so the page never offers a card the POST would refuse.
+export type JoinCardWindow = 'open' | 'tipped' | 'start-time-tba' | 'not-scheduled';
+
+export interface JoinLanding {
+  code: string;
+  school: { id: string; name: string };
+  event: {
+    id: string;
+    scheduledAt: string;
+    startTimeTba: boolean;
+    status: EventListItem['status'];
+    home: { name: string; color: string | null };
+    away: { name: string; color: string | null };
+    homeScore: number | null;
+    awayScore: number | null;
+  };
+  cards: { window: JoinCardWindow };
+  ageGate: AgeAttestationTerms;
+  // The terms version the fan accepts and the page that holds the text
+  // (sharp-foxx-api src/common/terms.ts). A draft until counsel supplies it.
+  terms: { version: string; path: string };
+}
+
+export type JoinLandingResult =
+  | { kind: 'ok'; landing: JoinLanding }
+  | { kind: 'not-found' }
+  | { kind: 'withdrawn' }
+  // JOIN_ENABLED is off on this API (503 JOIN_DISABLED): not open yet. Distinct from
+  // "can't reach us" -- the API answered, and said exactly this.
+  | { kind: 'disabled' }
+  | { kind: 'unreachable'; status: number | null };
+
+export async function getJoinLanding(code: string): Promise<JoinLandingResult> {
+  let res: Response;
+  try {
+    // no-store: the window (open / tipped) and the score change by the minute.
+    res = await fetch(`${BASE}/join/codes/${encodeURIComponent(code)}`, { cache: 'no-store' });
+  } catch {
+    return { kind: 'unreachable', status: null };
+  }
+  if (res.status === 404) return { kind: 'not-found' };
+  if (res.status === 410) return { kind: 'withdrawn' };
+  if (res.status === 503) {
+    const body = await res.json().catch(() => null);
+    if ((body as { code?: string } | null)?.code === 'JOIN_DISABLED') return { kind: 'disabled' };
+  }
+  if (!res.ok) return { kind: 'unreachable', status: res.status };
+  return { kind: 'ok', landing: (await res.json()) as JoinLanding };
+}
+
+// ---- POST /join/start: the door (step 3) ----
+//
+// A NEW email comes back signed in (a 12-hour token: card first). An EXISTING
+// email comes back needsCode with NO token -- the code sent to that address is the
+// only way in (sharp-foxx-api join.service.ts: "an existing email never receives a
+// token without the code").
+export interface JoinStartInput {
+  joinCode: string;
+  email: string;
+  ageGate: AgeGateAnswer;
+  termsAccepted: true;
+  termsVersion: string;
+  marketingConsent: boolean;
+  deviceId?: string;
+}
+export type JoinStartResult =
+  | (LoginResponse & { status: 'joined'; needsCode: false; emailVerified: false; eventId: string; codeSent: boolean })
+  | { status: 'code-sent'; needsCode: true; eventId: string; codeSent: boolean };
+
+// The terms changed between render and submit: the page re-reads them.
+export class TermsStaleError extends Error {
+  constructor(message: string) { super(message); this.name = 'TermsStaleError'; }
+}
+
+// 429 from the code sender: which limit, and when to try again.
+export class CodeRateLimitedError extends Error {
+  reason: 'cooldown' | 'email-window' | 'device';
+  retryAfterSeconds: number;
+  constructor(body: { reason: CodeRateLimitedError['reason']; retryAfterSeconds: number; message?: string }) {
+    super(body.message ?? 'Please wait a moment and try again.');
+    this.name = 'CodeRateLimitedError';
+    this.reason = body.reason;
+    this.retryAfterSeconds = body.retryAfterSeconds;
+  }
+}
+// 400 from verify: wrong (with tries left), expired, locked, or no active code.
+export class CodeInvalidError extends Error {
+  reason: 'wrong' | 'expired' | 'locked' | 'no-code';
+  attemptsLeft: number;
+  constructor(body: { reason: CodeInvalidError['reason']; attemptsLeft?: number; message?: string }) {
+    super(body.message ?? 'That code didn’t work.');
+    this.name = 'CodeInvalidError';
+    this.reason = body.reason;
+    this.attemptsLeft = body.attemptsLeft ?? 0;
+  }
+}
+
+async function joinPost<T>(path: string, input: unknown): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (res.ok) return res.json();
+  if (res.status === 400 || res.status === 429) {
+    const body = await res.json().catch(() => null);
+    const code = (body as { code?: string } | null)?.code;
+    if (code === AGE_GATE_ERROR_CODE && body.attestation) throw new AgeAttestationRequiredError(body.attestation, messageFrom(body, 'Please confirm again.'));
+    if (code === 'TERMS_VERSION_STALE') throw new TermsStaleError(messageFrom(body, 'The terms have changed.'));
+    if (code === 'CODE_RATE_LIMITED') throw new CodeRateLimitedError(body);
+    if (code === 'CODE_INVALID') throw new CodeInvalidError(body);
+    throw new Error(`${res.status} ${messageFrom(body, res.statusText)}`);
+  }
+  throw await toError(res);
+}
+
+// POST /join/verify: the 6-digit code. Right -> signed in (12 hours) as the account
+// that address belongs to. The ONLY way an existing address gets a token.
+export type JoinVerifyResult = LoginResponse & { emailVerified: true };
+export const verifyJoin = (email: string, code: string) => joinPost<JoinVerifyResult>('/join/verify', { email, code });
+
+// POST /join/resend: a new code (the old one stops working), within the limits.
+export const resendJoinCode = (email: string, joinCode: string, deviceId?: string) =>
+  joinPost<{ codeSent: boolean }>('/join/resend', { email, joinCode, deviceId });
+
+export async function startJoin(input: JoinStartInput): Promise<JoinStartResult> {
+  return joinPost<JoinStartResult>('/join/start', input);
+}
+
+// ---- The confirm-your-email reminder (step 5), for a SIGNED-IN fan ----
+// (Read through getEventWithVerification; there is no separate reminder poll.)
+//
+// About the caller's OWN address: the API takes it from the account, never from
+// the request. showReminder is the API's rule (unverified, and the halftime cutoff
+// -- Cy decides -- not known to have passed); the page renders it, never re-derives
+// it. After the cutoff the answer is false and the page shows NOTHING.
+export interface MyVerification {
+  emailVerified: boolean;
+  maskedEmail: string;
+  cutoff: { rule: 'halftime'; state: 'before' | 'passed' | 'unknown' | 'no-game' };
+  showReminder: boolean;
+}
+export const sendMyCode = (token: string, deviceId?: string) =>
+  authPost<{ codeSent: boolean; alreadyVerified: boolean }>('/join/me/code', token, { deviceId });
+export const verifyMyCode = (token: string, code: string) =>
+  authPost<{ emailVerified: true }>('/join/me/verify', token, { code });
+
+// ---- The printable QR sign (staff) ----
+//
+// GET /join/codes/:code/artwork. svg is print-ready (sized in mm, black on white,
+// the human-readable URL printed under the code) and built by the API, which escapes
+// every name in it. 403 when the caller may not print this game's codes; 410 for a
+// revoked code (a dead code is never printed); 503 when the API has no FRONTEND_URL.
+export interface JoinArtwork {
+  code: string; url: string; displayUrl: string; school: string; matchup: string; when: string;
+  filename: string; svg: string;
+}
+export const getJoinArtwork = (token: string, code: string) =>
+  authGet<JoinArtwork>(`/join/codes/${encodeURIComponent(code)}/artwork`, token);

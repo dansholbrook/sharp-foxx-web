@@ -47,7 +47,7 @@
 import { FormEvent, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth } from './auth-context';
+import { isJoinLandingPath, useAuth } from './auth-context';
 import { AppNav } from './nav';
 
 // The routes with no session behind them. Kept as a set of exact paths rather
@@ -109,6 +109,16 @@ function SearchBar() {
 export function SiteHeader() {
   const pathname = usePathname();
   const { token } = useAuth();
+
+  // The QR landing page: the wordmark and nothing else. A fan who scanned a sign
+  // has one thing to do there, and a Sign-in link would compete with it.
+  if (isJoinLandingPath(pathname)) {
+    return (
+      <div className="header-row">
+        <span className="wordmark">SharpFoxx</span>
+      </div>
+    );
+  }
 
   if (PUBLIC_ROUTES.has(pathname)) {
     // The login page offers the two ways IN; /join and /apply, being those two

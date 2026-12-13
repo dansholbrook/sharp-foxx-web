@@ -301,6 +301,10 @@ const PAGE_ACCESS: Array<{ match: (path: string) => boolean; roles: Role[] }> = 
   // the roster. The API still enforces roster membership per rep (a manager
   // opening a rep off their roster 403s), which the page surfaces as AccessDenied.
   { match: (p) => p.startsWith('/reps/'), roles: ['admin', 'regional_manager'] },
+  // The printable QR sign for one join code (/print/sign/:code). The staff who may
+  // create codes; the API applies the per-game rule (admin, or the rep on the game)
+  // and the page shows AccessDenied on its 403.
+  { match: (p) => p.startsWith('/print/'), roles: ['admin', 'regional_manager', 'field_rep'] },
   {
     match: (p) => p === '/my-games',
     roles: ['admin', 'regional_manager', 'field_rep'],

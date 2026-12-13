@@ -8,6 +8,7 @@ import { EarnProvider } from './earn-context';
 import { NotificationsProvider } from './notifications-context';
 import { SiteHeader } from './site-header';
 import { NavHistory } from './back-link';
+import { inter, playfair } from './fonts';
 
 export const metadata: Metadata = {
   title: 'SharpFoxx — Admin',
@@ -24,7 +25,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // The font VARIABLES only (fonts.ts): no font is applied or preloaded here.
+    <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
       <body>
         {/* The tab's in-app navigation trail, for BackLink (back-link.tsx). Outside the
             providers: AuthProvider swaps its subtree while restoring a session, and

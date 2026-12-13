@@ -109,6 +109,21 @@ function SessionRestoring() {
   );
 }
 
+// THE QR LANDING PAGE RENDERS THROUGH THE RESTORE GATE. /g/[code] is the first
+// page a fan who has never heard of us sees, on a phone in a gym, and it is
+// server-rendered so it reads before any JavaScript arrives. Behind the gate below
+// its server HTML would be the "Restoring your session…" bar instead -- the page
+// would be blank until the whole bundle loaded, which defeats the server render
+// and the 3-second budget. Its server content needs no session (the join island on
+// it waits for `restoring` itself), so it is let through.
+//
+// An EXACT SHAPE, not a prefix: one segment under /g, nothing deeper. Same reason
+// site-header.tsx keeps exact paths -- a prefix would quietly let a future
+// /g-something route render before its session exists.
+export function isJoinLandingPath(pathname: string | null): boolean {
+  return pathname !== null && /^\/g\/[^/]+$/.test(pathname);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -247,7 +262,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={value}>
-      {restoring ? <SessionRestoring /> : children}
+      {restoring && !isJoinLandingPath(pathname) ? <SessionRestoring /> : children}
     </AuthContext.Provider>
   );
 }

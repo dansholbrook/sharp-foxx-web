@@ -50,8 +50,10 @@ import {
   AgeAttestationRequiredError,
   AgeAttestationTerms,
   AGE_GATE_FALLBACK_TERMS,
+  AgeGateAnswer,
 } from './api';
 import { useAuth } from './auth-context';
+import { AgeGateField } from './age-gate-field';
 
 // Thrown by runGated when the fan closes the prompt without affirming.
 //
@@ -83,7 +85,7 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
 
   const [open, setOpen] = useState(false);
   const [terms, setTerms] = useState<AgeAttestationTerms>(AGE_GATE_FALLBACK_TERMS);
-  const [checked, setChecked] = useState(false);
+  const [answer, setAnswer] = useState<AgeGateAnswer | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -110,7 +112,7 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
         settle(false);
         resolveRef.current = resolve;
         if (next) setTerms(next);
-        setChecked(false);
+        setAnswer(null);
         setError(null);
         setBusy(false);
         setOpen(true);
@@ -159,11 +161,11 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
   );
 
   async function affirm() {
-    if (!token || busy) return;
+    if (!token || busy || !answer) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await attestAge(token);
+      const res = await attestAge(token, answer);
       // The response is login-shaped, so ONE call swaps the token (now
       // att:true), refreshes the user, and clears mustAttestAge in both state
       // and storage. No reload, no second code path.
@@ -173,6 +175,8 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
       setBusy(false);
       settle(true);
     } catch (err) {
+      // The wording changed under the fan: re-render the new words and ask again.
+      if (err instanceof AgeAttestationRequiredError) { setTerms(err.attestation); setAnswer(null); }
       // Stay open with the reason and a live button. The write is idempotent,
       // so retrying is safe; and if it actually landed and only the response
       // was lost, the fan is already attested and their current token works.
@@ -231,20 +235,12 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
             </p>
 
             {/* The sentence comes from the server, verbatim. Never a literal. */}
-            <label className="checkbox-label agegate-affirm">
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={(e) => setChecked(e.target.checked)}
-                disabled={busy}
-              />
-              {terms.text}
-            </label>
+            <AgeGateField terms={terms} value={answer} onChange={setAnswer} disabled={busy} className="checkbox-label agegate-affirm" />
 
             {/* Not .rep-form-actions — that one is grid-column scoped to the
                 .rep-form grid and lays out as nothing outside it. */}
             <div className="agegate-actions">
-              <button type="button" onClick={affirm} disabled={!checked || busy}>
+              <button type="button" onClick={affirm} disabled={!answer || busy}>
                 {busy ? 'Confirming…' : 'Confirm and continue'}
               </button>
               <button type="button" className="link-btn" onClick={decline} disabled={busy}>

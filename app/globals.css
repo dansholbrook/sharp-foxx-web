@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
-
 :root {
   /* ---- SPORT CARD ART. Two values, shared by all five textured sports, and
      they are TOKENS because they are the two numbers this treatment gets tuned
@@ -38,8 +36,11 @@
   --warn-bg: #2c1714;
   --warn-border: #5c2b2b;
 
-  --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+  /* --font-playfair / --font-inter come from next/font (app/fonts.ts), set on <html>.
+     Each already names its size-matched fallback face; the system names after it
+     are the last resort. */
+  --font-serif: var(--font-playfair), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     Helvetica, Arial, sans-serif;
 
   /* Wide uppercase treatment for labels / nav / small caps */
@@ -24040,7 +24041,88 @@ main .rankings__table { display: table; overflow: visible; max-width: none; }
 .sqb-page {
   max-width: 560px;
   margin: 0 auto;
-  padding: 24px 12px 48px;
+  padding: 8px 12px 48px;
+}
+
+/* ---- THE HEADER IS ~70px, AND THAT NUMBER IS THE POINT. At 390x738 the site bar
+   takes 82, the card 476 (grid 5x70 + 4x4 = 366, detail ~110). 82 + 8 + 70 + 476 =
+   636, leaving ~100 for a live/final band (~50) or the pending band (~80) without
+   pushing the detail panel below the fold -- a fan taps a cell and reads why on
+   the same screen. Row: 44 (the back tap target sets it). Matchup: 18 + 8 gap.
+   Own classes, not .page-head / .page-rules / .masthead-actions: those are shared
+   by other pages and sized for a different job. ---- */
+.sqb-head {
+  margin: 0 0 8px;
+}
+
+.sqb-head__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.sqb-head__back {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  color: var(--muted);
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+.sqb-head__back:hover {
+  color: var(--accent);
+}
+
+.sqb-head__title {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+/* Takes what is left and gives way first: a long status ellipsises before the
+   title or the back button would ever shrink. */
+.sqb-head__state {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* TWO HALVES TRUNCATE ON THEIR OWN, so a long pair keeps both teams on screen;
+   one ellipsis over the whole line would drop the home team. Most cbb pairs fit
+   untruncated (D1 short names are 25 characters at most); this is the fallback
+   for schools with no short name -- API FINDINGS §21. */
+.sqb-head__matchup {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.sqb-head__team {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sqb-head__at {
+  flex: 0 0 auto;
 }
 
 .sqb-band {
@@ -24180,6 +24262,9 @@ main .rankings__table { display: table; overflow: visible; max-width: none; }
 
 .sqb-detail {
   margin: 12px 0 0;
+  /* Reserved height (~3 lines of square text + its state line) so tapping a long
+     square does not push everything below it down the screen. */
+  min-height: 88px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -24481,4 +24566,302 @@ button.sqb-issue__btn {
 .sqb-entry__sub {
   color: var(--muted);
   font-size: 0.82rem;
+}
+
+/* ==========================================================================
+   /g/[code] — THE QR LANDING PAGE (app/g/[code]/page.tsx).
+   Light by design: no animation, no transition, no image, and the SYSTEM font
+   stack rather than --font-sans, so nothing on this page waits on the web-font
+   request at the top of this file. A phone in a student section on weak signal
+   should be able to read it the moment the HTML lands.
+   ========================================================================== */
+.jl-page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.jl-matchup {
+  margin: 8px 0 20px;
+}
+
+.jl-school {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.jl-teams {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.jl-team {
+  align-self: flex-start;
+  border-bottom: 3px solid transparent;
+  padding-bottom: 2px;
+}
+
+.jl-at {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.jl-title {
+  margin: 16px 0 8px;
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.jl-state {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jl-when {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.jl-pitch,
+.jl-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* One action, thumb-sized: a 48px target, full width. */
+.jl-action {
+  display: block;
+  min-height: 48px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.jl-secondary {
+  display: block;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 15px;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* /g/[code] join form (join-form.tsx). Light mode only, no animation, 48px targets. */
+.jl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.jl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jl-label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.jl-field input {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-size: 17px;
+}
+
+.jl-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.jl-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+.jl-action:disabled {
+  opacity: 0.5;
+}
+
+.jl-error {
+  margin: 0;
+  color: var(--danger, #b00020);
+  font-size: 15px;
+}
+
+.jl-code {
+  font-size: 24px;
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+}
+
+.jl-secondary:disabled {
+  opacity: 0.5;
+}
+
+button.jl-secondary {
+  width: 100%;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+}
+
+/* The confirm-your-email reminder on a held card (verify-reminder.tsx). No animation. */
+.sqb-band--verify {
+  border-color: var(--border-strong);
+}
+
+.sqb-band--verified {
+  color: var(--muted);
+}
+
+.sqb-verify__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sqb-verify__code {
+  width: 8.5em;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-size: 20px;
+  letter-spacing: 0.25em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sqb-verify__btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+}
+
+.sqb-verify__link {
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+}
+
+.sqb-verify__btn:disabled,
+.sqb-verify__link:disabled {
+  opacity: 0.5;
+}
+
+.sqb-verify__error {
+  margin: 8px 0 0;
+  color: var(--danger, #b00020);
+}
+
+/* /print/sign/[code] -- the staff print page (page.tsx there). The artwork is the
+   API's SVG, sized in mm; it is shown and printed at that size, never scaled. */
+.sign-print {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.sign-print__title {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+}
+
+.sign-print__meta,
+.sign-print__hint {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.sign-print__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.sign-print__art {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0;
+  background: #fff;
+}
+
+.sign-print__url {
+  margin: 8px 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: center;
+}
+
+@page {
+  margin: 12mm;
+}
+
+@media print {
+  /* Only the sign prints: hide everything, then show the artwork alone, top-left of
+     the page margin box, at its own millimetre size. */
+  body {
+    background: #fff;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .sign-print__art,
+  .sign-print__art * {
+    visibility: visible;
+  }
+
+  .sign-print__art {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 0;
+  }
 }

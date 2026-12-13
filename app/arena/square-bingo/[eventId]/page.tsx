@@ -41,12 +41,14 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '../../../auth-context';
+import { AgeGateDeclinedError, useAgeGate } from '../../../age-gate';
+import { VerifyReminder } from './verify-reminder';
 import { AccessDenied } from '../../../nav';
 import { canAccess } from '../../../roles';
 import {
   etDateTime,
   eventStatusLabel,
-  getEvent,
+  getEventWithVerification,
   getMySquareBingoCard,
   getSquareBingoResolution,
   hasKickedOff,
@@ -55,6 +57,7 @@ import {
   startLabel,
   teamLabel,
   EventDetail,
+  EventWithVerification,
   SquareBingoCard,
   SquareBingoResolution,
 } from '../../../api';
@@ -62,6 +65,16 @@ import { SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns }
 
 // The platform's flat live poll (the Oracle, the Trail, the contest boards).
 const LIVE_POLL_MS = 30_000;
+
+// The right end of the header row: the start time before tip, the score once final,
+// the status word otherwise. Short on purpose -- it shares 366px with the title.
+function headState(event: EventDetail): string {
+  if (event.status === 'scheduled')
+    return startLabel(event.scheduledAt, event.startTimeTba, (iso) => etDateTime(iso, { zone: true }));
+  if (event.status === 'final' && event.awayScore !== null && event.homeScore !== null)
+    return `Final ${event.awayScore}–${event.homeScore}`;
+  return eventStatusLabel(event.status);
+}
 
 function phaseOf(event: EventDetail, resolution: SquareBingoResolution | null): SquareCardPhase {
   if (event.status === 'postponed' || event.status === 'canceled') return 'off';
@@ -76,9 +89,10 @@ export default function SquareBingoPage() {
   const params = useParams<{ eventId: string }>();
   const eventId = params.eventId;
   const { token, user } = useAuth();
+  const { runGated } = useAgeGate();
   const allowed = canAccess(user?.roles ?? [], pathname);
 
-  const [event, setEvent] = useState<EventDetail | null>(null);
+  const [event, setEvent] = useState<EventWithVerification | null>(null);
   const [card, setCard] = useState<SquareBingoCard | null>(null);
   const [resolution, setResolution] = useState<SquareBingoResolution | null>(null);
   const [loading, setLoading] = useState(true);
@@ -109,7 +123,7 @@ export default function SquareBingoPage() {
     setLoading(true);
     (async () => {
       try {
-        const [ev, mine] = await Promise.all([getEvent(token, eventId), getMySquareBingoCard(token, eventId)]);
+        const [ev, mine] = await Promise.all([getEventWithVerification(token, eventId), getMySquareBingoCard(token, eventId)]);
         if (cancelled) return;
         setEvent(ev);
         setCard(mine);
@@ -135,7 +149,7 @@ export default function SquareBingoPage() {
   useEffect(() => {
     if (!inPlay || !token) return;
     const timer = setInterval(() => {
-      void getEvent(token, eventId)
+      void getEventWithVerification(token, eventId)
         .then(async (ev) => {
           setEvent(ev);
           if (ev.status === 'final' && card) await loadResolution(card);
@@ -152,9 +166,12 @@ export default function SquareBingoPage() {
     setIssuing(true);
     setIssueError(null);
     try {
-      const out = await issueSquareBingoCard(token, eventId);
+      // AGE-GATED: an account that never attested is asked here, once, then the
+      // issue is retried (runGated). Declining is a normal outcome, not an error.
+      const out = await runGated(() => issueSquareBingoCard(token, eventId));
       setCard(out.card);
     } catch (err) {
+      if (err instanceof AgeGateDeclinedError) return;
       // 409 (tipped / TBA) and 422 (not a cbb or nba game, or no card can be
       // dealt) carry the SERVER's sentence; it is rendered as written.
       setIssueError(err instanceof Error ? err.message : 'Could not issue a card');
@@ -184,25 +201,29 @@ export default function SquareBingoPage() {
 
   return (
     <main className="sqb-page">
-      <div className="page-head">
-        <div>
-          <h1 className="row-title page-head__title">Square Bingo</h1>
-          {event && (
-            <p className="page-rules">
-              {away} at {home} · {eventStatusLabel(event.status)}
-              {event.status === 'scheduled' &&
-                ` · ${startLabel(event.scheduledAt, event.startTimeTba, (iso) => etDateTime(iso, { zone: true }))}`}
-              {event.status === 'final' && event.homeScore !== null && event.awayScore !== null &&
-                ` · ${away} ${event.awayScore}, ${home} ${event.homeScore}`}
-            </p>
-          )}
-        </div>
-        <div className="masthead-actions">
-          <Link href={`/games/${encodeURIComponent(eventId)}`} className="link-btn">
-            ← The game
+      {/* ONE COMPACT HEADER (~70px) so the grid and the detail panel share one 390x738
+          screen: back + title + game state on one 44px row, the matchup on one line
+          below. The back link lives HERE, not in the site bar, which is at capacity at
+          390px (site-header.tsx). The matchup truncates each team on its own so both
+          stay partly visible. D1 sides arrive as short names ("Pittsburgh"); the
+          truncation is for the rest, a TACTICAL answer to schools with no short name held
+          (API docs/square-bingo/FINDINGS.md §21). Do not copy it as the pattern. */}
+      <header className="sqb-head">
+        <div className="sqb-head__row">
+          <Link href={`/games/${encodeURIComponent(eventId)}`} className="sqb-head__back" aria-label="Back to the game">
+            ←
           </Link>
+          <h1 className="sqb-head__title">Square Bingo</h1>
+          {event && <span className="sqb-head__state">{headState(event)}</span>}
         </div>
-      </div>
+        {event && (
+          <p className="sqb-head__matchup" aria-label={`${away} at ${home}`}>
+            <span className="sqb-head__team">{away}</span>
+            <span className="sqb-head__at">at</span>
+            <span className="sqb-head__team">{home}</span>
+          </p>
+        )}
+      </header>
 
       {loading && <div className="card muted">Opening your card…</div>}
       {error && <div className="error">{error}</div>}
@@ -234,6 +255,8 @@ export default function SquareBingoPage() {
 
       {!loading && !error && event && phase && card && (
         <>
+          {/* Renders nothing unless the API says remind (unverified, before the half). */}
+          <VerifyReminder token={token} verification={event.verification} />
           {phase === 'live' && (
             <p className="sqb-band sqb-band--live">
               The game is on. Live tracking isn’t built yet, so squares don’t light up

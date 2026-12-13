@@ -20,7 +20,10 @@ import {
   SignupValidationError,
   SignupInput,
   AGE_GATE_FALLBACK_TERMS,
+  AgeAttestationRequiredError,
+  AgeGateAnswer,
 } from '../api';
+import { AgeGateField } from '../age-gate-field';
 import { useAuth } from '../auth-context';
 
 // Client mirror of signupSchema so a fan gets instant feedback before the round
@@ -32,7 +35,7 @@ function validate(v: {
   email: string;
   password: string;
   confirm: string;
-  ageAttestation: boolean;
+  ageGate: AgeGateAnswer | null;
 }): Record<string, string> {
   const errors: Record<string, string> = {};
   const name = v.displayName.trim();
@@ -45,8 +48,8 @@ function validate(v: {
   if (v.confirm !== v.password) errors.confirm = 'Passwords don’t match.';
   // The 18+ gate. Keyed and worded to MATCH the server's own zod message, so
   // the client pre-check and a server 400 read identically in the same slot.
-  if (!v.ageAttestation) {
-    errors.ageAttestation = 'You must confirm you are 18 or older';
+  if (!v.ageGate) {
+    errors.ageGate = 'You must confirm you are 18 or older';
   }
   return errors;
 }
@@ -71,7 +74,7 @@ function JoinForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [ageAttestation, setAgeAttestation] = useState(false);
+  const [ageGate, setAgeGate] = useState<AgeGateAnswer | null>(null);
 
   // THE AFFIRMATION SENTENCE, from the server. Seeded with the documented
   // fallback so the checkbox is readable on first paint (and stays readable if
@@ -111,17 +114,16 @@ function JoinForm() {
     setGeneralError(null);
     setIsDuplicate(false);
 
-    const errors = validate({ displayName, email, password, confirm, ageAttestation });
+    const errors = validate({ displayName, email, password, confirm, ageGate });
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
+    if (!ageGate) return;   // validate() already said so
     const input: SignupInput = {
       email: email.trim(),
       password,
       displayName: displayName.trim(),
-      // Only reachable with the box checked (validate() gates it above), so the
-      // literal `true` the backend demands is the honest value here.
-      ageAttestation: true,
+      ageGate,
     };
     if (effectiveCode) input.referralCode = effectiveCode;
 
@@ -140,6 +142,11 @@ function JoinForm() {
         }
         setFieldErrors(flat);
         if (err.formErrors.length) setGeneralError(err.formErrors[0]);
+      } else if (err instanceof AgeAttestationRequiredError) {
+        // The wording changed under the fan: show the new words, clear the box, ask again.
+        setTerms(err.attestation);
+        setAgeGate(null);
+        setFieldErrors({ ageGate: err.message });
       } else {
         const msg = err instanceof Error ? err.message : 'Something went wrong.';
         setGeneralError(msg);
@@ -241,16 +248,9 @@ function JoinForm() {
               from `terms.text`, never typed here — so a legal reword plus a
               version bump on the backend reaches this page with no edit. */}
           <div className="field field--wide join-age">
-            <label className="checkbox-label join-age__label">
-              <input
-                type="checkbox"
-                checked={ageAttestation}
-                onChange={(e) => setAgeAttestation(e.target.checked)}
-              />
-              {terms.text}
-            </label>
-            {fieldErrors.ageAttestation && (
-              <span className="apply-field-error">{fieldErrors.ageAttestation}</span>
+            <AgeGateField terms={terms} value={ageGate} onChange={setAgeGate} className="checkbox-label join-age__label" />
+            {fieldErrors.ageGate && (
+              <span className="apply-field-error">{fieldErrors.ageGate}</span>
             )}
           </div>
 
