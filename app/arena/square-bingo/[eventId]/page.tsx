@@ -65,7 +65,12 @@ import {
   SquareBingoCard,
   SquareBingoResolution,
 } from '../../../api';
-import { SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns } from './square-card';
+import { exactSummary, SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns } from './square-card';
+
+// The library version whose words say what they grade ("7 or fewer", "(a tie counts)").
+// A card dealt under an earlier version keeps its old words ("fewer than 7") for good:
+// a stored card carries its text. Versions are 'YYYY-MM-DD.n', so they compare as strings.
+const REWORDED_FROM = '2026-12-13.1';
 
 // The platform's flat live poll (the Oracle, the Trail, the contest boards).
 const LIVE_POLL_MS = 30_000;
@@ -281,6 +286,25 @@ export default function SquareBingoPage() {
               during play — your card settles from the final box score.
             </p>
           )}
+          {/* How a square counts, shown while the fan checks it against the scoreboard --
+              before it settles, not after. A numeric square needs no note: its words say
+              it ("7 or fewer"). The tie clause gets one line, and only on a card holding a
+              tie square. A card dealt under the old wording (before 2026-12-13.1) gets its
+              own note, because its words still say "fewer than" and fill on the number. */}
+          {card.pushesFill && (phase === 'pretip' || phase === 'live' || phase === 'pending') && (
+            <>
+              {card.libraryVersion >= REWORDED_FROM && card.cells.some((c) => !c.free && c.exactFill === 'tie') && (
+                <p className="sqb-band">Where a square says “(a tie counts)”, a tie fills it.</p>
+              )}
+              {card.libraryVersion < REWORDED_FROM && card.cells.some((c) => !c.free && c.exactFill !== null) && (
+                <p className="sqb-band">
+                  This card was dealt with our older wording. A square that says “more
+                  than” or “fewer than” a number also fills on exactly that number, and a
+                  square about one side leading or having more also fills on a tie.
+                </p>
+              )}
+            </>
+          )}
           {phase === 'pending' && (
             <div className="sqb-band sqb-band--pending">
               <p>
@@ -301,7 +325,7 @@ export default function SquareBingoPage() {
           {phase === 'final' && resolution && (
             <p className="sqb-band sqb-band--final">
               {resolution.hits} hit · {resolution.misses} missed
-              {resolution.pushes > 0 && ` · ${resolution.pushes} push`}
+              {exactSummary(card, resolution)}
               {resolution.voids > 0 && ` · ${resolution.voids} void`}
             </p>
           )}

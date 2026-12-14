@@ -8042,6 +8042,10 @@ export interface SquareBingoSquareCell {
   threshold: number | [number, number] | null; // the card's own, stored at issue
   text: string; // the square in words, threshold substituted. THE authority.
   short: string; // the cell label, at most 30 characters (server-derived)
+  // How this square is met EXACTLY, for plain words only (never grading): 'number' = it
+  // landed exactly on its number (7 turnovers on "7 or fewer"); 'tie' = the teams or
+  // halves were level, on a square reading "(a tie counts)"; null = it cannot be.
+  exactFill: 'number' | 'tie' | null;
   band: SquareBingoBand;
   cardClass?: string; // Guide cards only: Easy / Moderate / Difficult
   corner?: 'corner' | 'stand-in'; // Guide cards only

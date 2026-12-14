@@ -61,8 +61,35 @@ function resultOf(resolution: SquareBingoResolution | null, index: number): Sett
   return r && !r.free ? r : null;
 }
 
+type ExactFill = SquareBingoSquareCell['exactFill'];
+
+// A square met EXACTLY, in plain words -- never "push" (sportsbook vocabulary,
+// square-library.ts DISPLAY TEXT). Two kinds, from the server: T36 at 7 turnovers landed
+// exactly on its number; T21 tied at the half was level. "Level" is wrong for the first.
+function exactWords(kind: ExactFill, pushesFill: boolean): string {
+  if (kind === null && process.env.NODE_ENV !== 'production') {
+    throw new Error('square bingo: a square settled exactly, but the server says it cannot be');
+  }
+  const what = kind === 'tie' ? 'tied' : kind === 'number' ? 'landed exactly on its number' : 'met exactly';
+  return pushesFill ? `Filled — ${what}, which counts on this card` : `Not filled — ${what}, which doesn’t count on this card`;
+}
+
+// The final band's count of exactly-met squares, split by kind: "1 exactly on its number
+// · 1 tied, both filled". Empty when there are none.
+export function exactSummary(card: SquareBingoCard, resolution: SquareBingoResolution): string {
+  const kinds = resolution.cells
+    .filter((c) => !c.free && c.result === 'push')
+    .map((c) => { const cell = card.cells[c.index]; return cell.free ? null : cell.exactFill; });
+  const onNumber = kinds.filter((k) => k !== 'tie').length;
+  const tied = kinds.filter((k) => k === 'tie').length;
+  if (onNumber + tied === 0) return '';
+  const parts = [onNumber ? `${onNumber} exactly on its number` : '', tied ? `${tied} tied` : ''].filter(Boolean);
+  const all = onNumber + tied > 1 ? (card.pushesFill ? 'all filled' : 'none counted') : card.pushesFill ? 'filled' : 'not counted';
+  return ` · ${parts.join(' · ')}, ${all}`;
+}
+
 // The words for a settled square, for the panel, the list and the aria-label.
-function resultWords(r: Settled | null, pushesFill: boolean): string {
+function resultWords(r: Settled | null, pushesFill: boolean, kind: ExactFill): string {
   if (!r) return '';
   switch (r.result) {
     case 'hit':
@@ -70,9 +97,7 @@ function resultWords(r: Settled | null, pushesFill: boolean): string {
     case 'miss':
       return 'Missed';
     case 'push':
-      return pushesFill
-        ? 'Push — landed exactly on the number, which counts as filled on this card'
-        : 'Push — landed exactly on the number, which does not count on this card';
+      return exactWords(kind, pushesFill);
     case 'void':
       return `Void — ${squareBingoVoidLabel(r.voidReason)}`;
   }
@@ -147,7 +172,7 @@ export function SquareCard({
         ]
           .filter(Boolean)
           .join(' ');
-        const state = r ? resultWords(r, card.pushesFill) : phaseWords(phase);
+        const state = r ? resultWords(r, card.pushesFill, cell.exactFill) : phaseWords(phase);
         return (
           <button
             key={cell.index}
@@ -199,7 +224,7 @@ export function SquareDetail({
     <section className="sqb-detail" aria-live="polite">
       <p className="sqb-detail__text">{cell.text}</p>
       <p className={`sqb-detail__state${r ? ` sqb-detail__state--${r.result}` : ''}`}>
-        {r ? resultWords(r, card.pushesFill) : phaseWords(phase)}
+        {r ? resultWords(r, card.pushesFill, cell.exactFill) : phaseWords(phase)}
       </p>
       {cell.corner && (
         <p className="sqb-detail__meta">
@@ -237,7 +262,7 @@ export function SquareList({
                 Row {row}, square {col}
               </span>
               <span className="sqb-list__text">{cell.text}</span>
-              {r && <span className="sqb-list__state">{resultWords(r, card.pushesFill)}</span>}
+              {r && <span className="sqb-list__state">{resultWords(r, card.pushesFill, cell.exactFill)}</span>}
             </li>
           );
         })}
