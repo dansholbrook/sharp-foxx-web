@@ -24645,6 +24645,14 @@ button.sqb-issue__btn {
   line-height: 1.45;
 }
 
+/* The sign-up form's done state: said in place of the form, not a toast. */
+.jl-done {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 /* One action, thumb-sized: a 48px target, full width. */
 .jl-action {
   display: block;

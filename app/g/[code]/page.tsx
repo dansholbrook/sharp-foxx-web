@@ -16,10 +16,15 @@
 //
 // THE STATES come from cards.window, which is the API's cardWindow -- the same rule
 // card issue refuses on -- so this page never offers a card the POST would refuse:
-//   open             the action
-//   tipped           closed at tip-off (pre-tip only is FINDINGS §1, a launch blocker)
-//   start-time-tba   not open yet: no confirmed start time
-//   not-scheduled    final (with the score), or postponed / canceled
+//   open              before tip-off: the action
+//   halftime-open     at halftime, until the second half starts: the action (a card
+//                     dealt only from squares still live -- the API's mid-game issue)
+//   waiting-for-half  in the first half: "your card is ready at halftime"
+//   closed            second half started, the game is over, or no halftime card for
+//                     the league: the sign-up-for-next-game form (no card)
+//   unavailable       in play but live game data is not coming in: said plainly
+//   start-time-tba    not open yet: no confirmed start time
+//   not-scheduled     postponed / canceled
 // and four that are not a game at all: no such code, a withdrawn code, joining
 // switched off on this server (JOIN_ENABLED, 503 JOIN_DISABLED), and the API not
 // answering. Each says which it is; none is folded into a generic error.
@@ -115,14 +120,43 @@ function State({ landing }: { landing: JoinLanding }) {
           <JoinForm joinCode={landing.code} eventId={event.id} ageGate={landing.ageGate} terms={landing.terms} />
         </section>
       );
-    case 'tipped':
+    case 'halftime-open':
       return (
         <section className="jl-state">
-          <p className="jl-when">{event.status === 'live' ? 'In progress' : `Tipped off ${tip}`}</p>
-          <p className="jl-note">Cards for this game closed at tip-off. If you got one before, it&rsquo;s still yours.</p>
+          <p className="jl-when">Halftime</p>
+          <p className="jl-pitch">A free bingo card for the second half. Every square on it is still in play.</p>
+          <JoinForm joinCode={landing.code} eventId={event.id} ageGate={landing.ageGate} terms={landing.terms} />
+        </section>
+      );
+    case 'waiting-for-half':
+      return (
+        <section className="jl-state">
+          <p className="jl-when">First half</p>
+          <p className="jl-note">Your card will be ready at halftime. Scan this sign again at the break.</p>
           <Link className="jl-secondary" href={`/arena/square-bingo/${event.id}`}>See my card</Link>
         </section>
       );
+    case 'unavailable':
+      return (
+        <section className="jl-state">
+          <p className="jl-when">In progress</p>
+          <p className="jl-note">Live game data isn&rsquo;t coming in right now, so we can&rsquo;t deal a fair card. Try again in a few minutes.</p>
+          <Link className="jl-secondary" href={`/arena/square-bingo/${event.id}`}>See my card</Link>
+        </section>
+      );
+    case 'closed': {
+      const final = event.status === 'final' && event.homeScore !== null && event.awayScore !== null;
+      return (
+        <section className="jl-state">
+          <p className="jl-when">
+            {final ? `Final ${teamLabel(event.away.name, null)} ${event.awayScore}, ${teamLabel(event.home.name, null)} ${event.homeScore}` : 'Second half'}
+          </p>
+          <p className="jl-note">Cards for this game are closed. Sign up now and you&rsquo;ll be ready at the next game.</p>
+          <JoinForm joinCode={landing.code} eventId={event.id} ageGate={landing.ageGate} terms={landing.terms} mode="signup" />
+          <Link className="jl-secondary" href={`/arena/square-bingo/${event.id}`}>See my card</Link>
+        </section>
+      );
+    }
     case 'start-time-tba':
       return (
         <section className="jl-state">
@@ -130,19 +164,13 @@ function State({ landing }: { landing: JoinLanding }) {
           <p className="jl-note">Cards open once the start time is confirmed. Check back closer to the game.</p>
         </section>
       );
-    case 'not-scheduled': {
-      const final = event.status === 'final' && event.homeScore !== null && event.awayScore !== null;
+    case 'not-scheduled':
       return (
         <section className="jl-state">
-          <p className="jl-when">
-            {final
-              ? `Final ${teamLabel(event.away.name, null)} ${event.awayScore}, ${teamLabel(event.home.name, null)} ${event.homeScore}`
-              : eventStatusLabel(event.status)}
-          </p>
-          <p className="jl-note">{final ? 'This game is over.' : 'This game isn’t on as scheduled.'}</p>
+          <p className="jl-when">{eventStatusLabel(event.status)}</p>
+          <p className="jl-note">This game isn&rsquo;t on as scheduled.</p>
         </section>
       );
-    }
   }
 }
 

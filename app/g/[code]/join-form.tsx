@@ -18,6 +18,10 @@
 //                     the cooldown counted down; the 429 and wrong-code messages are
 //                     the API's own (which limit, how many tries left).
 //   SIGNED IN      -> just "Get my card".
+//
+// mode 'signup' (the second half has started, or the game has no halftime card): the
+// same door, the same account, NO card -- there is none to deal. After it: "you're
+// signed up", in place. Participation cards for late arrivals are during-beta work.
 // ============================================================================
 
 import { useEffect, useState } from 'react';
@@ -30,8 +34,9 @@ import { useAuth } from '../../auth-context';
 import { AgeGateField } from '../../age-gate-field';
 import { deviceId } from '../../device-id';
 
-export function JoinForm({ joinCode, eventId, ageGate, terms }: {
+export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
   joinCode: string; eventId: string; ageGate: AgeAttestationTerms; terms: { version: string; path: string };
+  mode?: 'card' | 'signup';
 }) {
   const router = useRouter();
   const { token, setSession } = useAuth();
@@ -43,12 +48,18 @@ export function JoinForm({ joinCode, eventId, ageGate, terms }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  const [signedUp, setSignedUp] = useState(false);
 
   const cardPath = `/arena/square-bingo/${eventId}`;
 
   async function dealAndGo(accessToken: string) {
-    try { await issueSquareBingoCard(accessToken, eventId); } catch { /* the card page shows why (e.g. tipped while typing) */ }
+    if (mode === 'signup') { setSignedUp(true); return; }
+    try { await issueSquareBingoCard(accessToken, eventId); } catch { /* the card page shows why (e.g. the second half started while typing) */ }
     router.push(cardPath);
+  }
+
+  if (mode === 'signup' && (signedUp || token)) {
+    return <p className="jl-done" role="status">You&rsquo;re signed up. Scan the sign at your next game for a card.</p>;
   }
 
   if (token) {
@@ -124,7 +135,9 @@ export function JoinForm({ joinCode, eventId, ageGate, terms }: {
         <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} disabled={busy} />
         <span>Email me about future games (optional).</span>
       </label>
-      <button type="submit" className="jl-action" disabled={!ready}>{busy ? 'Getting your card…' : 'Get my card'}</button>
+      <button type="submit" className="jl-action" disabled={!ready}>
+        {mode === 'signup' ? (busy ? 'Signing you up…' : 'Sign up') : (busy ? 'Getting your card…' : 'Get my card')}
+      </button>
       {error && <p className="jl-error" role="alert">{error}</p>}
     </form>
   );

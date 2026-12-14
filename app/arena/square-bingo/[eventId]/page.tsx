@@ -18,7 +18,11 @@
 // THE STATES come from the EVENT's status (getEvent), never from the resolution:
 //
 //   no card, pre-tip   "Get my card" — the ONLY write on this page.
-//   no card, closed    cards are issued before tip-off only. No button.
+//   no card, live      cards open again at HALFTIME (dealt only from squares still in
+//                      play) until the second half starts. The button asks; the
+//                      server's 409 says which ("ready at halftime", "closed",
+//                      "live data unavailable") and is rendered as written.
+//   no card, final     closed. No button.
 //   pre-tip            neutral grid, the patterns, "settles after the final".
 //   live               the full live layout with LIVE TRACKING NOT BUILT stated
 //                      in a band and every cell's progress slot drawn empty and
@@ -172,8 +176,9 @@ export default function SquareBingoPage() {
       setCard(out.card);
     } catch (err) {
       if (err instanceof AgeGateDeclinedError) return;
-      // 409 (tipped / TBA) and 422 (not a cbb or nba game, or no card can be
-      // dealt) carry the SERVER's sentence; it is rendered as written.
+      // 409 (first half / second half / TBA / live data unavailable) and 422 (not a
+      // cbb or nba game, or no card can be dealt) carry the SERVER's sentence; it is
+      // rendered as written.
       setIssueError(err instanceof Error ? err.message : 'Could not issue a card');
     } finally {
       setIssuing(false);
@@ -245,10 +250,23 @@ export default function SquareBingoPage() {
           {phase === 'pretip' && event.startTimeTba && (
             <p className="sqb-issue__lead">Cards open once this game’s start time is announced.</p>
           )}
-          {/* Our own sentence, not the server's: no request is made here, because
-              the only way to hear the server's 409 is to attempt the one write. */}
-          {phase !== 'pretip' && (
-            <p className="sqb-issue__lead">Cards for this game were issued before tip-off only.</p>
+          {/* In play: the halftime door. Whether it is open now is the SERVER's call
+              (the halftime box, the second half, the feed), heard by attempting the
+              one write; its sentence is shown as written. */}
+          {phase === 'live' && (
+            <>
+              <p className="sqb-issue__lead">
+                Cards open again at halftime, until the second half starts. A halftime card
+                holds only squares that are still in play.
+              </p>
+              <button type="button" className="sqb-issue__btn" onClick={onIssue} disabled={issuing}>
+                {issuing ? 'Dealing…' : 'Get my card'}
+              </button>
+              {issueError && <p className="sqb-issue__error">{issueError}</p>}
+            </>
+          )}
+          {phase !== 'pretip' && phase !== 'live' && (
+            <p className="sqb-issue__lead">Cards for this game are closed.</p>
           )}
         </section>
       )}

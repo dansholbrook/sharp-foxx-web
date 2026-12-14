@@ -9245,7 +9245,9 @@ export function scoutRankMove(
 // ============================================================================
 // cardWindow on the API (square-bingo.service.ts) -- the same rule card issue
 // refuses on, so the page never offers a card the POST would refuse.
-export type JoinCardWindow = 'open' | 'tipped' | 'start-time-tba' | 'not-scheduled';
+// The API's cardWindow (square-bingo.service.ts): pre-tip 'open', or 'halftime-open'
+// from the halftime box until the second half starts; 'closed' after that.
+export type JoinCardWindow = 'open' | 'halftime-open' | 'waiting-for-half' | 'closed' | 'unavailable' | 'start-time-tba' | 'not-scheduled';
 
 export interface JoinLanding {
   code: string;
