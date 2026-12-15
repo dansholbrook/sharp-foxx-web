@@ -52,7 +52,7 @@ export default function ConferencePage() {
   const allowed = canAccess(user?.roles ?? [], pathname);
 
   useEffect(() => {
-    if (!token) router.replace('/');
+    if (!token) router.replace('/login');
   }, [token, router]);
 
   useEffect(() => {

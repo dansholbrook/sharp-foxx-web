@@ -70,7 +70,7 @@ export default function NotificationSettingsPage() {
   const [saving, setSaving] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token) router.replace('/');
+    if (!token) router.replace('/login');
   }, [token, router]);
 
   useEffect(() => {

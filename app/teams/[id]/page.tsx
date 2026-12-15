@@ -13,7 +13,7 @@
 // noted as a future enrichment rather than a new endpoint.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
@@ -333,12 +333,15 @@ const PHOTO_SOURCE_GAMES = 4;
 const PHOTO_TOTAL_CAP = 12;
 
 export default function TeamPage() {
-  const router = useRouter();
   const pathname = usePathname();
   const params = useParams<{ id: string }>();
   const id = params.id;
   const { token, user } = useAuth();
-  const allowed = canAccess(user?.roles ?? [], pathname);
+  // PUBLIC (2026-12-15; public-paths.ts). A logged-out visitor gets the team, its
+  // season and its games -- the API's public reads. The roster (/athletes), the
+  // published feed (/content), photos (/media) and the follow count (/follows) are
+  // guarded: skipped without a token, and their sections and stats left out.
+  const allowed = !token || canAccess(user?.roles ?? [], pathname);
 
   const [team, setTeam] = useState<TeamDetail | null>(null);
   const [roster, setRoster] = useState<TeamRosterAthlete[]>([]);
@@ -354,13 +357,8 @@ export default function TeamPage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
-  // No token (e.g. after a refresh) -> back to login.
-  useEffect(() => {
-    if (!token) router.replace('/');
-  }, [token, router]);
-
   const load = useCallback(
-    async (t: string) => {
+    async (t: string | null) => {
       setLoading(true);
       setError(null);
       setNotFound(false);
@@ -370,9 +368,9 @@ export default function TeamPage() {
         setSeasonError(null);
         const [teamDetail, rosterList, allEvents, feed, seasonView] = await Promise.all([
           getTeam(t, id),
-          getTeamRoster(t, id).catch(() => [] as TeamRosterAthlete[]),
+          t ? getTeamRoster(t, id).catch(() => [] as TeamRosterAthlete[]) : Promise.resolve([] as TeamRosterAthlete[]),
           getEvents(t).catch(() => [] as EventListItem[]),
-          getPublishedContent(t).catch(() => [] as FeedItem[]),
+          t ? getPublishedContent(t).catch(() => [] as FeedItem[]) : Promise.resolve([] as FeedItem[]),
           getTeamSeason(t, id).catch((e: unknown) => {
             setSeasonError(e instanceof Error ? e.message : 'failed to load');
             return null;
@@ -395,7 +393,7 @@ export default function TeamPage() {
   );
 
   useEffect(() => {
-    if (token && allowed) load(token);
+    if (allowed) load(token);
   }, [token, allowed, load]);
 
   // The team's games: events where it is home or away (no backend team filter on
@@ -507,14 +505,17 @@ export default function TeamPage() {
       });
     }
     // Null for pro teams and for imported teams whose row carried no conference.
+    // /conferences/[id] needs a session: a logged-out visitor gets the name as
+    // plain text (a segment with no href renders as a span, no hover), the same
+    // as the school page's conference names.
     if (team.conference) {
       parts.push({
         label: `Conference: ${team.conference.name}`,
-        href: `/conferences/${team.conference.id}`,
+        href: token ? `/conferences/${team.conference.id}` : undefined,
       });
     }
     return parts;
-  }, [team]);
+  }, [team, token]);
 
   // A mine-shaped entry for the hero Follow button — identifies this team and
   // enriches the feed carousel when followed.
@@ -531,14 +532,13 @@ export default function TeamPage() {
     };
   }, [team, id]);
 
-  if (!token) return null;
   if (!allowed) return <AccessDenied />;
 
   return (
     <main className="feed-home team-page">
       {/* Back the way the person came (a player page, a game, a box score); the feed
           when they arrived from outside the app. See back-link.tsx. */}
-      <BackLink fallbackHref="/feed" fallbackLabel="feed" />
+      <BackLink fallbackHref={token ? '/feed' : '/games'} fallbackLabel={token ? 'feed' : 'games'} />
 
       {loading && <div className="card muted">Loading team…</div>}
       {error && <div className="error">{error}</div>}
@@ -548,7 +548,7 @@ export default function TeamPage() {
           <p className="results-empty__title">Team not found</p>
           <p className="results-empty__hint">
             This team may have been removed. Head back to the{' '}
-            <Link href="/feed">homepage</Link> to browse what&apos;s on.
+            <Link href={token ? '/feed' : '/games'}>{token ? 'homepage' : 'schedule'}</Link> to browse what&apos;s on.
           </p>
         </div>
       )}
@@ -587,7 +587,9 @@ export default function TeamPage() {
               )}
               {/* Social links — present platforms only; hidden when empty. */}
               <SocialLinksRow links={team.socialLinks} />
-              {followEntry && (
+              {/* Following needs a session, and the count behind the button is a
+                  guarded read: signed in only. */}
+              {token && followEntry && (
                 <FollowButton entry={followEntry} className="team-follow" />
               )}
             </div>
@@ -611,14 +613,20 @@ export default function TeamPage() {
               <span className="team-stat__value">{finals.length}</span>
               <span className="team-stat__label">Games covered</span>
             </div>
-            <div className="team-stat">
-              <span className="team-stat__value">{coverage.length}</span>
-              <span className="team-stat__label">Articles</span>
-            </div>
-            <div className="team-stat">
-              <span className="team-stat__value">{roster.length}</span>
-              <span className="team-stat__label">On roster</span>
-            </div>
+            {/* Articles and roster come from guarded reads a logged-out visitor
+                never makes -- a 0 there would be a claim, not a count. */}
+            {token && (
+              <>
+                <div className="team-stat">
+                  <span className="team-stat__value">{coverage.length}</span>
+                  <span className="team-stat__label">Articles</span>
+                </div>
+                <div className="team-stat">
+                  <span className="team-stat__value">{roster.length}</span>
+                  <span className="team-stat__label">On roster</span>
+                </div>
+              </>
+            )}
           </section>
           )}
 

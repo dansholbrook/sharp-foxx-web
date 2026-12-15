@@ -69,7 +69,7 @@ export default function DashboardPage() {
   // fetch entirely for a role that can't use this page -- it would only 403.
   useEffect(() => {
     if (!token) {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     if (!allowed) return;

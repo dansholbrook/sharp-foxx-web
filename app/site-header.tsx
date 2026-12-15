@@ -25,13 +25,18 @@
 // ----------------------------------------------------------------------------
 // THREE VARIANTS, CHOSEN BY ROUTE AND NOT BY TOKEN.
 //
-//   PUBLIC (/, /join, /apply) -- wordmark plus one or two links, no AppNav.
+//   ENTRY (/login, /join, /apply) -- wordmark plus one or two links, no AppNav.
 //     Route, not token, decides: a signed-in user who opens /join today sees the
 //     public header, and that behaviour is preserved rather than re-litigated
 //     here. These three shipped as three separate copies (two of them a
 //     character-identical `PublicHeader`); they are one function now.
 //
 //   AUTHENTICATED -- wordmark + <AppNav/>, plus the search field on /feed only.
+//
+//   BROWSE, SIGNED OUT (/, /games, /games/[id], /teams/[id], /schools/[id],
+//     /rankings -- public-paths.ts; 2026-12-15) -- wordmark linking home, Sign in,
+//     and Join free ONLY while sign-up is open (SIGNUP_ENABLED on the API).
+//     Signed in, the same pages get the AUTHENTICATED header as before.
 //
 //   NOTHING -- signed out on an authenticated route. Every such page already
 //     `return null`s while `!token`, so rendering chrome above a blank page
@@ -49,12 +54,15 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { isJoinLandingPath, useAuth } from './auth-context';
 import { AppNav } from './nav';
+import { isBrowsePage } from './public-paths';
+import { useSignupEnabled } from './signup-status';
+import { SignInLink } from './sign-in-link';
 
-// The routes with no session behind them. Kept as a set of exact paths rather
-// than a prefix test on purpose: `/apply` is public but `/applicants` is a staff
-// queue, and a startsWith would hand the applicant review screen a Sign-in link
-// and no navigation.
-const PUBLIC_ROUTES = new Set(['/', '/join', '/apply']);
+// The ways in. Kept as a set of exact paths rather than a prefix test on purpose:
+// `/apply` is public but `/applicants` is a staff queue, and a startsWith would
+// hand the applicant review screen a Sign-in link and no navigation. The public
+// BROWSE pages are a separate list (public-paths.ts) and a separate header below.
+const ENTRY_ROUTES = new Set(['/login', '/join', '/apply']);
 
 // ---- Search: submit navigates to /search with the query in tow.
 //
@@ -109,6 +117,8 @@ function SearchBar() {
 export function SiteHeader() {
   const pathname = usePathname();
   const { token } = useAuth();
+  // null (unknown) hides the Join link exactly as false does -- see signup-status.ts.
+  const signupOpen = useSignupEnabled() === true;
 
   // The QR landing page: the wordmark and nothing else. A fan who scanned a sign
   // has one thing to do there, and a Sign-in link would compete with it.
@@ -120,27 +130,50 @@ export function SiteHeader() {
     );
   }
 
-  if (PUBLIC_ROUTES.has(pathname)) {
-    // The login page offers the two ways IN; /join and /apply, being those two
-    // ways, offer the way back. Same bar, different errand.
-    const isLogin = pathname === '/';
+  if (ENTRY_ROUTES.has(pathname)) {
+    // The login page offers the ways IN; /join and /apply, being those ways, offer
+    // the way back. Same bar, different errand. "Join free" only while sign-up is
+    // open -- /join itself says when it is closed.
+    const isLogin = pathname === '/login';
     return (
       <div className="header-row">
-        <span className="wordmark">SharpFoxx</span>
+        <Link href="/" className="wordmark">SharpFoxx</Link>
         {isLogin ? (
           <div className="login-header-links">
-            <Link href="/join" className="link-btn">
-              New here? Join free →
-            </Link>
+            {signupOpen && (
+              <Link href="/join" className="link-btn">
+                New here? Join free →
+              </Link>
+            )}
             <Link href="/apply" className="link-btn">
               Apply to join
             </Link>
           </div>
         ) : (
-          <Link href="/" className="link-btn">
+          <Link href="/login" className="link-btn">
             Sign in
           </Link>
         )}
+      </div>
+    );
+  }
+
+  // A logged-out visitor on a public browse page: the way in (and back here after,
+  // via ?next=), and the way home.
+  if (!token && isBrowsePage(pathname)) {
+    return (
+      <div className="header-row">
+        <Link href="/" className="wordmark">SharpFoxx</Link>
+        <div className="login-header-links">
+          {signupOpen && (
+            <Link href="/join" className="link-btn">
+              Join free →
+            </Link>
+          )}
+          <SignInLink className="link-btn">
+            Sign in
+          </SignInLink>
+        </div>
       </div>
     );
   }

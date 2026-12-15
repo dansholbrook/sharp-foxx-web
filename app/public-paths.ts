@@ -1,0 +1,41 @@
+// ============================================================================
+// THE PAGES A LOGGED-OUT VISITOR MAY BE ON (2026-12-15). One list, read by:
+//   * auth-context.tsx -- the 401 handler tears a dead session down everywhere,
+//     but only sends the visitor to /login from a page NOT on this list;
+//   * site-header.tsx  -- which header a logged-out visitor gets;
+//   * the browse pages -- which render for `token === null` instead of bouncing.
+//
+// EXACT SHAPES, NOT PREFIXES, for the reason site-header.tsx always gave: /apply is
+// public and /applicants is a staff queue, and /games/[id] is public while a
+// /games/[id]/anything added later must not be by accident.
+//
+// The BROWSE pages read the API's @Public() routes only (sharp-foxx-api
+// test/public-routes.test.ts pins that list). Every guarded call on them is
+// skipped when there is no token and the section it feeds is left out.
+// ============================================================================
+
+const BROWSE: RegExp[] = [
+  /^\/$/,                // the public home -- the games list, for now
+  /^\/games$/,
+  /^\/games\/[^/]+$/,
+  /^\/teams\/[^/]+$/,
+  /^\/schools\/[^/]+$/,
+  /^\/rankings$/,
+];
+
+// Ways in, and the pages around them. Logged-out by nature.
+const ENTRY: RegExp[] = [
+  /^\/login$/,
+  /^\/join$/,
+  /^\/apply$/,
+  /^\/terms$/,
+  /^\/g\/[^/]+$/,
+];
+
+export function isBrowsePage(pathname: string | null): boolean {
+  return pathname !== null && BROWSE.some((r) => r.test(pathname));
+}
+
+export function isPublicPage(pathname: string | null): boolean {
+  return pathname !== null && (isBrowsePage(pathname) || ENTRY.some((r) => r.test(pathname)));
+}

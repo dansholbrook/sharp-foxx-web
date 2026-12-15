@@ -48,8 +48,8 @@
 // other sport render nothing -- not a heading over an empty shell.
 // ============================================================================
 
-import Link from 'next/link';
 import { ProviderBoxScore, ProviderBoxSide, ProviderBoxStats } from './api';
+import { PlayerName } from './player-name';
 
 const pct = (made: number, att: number) => (att > 0 ? `${((made / att) * 100).toFixed(1)}%` : '—');
 const ma = (made: number, att: number) => `${made}-${att}`;
@@ -134,7 +134,7 @@ function SideTable({ side, provider, note, display }: { side: ProviderBoxSide; p
               {g.rows.map((p, i) => (
                 <tr key={`${p.name}-${i}`}>
                   <th scope="row" className="boxscore__name">
-                    <Link href={`/players/${p.playerId}`}>{p.name}</Link>
+                    <PlayerName playerId={p.playerId} name={p.name} />
                     {p.position && <span className="boxscore__pos">{p.position}</span>}
                   </th>
                   {COLS.map((c) => (
@@ -177,7 +177,7 @@ function SideTable({ side, provider, note, display }: { side: ProviderBoxSide; p
         <p className="boxscore__dnp">
           <span className="boxscore__dnplabel">Did not play:</span>{' '}
           {dnp.map((p, i) => (
-            <span key={p.playerId}>{i > 0 && ', '}<Link href={`/players/${p.playerId}`}>{p.name}</Link></span>
+            <span key={p.playerId}>{i > 0 && ', '}<PlayerName playerId={p.playerId} name={p.name} /></span>
           ))}
         </p>
       )}

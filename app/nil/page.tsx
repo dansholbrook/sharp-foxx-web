@@ -399,7 +399,7 @@ export default function NilPage() {
 
   // No token in memory (e.g. after a refresh) -> back to login.
   useEffect(() => {
-    if (!token) router.replace('/');
+    if (!token) router.replace('/login');
   }, [token, router]);
 
   // Resolve the athlete's own id once, for the "View my public profile" link.

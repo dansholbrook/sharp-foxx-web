@@ -517,6 +517,13 @@ tfoot td {
    ================================================================= */
 
 /* Small serif wordmark that replaces the plain "Feed" h1 in the utility bar */
+/* The wordmark is a link home on the public pages (site-header.tsx); it must not
+   look like one. */
+a.wordmark:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
 .wordmark {
   display: block;
   font-family: var(--font-serif);
@@ -6882,7 +6889,9 @@ a.follow-sugcard__name:hover {
   transition: color 0.15s ease;
 }
 
-.school-teamcard__conf:hover {
+/* Links only: a logged-out visitor gets the name as a plain span (schools/[id]),
+   which must not light up as if it were one. */
+a.school-teamcard__conf:hover {
   color: var(--accent);
 }
 
@@ -8334,6 +8343,14 @@ a.follow-sugcard__name:hover {
 .gamepick__foot--link:hover {
   color: var(--accent-hover);
   text-decoration: underline;
+}
+
+/* LOGGED OUT: the feature's name and the way in, on one quiet line. No options,
+   no split -- there is no question to show (game-pick-strip.tsx, GatedPickStrip). */
+.gamepick--gated {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
 .gamepick__error {
@@ -24566,6 +24583,20 @@ button.sqb-issue__btn {
 .sqb-entry__sub {
   color: var(--muted);
   font-size: 0.82rem;
+}
+
+/* LOGGED OUT (games/[id]): the same block, its action the way in. */
+.sqb-entry__action {
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* LOGGED OUT predictions teaser (games/[id]): the board's heading and standfirst,
+   then one action -- no cards, because no questions were read. */
+.predict-section--gated .predict-section__action {
+  display: inline-block;
+  margin-top: 4px;
 }
 
 /* ==========================================================================

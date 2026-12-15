@@ -407,7 +407,7 @@ export default function OraclePage() {
   // simply don't render their sections on failure.
   useEffect(() => {
     if (!token) {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     if (!allowed) return;

@@ -33,7 +33,7 @@ function ChangePasswordInner() {
 
   // No token in memory (e.g. a page refresh cleared it) -> back to login.
   useEffect(() => {
-    if (!token) router.replace('/');
+    if (!token) router.replace('/login');
   }, [token, router]);
 
   if (!token) return null;

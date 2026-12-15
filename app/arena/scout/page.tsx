@@ -83,7 +83,7 @@ export default function ScoutPage() {
   // the page: a dead recap must not take the book's render with it.
   useEffect(() => {
     if (!token) {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     if (!allowed) return;

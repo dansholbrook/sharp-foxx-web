@@ -301,7 +301,7 @@ export default function NilReviewPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token) router.replace('/');
+    if (!token) router.replace('/login');
   }, [token, router]);
 
   const load = useCallback(async (t: string) => {

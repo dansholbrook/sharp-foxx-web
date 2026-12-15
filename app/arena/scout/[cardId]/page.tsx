@@ -58,7 +58,7 @@ export default function ProspectCardPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     if (!allowed || !cardId) return;

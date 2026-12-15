@@ -337,7 +337,7 @@ export function AppNav() {
   function onLogout() {
     setMenuOpen(false);
     logout();
-    router.replace('/');
+    router.replace('/login');
   }
 
   const { sections, console: consoleLinks } = navLinksFor(user?.roles ?? []);

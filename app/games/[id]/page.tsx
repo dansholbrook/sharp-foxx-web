@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
@@ -22,7 +22,7 @@ import {
   getEventSponsorship,
   getLiveEvents,
   getGamePhotos,
-  isFeedEvent,
+  isFeedGame,
   etDateTime,
   etTime,
   EventDetail,
@@ -43,6 +43,7 @@ import { GameLine } from '../../game-line';
 import { BoxScoreSection } from '../../box-score';
 import { FormSection, HeadToHeadSection, InjuriesSection, seasonCoversGame, TeamStatsSection, VsCloseSection } from '../../matchup';
 import { useWatchLiveGameEarn } from '../../earn-hooks';
+import { SignInLink } from '../../sign-in-link';
 
 // ---------------------------------------------------------------------------
 // WHAT A FEED GAME CAN HONESTLY SAY ABOUT ITS SCORE. A feed game's score is
@@ -490,7 +491,7 @@ function TeamContextStrip({
 // ---------------------------------------------------------------------------
 function PeriodTable({ event }: { event: EventDetail }) {
   const periods = event.periodScores ?? [];
-  const covered = event.source === null;
+  const covered = !isFeedGame(event);
   const started = event.status === 'live' || event.status === 'final';
 
   // Nothing to say before a game starts: an empty table on a fixture three days
@@ -682,7 +683,7 @@ function RailGameCard({ event }: { event: EventListItem }) {
         ) : (
           <span>{formatDate(event.scheduledAt)}</span>
         )}
-        {isLive && (isFeedEvent(event.source) ? <InProgressPill /> : <LiveBadge />)}
+        {isLive && (isFeedGame(event) ? <InProgressPill /> : <LiveBadge />)}
         {isFinal && <span className="pill">Final</span>}
         {event.venue && <span className="game-railcard__venue">{event.venue}</span>}
       </span>
@@ -714,6 +715,29 @@ const TAKEOVER_COOLDOWN_MS = 60_000;
 // courtside feed (newest first), and sponsor_spot queues a takeover (one at a
 // time). The initial history seeds score/period/feed WITHOUT firing takeovers
 // for old spots. Polling stops on unmount and whenever `live` goes false. ----
+// ---- LOGGED OUT: the predictions board's heading and standfirst, and the way in
+// (2026-12-15). The board itself is a guarded read (GET /events/:id/predictions);
+// what a logged-out page has is the event's bare `hasOpenPicks`, and the teaser
+// renders ONLY when it is true -- the same rule the board follows ("a game with no
+// questions shows NOTHING"). It shows no question, no count and no card. No
+// Leaderboard link: that page needs a session. Sign-in returns here. ----
+function PredictionsTeaser({ hasOpenPicks }: { hasOpenPicks: boolean | undefined }) {
+  if (hasOpenPicks !== true) return null;
+  return (
+    <section className="predict-section predict-section--gated">
+      <div className="predict-section__head">
+        <h2 className="predict-section__title">Predictions</h2>
+      </div>
+      <p className="predict-section__standfirst">
+        Pick with points. No money, ever — just bragging rights.
+      </p>
+      <SignInLink className="btn-inline predict-section__action">
+        Sign in to play
+      </SignInLink>
+    </section>
+  );
+}
+
 function useLivePulse(token: string | null, eventId: string, live: boolean) {
   const [home, setHome] = useState<number | null>(null);
   const [away, setAway] = useState<number | null>(null);
@@ -1027,12 +1051,15 @@ function GamePhotos({ token, eventId }: { token: string | null; eventId: string 
 }
 
 export default function GamePage() {
-  const router = useRouter();
   const pathname = usePathname();
   const params = useParams<{ id: string }>();
   const id = params.id;
   const { token, user } = useAuth();
-  const allowed = canAccess(user?.roles ?? [], pathname);
+  // PUBLIC (2026-12-15; public-paths.ts). A logged-out visitor reads the game, its
+  // context, its box score and the "More games" rail -- the API's public reads --
+  // and nothing else: every guarded call below is SKIPPED without a token (never
+  // sent to 401), and the section it feeds is left out of the page, not shown empty.
+  const allowed = !token || canAccess(user?.roles ?? [], pathname);
 
   // THE GAME, ITS OWN ROW. Was `events.find(e => e.id === id)` over the whole
   // list; see the loader below for why that changed.
@@ -1067,10 +1094,6 @@ export default function GamePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!token) {
-      router.replace('/');
-      return;
-    }
     if (!allowed) return;
     let cancelled = false;
     setLoading(true);
@@ -1088,19 +1111,23 @@ export default function GamePage() {
         // so it is fetched here too — but swallowed to [] like the other
         // garnish. A slow or failed schedule read used to blank the game; now it
         // costs a rail.
+        //
+        // LOGGED OUT: the four public reads only. Content, the published feed, the
+        // sponsor, line movement and the matchup are guarded routes -- skipped, and
+        // their sections are not rendered for a logged-out visitor (see the render).
         const [ev, ctx, content, feed, sponsor, list, moves, mu, box] = await Promise.all([
           getEvent(token, id),
           getEventContext(token, id).catch(() => null),
-          getEventContent(token, id, 'published').catch(
-            () => [] as EventContentItem[],
-          ),
-          getPublishedContent(token).catch(() => [] as FeedItem[]),
+          token
+            ? getEventContent(token, id, 'published').catch(() => [] as EventContentItem[])
+            : Promise.resolve(null),
+          token ? getPublishedContent(token).catch(() => [] as FeedItem[]) : Promise.resolve(null),
           // The sponsor strip is a garnish, not the page -- a failed lookup
           // degrades silently to null rather than blanking the game.
-          getEventSponsorship(token, id).catch(() => null),
+          token ? getEventSponsorship(token, id).catch(() => null) : Promise.resolve(null),
           getEvents(token).catch(() => [] as EventListItem[]),
-          getEventLineMovement(token, id).catch(() => null),
-          getEventMatchup(token, id).catch(() => null),
+          token ? getEventLineMovement(token, id).catch(() => null) : Promise.resolve(null),
+          token ? getEventMatchup(token, id).catch(() => null) : Promise.resolve(null),
           getEventBoxScore(token, id).then((r) => r.boxScore).catch(() => null),
         ]);
         if (cancelled) return;
@@ -1124,7 +1151,7 @@ export default function GamePage() {
     return () => {
       cancelled = true;
     };
-  }, [token, id, router, allowed]);
+  }, [token, id, allowed]);
 
 
 
@@ -1150,8 +1177,9 @@ export default function GamePage() {
   // change again and a timer left running is a request per viewer forever.
   // ---------------------------------------------------------------------
   const isLiveNow = event?.status === 'live';
+  // GET /events/:id is public, so this runs for a logged-out visitor too.
   useEffect(() => {
-    if (!token || !isLiveNow) return;
+    if (!isLiveNow) return;
     let cancelled = false;
     const timer = setInterval(() => {
       void (async () => {
@@ -1208,14 +1236,16 @@ export default function GamePage() {
   // -- scoreboard + predictions + more games -- with no video, photos, courtside
   // feed, sponsor strip, or watch language. A covered game (source IS NULL) is
   // untouched. See THE RULE in api.ts.
-  const isFeed = isFeedEvent(event?.source);
+  const isFeed = event ? isFeedGame(event) : false;
 
   // Fan live pulse: only polls while this game is live (the hook itself no-ops
   // and tears down when `live` is false). Hooks run before the early returns.
   // A feed game has no correspondent emitting courtside events, so the pulse is
   // covered-only -- its scores come from ingestion on the events row, not here.
   const live = event?.status === 'live';
-  const pulse = useLivePulse(token, id, live && !isFeed);
+  // GET /events/:id/live-events is guarded: no pulse (and no courtside feed, no
+  // sponsor takeover) for a logged-out visitor.
+  const pulse = useLivePulse(token, id, live && !isFeed && token !== null);
 
   // ---- WHO THE SPOT ON SCREEN IS FOR -------------------------------------
   // THE SPOT NAMES ITS OWN SPONSOR, not whoever the page happened to load.
@@ -1268,15 +1298,17 @@ export default function GamePage() {
   // Same gate as the pulse — COVERED and LIVE: an ingested feed game is a
   // scoreboard, not a SharpFoxx broadcast, and there is nothing to watch on it.
   // A backgrounded tab doesn't accumulate (see useWatchLiveGameEarn).
-  useWatchLiveGameEarn(id, live && !isFeed);
+  useWatchLiveGameEarn(id, live && !isFeed && token !== null);
 
-  if (!token) return null;
   if (!allowed) return <AccessDenied />;
+
+  // Where "back" and "more" go: the feed needs a session; the schedule does not.
+  const home = token ? { href: '/feed', label: 'feed' } : { href: '/games', label: 'games' };
 
   return (
     <main className="feed-home game-page">
-      <Link href="/feed" className="game-back">
-        ← Back to feed
+      <Link href={home.href} className="game-back">
+        ← Back to {home.label}
       </Link>
 
       {loading && <div className="card muted">Loading game…</div>}
@@ -1287,7 +1319,7 @@ export default function GamePage() {
           <p className="results-empty__title">Game not found</p>
           <p className="results-empty__hint">
             This game may have been removed. Head back to the{' '}
-            <Link href="/feed">homepage</Link> to browse what&apos;s on.
+            <Link href={home.href}>{token ? 'homepage' : 'schedule'}</Link> to browse what&apos;s on.
           </p>
         </div>
       )}
@@ -1325,6 +1357,12 @@ export default function GamePage() {
               {event.status === 'final' && (
                 <BoxScoreSection box={boxScore} />
               )}
+              {/* SIGNED IN ONLY, from here to the predictions board: the line and
+                  its movement (withheld from the public event; line-movement is a
+                  guarded route), the matchup sections (guarded), Square Bingo and
+                  predictions (both need a session). The form strip stays. */}
+              {token && (
+              <>
               {/* BLOCK 1: the line in every state (the close once started), its
                   probability, the footnote, and on a final the result against
                   it. Same `current` as LineMovementModule below -- one line per
@@ -1347,7 +1385,11 @@ export default function GamePage() {
                 home={teamLabel(event.homeInstitution, event.homeTeam) || 'Home'}
                 away={teamLabel(event.awayInstitution, event.awayTeam) || 'Away'}
               />
+              </>
+              )}
               {context && <TeamContextStrip event={event} context={context} />}
+              {token && (
+              <>
               {/* BEFORE AND DURING THE GAME: all six, each true while it is
                   played -- the closing-line records and recent form hold only
                   finals, which this game is not yet; injuries are current, and
@@ -1410,6 +1452,8 @@ export default function GamePage() {
                   />
                 </>
               )}
+              </>
+              )}
               {/* The reason this page exists for a feed game. Renders on every
                   game (an upcoming one can carry open questions pre-tip) but
                   only polls while live. */}
@@ -1421,17 +1465,36 @@ export default function GamePage() {
                   the authority: a men's game that is neither cbb nor nba (a
                   non-D1 opponent's league, say) gets its 422 sentence on the
                   card page, rendered as written, not a broken screen. */}
+              {/* LOGGED OUT (2026-12-15): the same block, gated -- its name and
+                  "Sign in to play", linking to /login. Only while a card can still
+                  be had (scheduled or live); no card is shown or invented. */}
               {event.sport === 'basketball' && event.homeGender !== 'womens' && event.awayGender !== 'womens' && (
-                <section className="sqb-entry">
-                  <Link href={`/arena/square-bingo/${encodeURIComponent(event.id)}`} className="sqb-entry__link">
-                    <span className="sqb-entry__title">Square Bingo</span>
-                    <span className="sqb-entry__sub">
-                      {event.status === 'scheduled' ? 'Get a free card before tip-off' : 'Your card for this game'}
-                    </span>
-                  </Link>
-                </section>
+                token ? (
+                  <section className="sqb-entry">
+                    <Link href={`/arena/square-bingo/${encodeURIComponent(event.id)}`} className="sqb-entry__link">
+                      <span className="sqb-entry__title">Square Bingo</span>
+                      <span className="sqb-entry__sub">
+                        {event.status === 'scheduled' ? 'Get a free card before tip-off' : 'Your card for this game'}
+                      </span>
+                    </Link>
+                  </section>
+                ) : (event.status === 'scheduled' || event.status === 'live') && (
+                  <section className="sqb-entry sqb-entry--gated">
+                    <SignInLink className="sqb-entry__link">
+                      <span className="sqb-entry__title">Square Bingo</span>
+                      <span className="sqb-entry__sub">
+                        {event.status === 'scheduled' ? 'A free card for this game, before tip-off' : 'A card for this game'}
+                      </span>
+                      <span className="sqb-entry__action">Sign in to play →</span>
+                    </SignInLink>
+                  </section>
+                )
               )}
-              <PredictionsSection token={token} eventId={id} live={live} />
+              {token ? (
+                <PredictionsSection token={token} eventId={id} live={live} />
+              ) : (
+                <PredictionsTeaser hasOpenPicks={event.hasOpenPicks} />
+              )}
             </div>
           ) : (
             // ---- COVERED layout: the full SharpFoxx broadcast experience,
@@ -1451,7 +1514,9 @@ export default function GamePage() {
                   onDismiss={pulse.dismissTakeover}
                 />
               )}
-              <GameVideo event={event} />
+              {/* Signed in only: the stream link is withheld from the public event,
+                  and without it this card would claim "no stream online yet". */}
+              {token && <GameVideo event={event} />}
               <Scoreboard
                 event={event}
                 liveHome={live ? pulse.home : null}
@@ -1468,15 +1533,22 @@ export default function GamePage() {
               {context && <TeamContextStrip event={event} context={context} />}
               {/* Photos ride directly under the video area (single column on
                   mobile puts them right beneath the player). */}
-              <GamePhotos token={token} eventId={id} />
+              {/* Photos, predictions, the courtside feed and the coverage list are
+                  all guarded reads: signed in only. Share stays. */}
+              {token && <GamePhotos token={token} eventId={id} />}
               {/* Predictions sit ABOVE the courtside feed: after a pick is in,
                   the feed is what settles it, so the question has to come first.
                   It renders on every game (an upcoming one can carry open
                   questions pre-tip) but only polls while live — see POLL_MS. */}
-              <PredictionsSection token={token} eventId={id} live={live} />
-              {live && <LiveFeed items={pulse.feed} />}
+              {token ? (
+                <PredictionsSection token={token} eventId={id} live={live} />
+              ) : (
+                <PredictionsTeaser hasOpenPicks={event.hasOpenPicks} />
+              )}
+              {token && live && <LiveFeed items={pulse.feed} />}
               <ShareRow event={event} />
 
+              {token && (
               <section className="game-articles">
                 <h2 className="game-articles__head">Coverage</h2>
                 {articles && articles.length > 0 ? (
@@ -1504,6 +1576,7 @@ export default function GamePage() {
                   </div>
                 )}
               </section>
+              )}
             </div>
           )}
 
@@ -1515,14 +1588,14 @@ export default function GamePage() {
               ) : (
                 <p className="muted">No other games right now.</p>
               )}
-              <Link href="/feed" className="game-rail-more">
+              <Link href={token ? '/feed' : '/games'} className="game-rail-more">
                 More games →
               </Link>
             </section>
 
             {/* Latest articles is editorial coverage -- a watch concern. A feed
                 game has none, so the section is covered-only. */}
-            {!isFeed && (
+            {!isFeed && token && (
               <section className="game-rail-section">
                 <h2 className="game-rail-title">Latest articles</h2>
                 {latestArticles.length > 0 ? (

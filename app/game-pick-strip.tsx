@@ -52,11 +52,15 @@
 import { useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { usePickBoard } from './predictions';
+import { SignInLink } from './sign-in-link';
 import { getQuestionsForEvents, points, EventQuestion } from './api';
 
 // What the hook hands to each strip. One object rather than five props threaded
 // through GameCard, which renders the strip as a sibling of its own <Link>.
 export interface GamePicks {
+  // False for a logged-out visitor: no read was made (the questions route needs a
+  // session), so byEvent is empty and says NOTHING about which games have picks.
+  signedIn: boolean;
   byEvent: Map<string, EventQuestion>;
   onPick: (predictionId: string, pickKey: string) => void;
   optimistic: Record<string, string>;
@@ -107,7 +111,7 @@ export function useGamePicks(token: string, eventIds: string[]): GamePicks {
     return map;
   }, [rows]);
 
-  return { byEvent, onPick, optimistic, errors };
+  return { signedIn: token !== '', byEvent, onPick, optimistic, errors };
 }
 
 // ---- One option button. The crowd's share is painted behind the label as a
@@ -187,15 +191,40 @@ function StripOption({
   );
 }
 
+// ---- LOGGED OUT: the muted strip (2026-12-15). Says the feature exists and how
+// to get at it, and NOTHING about this game's question -- a logged-out visitor's
+// page never read the questions (GET /predictions/for-events needs a session), so
+// there is no option, no split and no price to show, and none is invented.
+//
+// ONLY ON A GAME WHOSE `hasOpenPicks` IS TRUE: the API's bare yes/no that the game
+// has a question open right now (sharp-foxx-api events/public-view.ts). A row
+// without it -- absent, or false -- gets nothing, exactly like a signed-in row with
+// no question. Sign-in returns the visitor to this page (sign-in-link.tsx). ----
+function GatedPickStrip() {
+  return (
+    <div className="gamepick gamepick--gated">
+      <span className="gamepick__foot muted">Picks</span>
+      <SignInLink className="gamepick__foot gamepick__foot--link">
+        Sign in to play →
+      </SignInLink>
+    </div>
+  );
+}
+
 // ---- The strip. Renders null when this game has no question, which is most
-// rows on most pages. ----
+// rows on most pages. Logged out, the muted strip above instead -- only where the
+// event says it has an open question. ----
 export function GamePickStrip({
   eventId,
+  hasOpenPicks,
   picks,
 }: {
   eventId: string;
+  // The logged-out event's flag; undefined on a signed-in row (and ignored there).
+  hasOpenPicks: boolean | undefined;
   picks: GamePicks;
 }) {
+  if (!picks.signedIn) return hasOpenPicks === true ? <GatedPickStrip /> : null;
   const question = picks.byEvent.get(eventId);
   if (!question) return null;
 

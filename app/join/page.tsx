@@ -22,7 +22,9 @@ import {
   AGE_GATE_FALLBACK_TERMS,
   AgeAttestationRequiredError,
   AgeGateAnswer,
+  SignupClosedError,
 } from '../api';
+import { useSignupEnabled } from '../signup-status';
 import { AgeGateField } from '../age-gate-field';
 import { useAuth } from '../auth-context';
 
@@ -142,6 +144,9 @@ function JoinForm() {
         }
         setFieldErrors(flat);
         if (err.formErrors.length) setGeneralError(err.formErrors[0]);
+      } else if (err instanceof SignupClosedError) {
+        // Closed between this page loading and the submit: the API's own sentence.
+        setGeneralError(err.message);
       } else if (err instanceof AgeAttestationRequiredError) {
         // The wording changed under the fan: show the new words, clear the box, ask again.
         setTerms(err.attestation);
@@ -288,7 +293,7 @@ function JoinForm() {
             </button>
             <span className="join-signin-nudge">
               Already have an account?{' '}
-              <Link href="/" className="apply-signin-link">
+              <Link href="/login" className="apply-signin-link">
                 Sign in
               </Link>
             </span>
@@ -301,7 +306,7 @@ function JoinForm() {
                 <>
                   {' '}
                   Try{' '}
-                  <Link href="/" className="apply-signin-link">
+                  <Link href="/login" className="apply-signin-link">
                     signing in
                   </Link>{' '}
                   instead.
@@ -315,17 +320,67 @@ function JoinForm() {
   );
 }
 
+// SIGN-UPS CLOSED (SIGNUP_ENABLED off on the API, the default): say so, and point
+// at sign-in -- which still works. No form: one that 503s on submit would cost the
+// visitor their typing. Same page chrome as the form, so it reads as this page.
+//
+// A REP'S REFERRAL LINK (/join?ref=CODE) SURVIVES THIS PAGE. Nothing here, in
+// JoinGate or in the header rewrites the URL -- do not add a redirect or a
+// router.replace to this path, or a link printed and shared today stops crediting
+// its rep the day sign-up reopens. With a ref present the page says to keep the
+// link; it does not say the code is valid (that is checked at signup, not here).
+function SignupClosed() {
+  const params = useSearchParams();
+  const hasRef = (params.get('ref') ?? '').trim() !== '';
+  return (
+    <main className="apply-page join-page">
+      <div className="masthead">
+        <span className="masthead-kicker">Join free</span>
+        <h1 className="masthead-title">Sign-ups are closed</h1>
+        <p className="masthead-standfirst">
+          We&apos;re not taking new accounts right now. If you already have one,
+          you can still sign in.
+        </p>
+      </div>
+      {hasRef && (
+        <div className="join-ref-note">
+          <span className="join-ref-note__badge">Invite</span>
+          Keep this link — it carries your invite, and it&apos;s the link to use
+          when sign-ups reopen.
+        </div>
+      )}
+      <section className="card game apply-card">
+        <span className="game-kicker">Already a member?</span>
+        <Link href="/login" className="btn-inline apply-confirm__cta">
+          Sign in
+        </Link>
+      </section>
+    </main>
+  );
+}
+
+const JOIN_LOADING = (
+  <main className="apply-page join-page">
+    <div className="card muted">Loading…</div>
+  </main>
+);
+
+// Asks GET /auth/signup-status first. Unknown and failed both read as closed
+// (signup-status.ts) -- the form appears only on a yes.
+function JoinGate() {
+  const open = useSignupEnabled();
+  if (open === null) return JOIN_LOADING;
+  if (!open) return <SignupClosed />;
+  return <JoinForm />;
+}
+
 // useSearchParams must render inside a Suspense boundary (Next.js App Router).
 export default function JoinPage() {
   return (
     <Suspense
-      fallback={
-        <main className="apply-page join-page">
-          <div className="card muted">Loading…</div>
-        </main>
-      }
+      fallback={JOIN_LOADING}
     >
-      <JoinForm />
+      <JoinGate />
     </Suspense>
   );
 }

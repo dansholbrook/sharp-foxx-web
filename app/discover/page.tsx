@@ -555,7 +555,7 @@ function Discover() {
   }, [query]);
 
   useEffect(() => {
-    if (!token) router.replace('/');
+    if (!token) router.replace('/login');
   }, [token, router]);
 
   // Resolve a URL-seeded conference id into its name, so an arriving link shows

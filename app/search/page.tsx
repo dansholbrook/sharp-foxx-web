@@ -129,7 +129,7 @@ function SearchResults() {
   // every event once and filter entirely client-side (small data set for now).
   useEffect(() => {
     if (!token) {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     let cancelled = false;

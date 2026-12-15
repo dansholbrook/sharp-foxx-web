@@ -157,7 +157,7 @@ export default function ApplyPage() {
             Your application is in front of our regional team. If it&apos;s a fit,
             we&apos;ll email you a sign-in ID to get started.
           </p>
-          <Link href="/" className="btn-inline apply-confirm__cta">
+          <Link href="/login" className="btn-inline apply-confirm__cta">
             Back to sign in
           </Link>
         </section>
@@ -361,7 +361,7 @@ export default function ApplyPage() {
                 <>
                   {' '}
                   Already have an account?{' '}
-                  <Link href="/" className="apply-signin-link">
+                  <Link href="/login" className="apply-signin-link">
                     Sign in
                   </Link>
                   .

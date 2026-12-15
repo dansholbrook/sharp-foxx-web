@@ -481,7 +481,7 @@ export default function AthletePage() {
 
   // No token (e.g. after a refresh) -> back to login.
   useEffect(() => {
-    if (!token) router.replace('/');
+    if (!token) router.replace('/login');
   }, [token, router]);
 
   const load = useCallback(async (t: string) => {

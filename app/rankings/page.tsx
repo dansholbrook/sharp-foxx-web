@@ -113,7 +113,8 @@ function Rankings() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { token, user } = useAuth();
-  const allowed = canAccess(user?.roles ?? [], pathname);
+  // PUBLIC (2026-12-15; public-paths.ts): GET /rankings/massey/cb is a public read.
+  const allowed = !token || canAccess(user?.roles ?? [], pathname);
 
   const association = params.get('association') || DEFAULT_ASSOCIATION;
 
@@ -127,11 +128,7 @@ function Rankings() {
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    if (!token) router.replace('/');
-  }, [token, router]);
-
-  useEffect(() => {
-    if (!token || !allowed) return;
+    if (!allowed) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -157,7 +154,7 @@ function Rankings() {
   }, [token, allowed, association, reload]);
 
   async function showMore() {
-    if (!token || !view) return;
+    if (!view) return;
     setLoadingMore(true);
     setError(null);
     try {
@@ -192,7 +189,6 @@ function Rankings() {
     router.replace(`/rankings${qs}`);
   }
 
-  if (!token) return null;
   if (!allowed) return <AccessDenied />;
 
   const fileRowCount = view?.generation.fileRowCount ?? 0;

@@ -124,7 +124,7 @@ export default function SquareBingoPage() {
   // when there is a card AND the game is final.
   useEffect(() => {
     if (!token) {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     if (!allowed) return;

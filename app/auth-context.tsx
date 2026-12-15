@@ -11,6 +11,7 @@ import {
 import { useRouter, usePathname } from 'next/navigation';
 import type { LoginResponse } from './api';
 import { setUnauthorizedHandler } from './api';
+import { isPublicPage } from './public-paths';
 
 // Auth state is persisted to localStorage so a hard refresh or a pasted deep
 // link (e.g. /athletes/[id]) keeps the user signed in -- the whole point of the
@@ -175,14 +176,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Register the central 401 handler: an authed call that 401s (expired or
-  // invalidated token mid-session) tears the session down HERE, in one place,
-  // and bounces to login -- leaving a breadcrumb of where the user was.
+  // Register the central 401 handler: a call that CARRIED a token and 401s (expired
+  // or invalidated mid-session) tears the session down HERE, in one place. api.ts
+  // only calls it for a request that sent a token, so a logged-out visitor is never
+  // routed here at all.
+  //
+  // WHERE IT SENDS THEM (2026-12-15): to /login only from a page that needs a
+  // session. On a public page (public-paths.ts) the session is still torn down, and
+  // the page re-renders as a logged-out visitor sees it -- an expired token on the
+  // game page is no reason to take the game away. The breadcrumb is left only when
+  // we do redirect.
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      const here = window.location.pathname;
+      const stay = isPublicPage(here);
       try {
-        const here = window.location.pathname;
-        if (here && here !== '/') localStorage.setItem(INTENDED_PATH_KEY, here);
+        if (!stay && here) localStorage.setItem(INTENDED_PATH_KEY, here);
       } catch {
         /* ignore storage failures */
       }
@@ -195,7 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         /* ignore */
       }
-      router.replace('/');
+      if (!stay) router.replace('/login');
     });
     return () => setUnauthorizedHandler(null);
   }, [router]);

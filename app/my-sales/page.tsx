@@ -147,7 +147,7 @@ export default function MySalesPage() {
   // No token in memory (e.g. after a page refresh) -> back to login.
   useEffect(() => {
     if (!token) {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     if (!allowed) return;

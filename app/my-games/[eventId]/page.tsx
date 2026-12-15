@@ -2988,7 +2988,7 @@ export default function GameWorkspacePage() {
   // lookup must not break the page -> swallow it.
   useEffect(() => {
     if (!token) {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     if (!allowed) return;

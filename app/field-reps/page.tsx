@@ -73,7 +73,7 @@ export default function FieldRepsPage() {
 
   // No token in memory (e.g. after a page refresh) -> back to login.
   useEffect(() => {
-    if (!token) router.replace('/');
+    if (!token) router.replace('/login');
   }, [token, router]);
 
   // Load (and reload) the rep list.

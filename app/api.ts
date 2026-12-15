@@ -306,6 +306,14 @@ export interface EventListItem {
   // absent (undefined) on an older deployment whose list projection predates
   // this field -- treated as covered, the same null-safe stance videoUrl takes.
   source: string | null;
+  // ONLY on a logged-out response, which withholds `source` (it names the
+  // provider): 'covered' or 'feed', the same fact. Read through isFeedGame, never
+  // directly -- a signed-in payload does not carry it.
+  coverage?: 'covered' | 'feed';
+  // ONLY on a logged-out response: true when the game has a pick question open
+  // right now. A bare yes/no -- the question itself is a signed-in read. Drives the
+  // gated "Sign in to play" strip and teaser; absent on a signed-in payload.
+  hasOpenPicks?: boolean;
   sport: 'basketball' | 'football' | 'baseball' | 'hockey' | 'soccer' | 'other';
   homeTeamId: string | null;
   awayTeamId: string | null;
@@ -384,6 +392,12 @@ export function isFeedEvent(source: string | null | undefined): boolean {
 }
 export function isCoveredEvent(source: string | null | undefined): boolean {
   return source == null;
+}
+// The same rule for a whole event row, signed in or not. A logged-out payload has
+// no `source` (absent reads as covered above, which would put every feed game in
+// the covered layout) and carries `coverage` instead; prefer it when present.
+export function isFeedGame(e: { source?: string | null; coverage?: 'covered' | 'feed' }): boolean {
+  return e.coverage !== undefined ? e.coverage === 'feed' : isFeedEvent(e.source);
 }
 
 // ---------------------------------------------------------------------------
@@ -1040,8 +1054,13 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
 // so fire the central teardown first. Deliberately NOT used by the public calls
 // (login/apply) or by changePassword -- there a 401 is a bad credential / wrong
 // current password, not an expired session, and must not sign the user out.
-async function toAuthError(res: Response): Promise<Error> {
-  if (res.status === 401) onUnauthorized?.();
+//
+// `sentToken` -- did THIS request carry a credential? A 401 on one that did means
+// the session is dead, so it is torn down. A 401 on one that did NOT (a logged-out
+// visitor on a public page whose call reached a guarded route) is no session to tear
+// down and must never bounce the visitor anywhere: it surfaces as an ordinary error.
+async function toAuthError(res: Response, sentToken = true): Promise<Error> {
+  if (res.status === 401 && sentToken) onUnauthorized?.();
   // The 18+ gate is the ONE 403 that isn't a dead end -- it names a thing the
   // fan can resolve in place. Read the body here (once -- a Response body can
   // only be consumed one time, so this branch can't delegate to toError) and
@@ -1208,6 +1227,24 @@ export class SignupValidationError extends Error {
 // SignupValidationError with per-field messages; a 409 (email already has an
 // account) throws the shared "409 <message>" Error the form turns into a login
 // nudge.
+// SIGNUP_ENABLED off on the API (the default): POST /auth/signup answers 503
+// SIGNUP_DISABLED. Its own type so the form says "closed", not "something broke".
+export const SIGNUP_DISABLED_CODE = 'SIGNUP_DISABLED';
+export class SignupClosedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SignupClosedError';
+  }
+}
+
+// GET /auth/signup-status -- PUBLIC. Is sign-up open on this API? Callers treat a
+// failure as CLOSED: offering a form that then refuses is worse than not offering it.
+export async function getSignupStatus(): Promise<{ enabled: boolean }> {
+  const res = await fetch(`${BASE}/auth/signup-status`);
+  if (!res.ok) throw await toError(res);
+  return res.json();
+}
+
 export async function signup(input: SignupInput): Promise<LoginResponse> {
   const res = await fetch(`${BASE}/auth/signup`, {
     method: 'POST',
@@ -1215,6 +1252,13 @@ export async function signup(input: SignupInput): Promise<LoginResponse> {
     body: JSON.stringify(input),
   });
   if (res.ok) return res.json();
+  if (res.status === 503) {
+    const body = await res.json().catch(() => null);
+    if (body && body.code === SIGNUP_DISABLED_CODE) {
+      throw new SignupClosedError(body.message ?? 'Sign-ups are closed right now.');
+    }
+    throw new Error(`503 ${messageFrom(body, res.statusText)}`);
+  }
   if (res.status === 400) {
     const body = await res.json().catch(() => null);
     if (body && (body.fieldErrors || body.formErrors)) {
@@ -1229,11 +1273,16 @@ export async function signup(input: SignupInput): Promise<LoginResponse> {
   throw await toError(res);
 }
 
-async function authGet<T>(path: string, token: string): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw await toAuthError(res);
+// THE READ TRANSPORT. `token` may be null ONLY for the reads the API serves to a
+// logged-out caller (@Public() there; the functions typed `token: string | null`
+// here). No token -> no Authorization header at all: "Bearer null" is a bad
+// credential, which the API answers 401 even on a public route.
+const authHeaders = (token: string | null): Record<string, string> =>
+  token ? { Authorization: `Bearer ${token}` } : {};
+
+async function authGet<T>(path: string, token: string | null): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, { headers: authHeaders(token) });
+  if (!res.ok) throw await toAuthError(res, token !== null);
   return res.json();
 }
 
@@ -1553,7 +1602,7 @@ export interface EventDetail extends EventListItem {
   marketId: string | null;
 }
 
-export const getEvent = (token: string, id: string) =>
+export const getEvent = (token: string | null, id: string) =>
   authGet<EventDetail>(`/events/${encodeURIComponent(id)}`, token);
 
 // The same event, plus the CALLER's confirm-your-email state for it. For the Square
@@ -1674,8 +1723,11 @@ export interface BoxScore {
   away: { teamId: string | null; lines: BoxScoreLine[] };
 }
 
+// GET /events/:id/stat-lines -- the FILED lines. Until 2026-12-15 this called
+// /events/:id/box-score, a path two API controllers declared; the provider box
+// score won and this page received the wrong shape. The API moved this read.
 export const getBoxScore = (token: string, eventId: string) =>
-  authGet<BoxScore>(`/events/${encodeURIComponent(eventId)}/box-score`, token);
+  authGet<BoxScore>(`/events/${encodeURIComponent(eventId)}/stat-lines`, token);
 
 // One line. `player` identifies the subject: an existing rosterPlayerId, or at
 // least one of jerseyNumber / name for someone the roster has never seen (the
@@ -1715,7 +1767,7 @@ export const fileStatLines = (token: string, eventId: string, lines: StatLineInp
     { lines },
   );
 
-export const getEventContext = (token: string, id: string) =>
+export const getEventContext = (token: string | null, id: string) =>
   authGet<EventContext>(`/events/${encodeURIComponent(id)}/context`, token);
 
 // ============================================================================
@@ -1889,7 +1941,7 @@ export interface ProviderBoxScore {
   minutesDisplay: 'whole' | 'clock';
   sides: [ProviderBoxSide, ProviderBoxSide];   // away first
 }
-export const getEventBoxScore = (token: string, id: string) =>
+export const getEventBoxScore = (token: string | null, id: string) =>
   authGet<{ boxScore: ProviderBoxScore | null }>(`/events/${encodeURIComponent(id)}/box-score`, token);
 
 // ---- PLAYER PAGE (GET /players/:id) -- mirrors the API's PlayersService. A PROVIDER
@@ -2007,7 +2059,7 @@ export type TeamSeasonView =
     leadersMissing: { playersNotPublished: number; refused: number; notFetched: number };
     leaders: TeamLeaderBoard[];
   };
-export const getTeamSeason = (token: string, id: string) =>
+export const getTeamSeason = (token: string | null, id: string) =>
   authGet<TeamSeasonView>(`/teams/${encodeURIComponent(id)}/season`, token);
 
 // ---- MASSEY RANKINGS (GET /rankings/massey/cb) -- mirrors the API's RankingsService.
@@ -2063,7 +2115,7 @@ export interface MasseyRankingsView {
   rankings: MasseyRanking[];
 }
 export const getMasseyRankings = (
-  token: string,
+  token: string | null,
   params: { season?: number; association?: string; conference?: string; limit?: number; offset?: number } = {},
 ) => {
   const qs = new URLSearchParams();
@@ -2082,7 +2134,7 @@ export const getEventLineMovement = (token: string, id: string) =>
 
 // surface that wants a page and a count uses getGames() below.
 export const getEvents = async (
-  token: string,
+  token: string | null,
   status?: string,
 ): Promise<EventListItem[]> => {
   const page = await authGet<Page<EventListItem>>(
@@ -2174,7 +2226,7 @@ export interface GamesPage extends Page<EventListItem> {
 
 // The paged schedule read behind /games -- same endpoint as getEvents, kept
 // separate because this one wants the { items, total } envelope for "X of Y".
-export const getGames = (token: string, params: GameFilters = {}) => {
+export const getGames = (token: string | null, params: GameFilters = {}) => {
   const qs = new URLSearchParams();
   if (params.status) qs.set('status', params.status);
   if (params.sport) qs.set('sport', params.sport);
@@ -2310,7 +2362,7 @@ export interface TeamDetail {
   conference: { id: string; name: string } | null;
 }
 
-export const getTeam = (token: string, id: string) =>
+export const getTeam = (token: string | null, id: string) =>
   authGet<TeamDetail>(`/teams/${encodeURIComponent(id)}`, token);
 
 // ---------------------------------------------------------------------------
@@ -2454,7 +2506,7 @@ export interface InstitutionDetail {
   teams: InstitutionTeam[];
 }
 
-export const getInstitution = (token: string, id: string) =>
+export const getInstitution = (token: string | null, id: string) =>
   authGet<InstitutionDetail>(`/institutions/${encodeURIComponent(id)}`, token);
 
 // The bare institutions row returned by PATCH /institutions/:id (`.returning()`).

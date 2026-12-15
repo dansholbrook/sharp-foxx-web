@@ -148,7 +148,7 @@ function Leaderboard() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     if (!allowed) return;

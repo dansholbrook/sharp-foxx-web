@@ -42,7 +42,7 @@ export default function ArticlePage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     let cancelled = false;

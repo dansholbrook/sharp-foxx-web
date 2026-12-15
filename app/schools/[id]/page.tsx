@@ -14,7 +14,7 @@
 // subtle "not yet covered" pill rather than an empty/blocked page.
 
 import { useEffect, useMemo, useState } from 'react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
@@ -51,7 +51,6 @@ function prettyUrl(url: string): string {
 export default function SchoolPage() {
   const { token, user } = useAuth();
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
   const pathname = usePathname();
 
   const [school, setSchool] = useState<InstitutionDetail | null>(null);
@@ -59,14 +58,13 @@ export default function SchoolPage() {
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
 
-  const allowed = canAccess(user?.roles ?? [], pathname);
+  // PUBLIC (2026-12-15; public-paths.ts): GET /institutions/:id is a public read,
+  // and it leaves demo-only teams out for a logged-out caller. Nothing else on this
+  // page calls the API.
+  const allowed = !token || canAccess(user?.roles ?? [], pathname);
 
   useEffect(() => {
-    if (!token) router.replace('/');
-  }, [token, router]);
-
-  useEffect(() => {
-    if (!token || !allowed) return;
+    if (!allowed) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -103,15 +101,14 @@ export default function SchoolPage() {
     return Array.from(groups, ([sport, teams]) => ({ sport, teams }));
   }, [school]);
 
-  if (!token) return null;
   if (!allowed) return <AccessDenied />;
 
   const location = school ? locationLine(school.city, school.stateCode) : '';
 
   return (
     <main className="feed-home school-page">
-      <Link href="/feed" className="game-back">
-        ← Back to feed
+      <Link href={token ? '/feed' : '/games'} className="game-back">
+        ← Back to {token ? 'feed' : 'games'}
       </Link>
 
       {loading && <div className="card muted">Loading school…</div>}
@@ -122,7 +119,7 @@ export default function SchoolPage() {
           <p className="results-empty__title">School not found</p>
           <p className="results-empty__hint">
             This school may have been removed. Head back to the{' '}
-            <Link href="/feed">homepage</Link> to browse what&apos;s on.
+            <Link href={token ? '/feed' : '/games'}>{token ? 'homepage' : 'schedule'}</Link> to browse what&apos;s on.
           </p>
         </div>
       )}
@@ -212,14 +209,19 @@ export default function SchoolPage() {
                           </span>
                         )}
                       </div>
-                      {team.conference && (
+                      {/* /conferences/[id] needs a session, so a logged-out
+                          visitor gets the name as plain text, not a link that
+                          sends them to /login. */}
+                      {team.conference && (token ? (
                         <Link
                           href={`/conferences/${team.conference.id}`}
                           className="school-teamcard__conf"
                         >
                           {team.conference.name}
                         </Link>
-                      )}
+                      ) : (
+                        <span className="school-teamcard__conf">{team.conference.name}</span>
+                      ))}
                     </div>
                   ))}
                 </div>
