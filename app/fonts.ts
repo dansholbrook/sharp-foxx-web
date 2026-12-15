@@ -1,12 +1,25 @@
 // ============================================================================
-// THE TWO BRAND FONTS, SELF-HOSTED by next/font (built into Next; not a dependency).
+// THE TWO BRAND FONTS, SELF-HOSTED from files in this repo (app/fonts/).
 //
-// Replaces the fonts.googleapis.com @import that sat on line 1 of globals.css. That
-// import held up the whole stylesheet until Google answered (two third-party hosts,
-// DNS + TLS each), on every page, including the QR landing page in a gym with weak
-// signal. next/font downloads the files at BUILD time and serves them from our own
-// origin, latin subset only, with a size-matched local fallback face (adjustFontFallback,
-// on by default) so text does not shift when the real font arrives.
+// next/font/local, NOT next/font/google (2026-12-15). The Google loader downloads
+// its CSS from fonts.googleapis.com DURING THE BUILD, and Render's build container
+// cannot reach it: the parse came back null and the build failed. A deploy must
+// not depend on reaching an outside host, so the files live here and the build
+// reads them from disk. Same exports, same CSS variables, nothing else changed.
+//
+// THE FILES: the latin subset, normal style, at exactly the weights this site uses
+// -- Inter 400/500/600, Playfair Display 500/600/700 -- taken from the @fontsource
+// npm packages (@fontsource/inter 5.3.2, @fontsource/playfair-display 5.3.1), which
+// repackage the Google Fonts files. Both fonts are SIL OFL 1.1; the licence texts
+// sit beside them (OFL-*.txt) and must stay with the files. To add a weight, take
+// the matching files/<family>-latin-<weight>-normal.woff2 from the same package
+// and add a src entry below. Nothing downloads at build time.
+//
+// Kept from before: served from our own origin (no third-party host on any page),
+// display: swap, and a size-matched local fallback face so text does not shift
+// when the real font arrives (adjustFontFallback; the Google loader picked the
+// fallback itself, the local one is told: Arial for Inter, Times New Roman for
+// Playfair).
 //
 // preload: false, ON PURPOSE. Preloading would push both families to every page,
 // including /g/[code], whose body is a system stack. Without it a browser fetches a
@@ -14,20 +27,28 @@
 //
 // The CSS variables are consumed by --font-serif / --font-sans in globals.css :root.
 // ============================================================================
-import { Inter, Playfair_Display } from 'next/font/google';
+import localFont from 'next/font/local';
 
-export const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
+export const inter = localFont({
+  src: [
+    { path: './fonts/inter-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/inter-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/inter-latin-600-normal.woff2', weight: '600', style: 'normal' },
+  ],
   display: 'swap',
   preload: false,
+  adjustFontFallback: 'Arial',
   variable: '--font-inter',
 });
 
-export const playfair = Playfair_Display({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
+export const playfair = localFont({
+  src: [
+    { path: './fonts/playfair-display-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/playfair-display-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/playfair-display-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
   display: 'swap',
   preload: false,
+  adjustFontFallback: 'Times New Roman',
   variable: '--font-playfair',
 });
