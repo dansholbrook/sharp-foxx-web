@@ -8,7 +8,7 @@
 // reads them from disk. Same exports, same CSS variables, nothing else changed.
 //
 // THE FILES: the latin subset, normal style, at exactly the weights this site uses
-// -- Inter 400/500/600, Playfair Display 500/600/700 -- taken from the @fontsource
+// -- Inter 400/500/600/700/800, Playfair Display 500/600/700 -- taken from the @fontsource
 // npm packages (@fontsource/inter 5.3.2, @fontsource/playfair-display 5.3.1), which
 // repackage the Google Fonts files. Both fonts are SIL OFL 1.1; the licence texts
 // sit beside them (OFL-*.txt) and must stay with the files. To add a weight, take
@@ -34,6 +34,9 @@ export const inter = localFont({
     { path: './fonts/inter-latin-400-normal.woff2', weight: '400', style: 'normal' },
     { path: './fonts/inter-latin-500-normal.woff2', weight: '500', style: 'normal' },
     { path: './fonts/inter-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    // 700/800: the home page's headings (2026-12-16), same package, same version.
+    { path: './fonts/inter-latin-700-normal.woff2', weight: '700', style: 'normal' },
+    { path: './fonts/inter-latin-800-normal.woff2', weight: '800', style: 'normal' },
   ],
   display: 'swap',
   preload: false,

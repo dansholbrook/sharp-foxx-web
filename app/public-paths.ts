@@ -15,7 +15,7 @@
 // ============================================================================
 
 const BROWSE: RegExp[] = [
-  /^\/$/,                // the public home -- the games list, for now
+  /^\/$/,                // the public home (home/home-page.tsx)
   /^\/games$/,
   /^\/games\/[^/]+$/,
   /^\/teams\/[^/]+$/,

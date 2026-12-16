@@ -9461,3 +9461,39 @@ export interface JoinArtwork {
 }
 export const getJoinArtwork = (token: string, code: string) =>
   authGet<JoinArtwork>(`/join/codes/${encodeURIComponent(code)}/artwork`, token);
+
+// ---------------------------------------------------------------------------
+// SQUARE BINGO "JUST HAPPENED" FEED -- GET /arena/square-bingo/feed (public, no
+// token). The latest recorded outcome per card where it is a win, non-demo games,
+// within ?hours=. Anonymous by construction on the server: no display name, user
+// id or card id is in the payload, so none can leak here.
+//
+// THREE STATES, KEPT APART:
+//   'missing'  the endpoint answered 404. Expected until the API that serves it is
+//              deployed (it is not in production before 2026-12-18). Means "no
+//              activity", not a failure: the caller renders nothing.
+//   'items'    the list (possibly empty).
+//   thrown     anything else -- a 5xx, a network failure, a malformed body. The
+//              caller still renders nothing, but logs it: a broken feed must not
+//              look the same as a quiet night to whoever is debugging it.
+export interface BingoFeedItem {
+  eventId: string;
+  home: string;
+  away: string;
+  patterns: string[];
+  lines: number;
+  recordedAt: string;
+  corrected: boolean;
+  text: string;
+}
+export type BingoFeedResult = { kind: 'missing' } | { kind: 'items'; items: BingoFeedItem[] };
+
+export async function getBingoFeed(hours = 24): Promise<BingoFeedResult> {
+  const res = await fetch(`${BASE}/arena/square-bingo/feed?hours=${hours}`);
+  if (res.status === 404) return { kind: 'missing' };
+  if (!res.ok) throw await toError(res);
+  const body: unknown = await res.json();
+  const items = (body as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items)) throw new Error('square bingo feed: response has no items array');
+  return { kind: 'items', items: items as BingoFeedItem[] };
+}

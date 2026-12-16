@@ -160,6 +160,9 @@ export function SiteHeader() {
 
   // A logged-out visitor on a public browse page: the way in (and back here after,
   // via ?next=), and the way home.
+  // The public home draws its own top bar (home/home-page.tsx).
+  if (!token && pathname === '/') return null;
+
   if (!token && isBrowsePage(pathname)) {
     return (
       <div className="header-row">
