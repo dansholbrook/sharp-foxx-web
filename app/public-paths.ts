@@ -39,3 +39,12 @@ export function isBrowsePage(pathname: string | null): boolean {
 export function isPublicPage(pathname: string | null): boolean {
   return pathname !== null && (isBrowsePage(pathname) || ENTRY.some((r) => r.test(pathname)));
 }
+
+// Pages on the new design (navy, Inter, Blaze): look.tsx wraps these in .sf-page, and
+// the header and shared components take their colours from it. Everything not listed is
+// still gold. Add a path here when its page moves over -- and look at the page.
+const NEW_LOOK: RegExp[] = [/^\/$/, /^\/games$/, /^\/games\/[^/]+$/];
+
+export function isNewLookPath(pathname: string | null): boolean {
+  return pathname !== null && NEW_LOOK.some((r) => r.test(pathname));
+}

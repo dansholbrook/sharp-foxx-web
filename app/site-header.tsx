@@ -34,9 +34,13 @@
 //   AUTHENTICATED -- wordmark + <AppNav/>, plus the search field on /feed only.
 //
 //   BROWSE, SIGNED OUT (/, /games, /games/[id], /teams/[id], /schools/[id],
-//     /rankings -- public-paths.ts; 2026-12-15) -- wordmark linking home, Sign in,
-//     and Join free ONLY while sign-up is open (SIGNUP_ENABLED on the API).
+//     /rankings -- public-paths.ts) -- <PublicBar/>: wordmark linking home, the four
+//     public sections, Log in, and Sign up ONLY while sign-up is open
+//     (SIGNUP_ENABLED on the API). Under 768px the sections move into a menu.
 //     Signed in, the same pages get the AUTHENTICATED header as before.
+//
+// THE COLOURS ARE THE PAGE'S, NOT THE HEADER'S: gold by default, navy inside
+// .sf-page (look.tsx). No variant here knows which.
 //
 //   NOTHING -- signed out on an authenticated route. Every such page already
 //     `return null`s while `!token`, so rendering chrome above a blank page
@@ -49,7 +53,7 @@
 // initials that carry the same answer at a glance.
 // ============================================================================
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { isJoinLandingPath, useAuth } from './auth-context';
@@ -57,6 +61,7 @@ import { AppNav } from './nav';
 import { isBrowsePage } from './public-paths';
 import { useSignupEnabled } from './signup-status';
 import { SignInLink } from './sign-in-link';
+import { WordmarkText } from './wordmark';
 
 // The ways in. Kept as a set of exact paths rather than a prefix test on purpose:
 // `/apply` is public but `/applicants` is a staff queue, and a startsWith would
@@ -114,6 +119,107 @@ function SearchBar() {
   );
 }
 
+// ---- THE LOGGED-OUT BAR. Contests and Arena need a session: their pages send a
+// logged-out visitor to /login and bring them back after (safe-next.ts). ----
+const PUBLIC_NAV = [
+  { href: '/games', label: 'Games' },
+  { href: '/rankings', label: 'Rankings' },
+  { href: '/contests', label: 'Contests' },
+  { href: '/arena', label: 'Arena' },
+];
+
+// Log in, and back to this page after -- except from home, which a signed-in visitor
+// never sees: there the login page's own landing (by role) is the right one.
+function LogIn({ pathname, className }: { pathname: string; className: string }) {
+  return pathname === '/'
+    ? <Link href="/login" className={className}>Log in</Link>
+    : <SignInLink className={className}>Log in</SignInLink>;
+}
+
+function PublicBar({ pathname, signupOpen }: { pathname: string; signupOpen: boolean }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  // The same manners as AppNav's sheet: closes on navigation and Escape, and the
+  // page behind does not scroll. Focus goes in with it and comes back out.
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const opener = menuButton.current;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeButton.current?.focus();
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenuOpen(false);
+    }
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener('keydown', onKey);
+      opener?.focus();
+    };
+  }, [menuOpen]);
+
+  const links = (className: string) =>
+    PUBLIC_NAV.map((l) => (
+      <Link
+        key={l.href}
+        href={l.href}
+        className={className}
+        aria-current={pathname === l.href ? 'page' : undefined}
+        // Tapping the page you are on changes no pathname, so close here too.
+        onClick={() => setMenuOpen(false)}
+      >
+        {l.label}
+      </Link>
+    ));
+
+  return (
+    <header className="site-bar">
+      <div className="site-bar__inner">
+        <Link href="/" className="wordmark" aria-label="SharpFoxx home"><WordmarkText /></Link>
+        <nav className="site-bar__nav" aria-label="Main">{links('site-bar__link')}</nav>
+        <div className="site-bar__auth">
+          <LogIn pathname={pathname} className="site-bar__link site-bar__login" />
+          {signupOpen && <Link href="/join" className="site-bar__join">Sign up</Link>}
+        </div>
+        <button
+          ref={menuButton}
+          type="button"
+          className="nav-hamburger site-bar__menu"
+          aria-label="Open menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(true)}
+        >
+          <span className="nav-hamburger__bars" aria-hidden="true" />
+        </button>
+      </div>
+      {menuOpen && (
+        <div className="nav-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="nav-sheet__top">
+            <span className="wordmark"><WordmarkText /></span>
+            <button
+              ref={closeButton}
+              type="button"
+              className="nav-sheet__close"
+              aria-label="Close menu"
+              onClick={() => setMenuOpen(false)}
+            >
+              ✕
+            </button>
+          </div>
+          <nav className="nav-sheet__links" aria-label="Main">
+            {links('nav-sheet__link')}
+            <LogIn pathname={pathname} className="nav-sheet__link" />
+            {signupOpen && <Link href="/join" className="nav-sheet__link">Sign up</Link>}
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
   const { token } = useAuth();
@@ -125,7 +231,7 @@ export function SiteHeader() {
   if (isJoinLandingPath(pathname)) {
     return (
       <div className="header-row">
-        <span className="wordmark">SharpFoxx</span>
+        <span className="wordmark"><WordmarkText /></span>
       </div>
     );
   }
@@ -137,7 +243,7 @@ export function SiteHeader() {
     const isLogin = pathname === '/login';
     return (
       <div className="header-row">
-        <Link href="/" className="wordmark">SharpFoxx</Link>
+        <Link href="/" className="wordmark"><WordmarkText /></Link>
         {isLogin ? (
           <div className="login-header-links">
             {signupOpen && (
@@ -158,28 +264,8 @@ export function SiteHeader() {
     );
   }
 
-  // A logged-out visitor on a public browse page: the way in (and back here after,
-  // via ?next=), and the way home.
-  // The public home draws its own top bar (home/home-page.tsx).
-  if (!token && pathname === '/') return null;
-
-  if (!token && isBrowsePage(pathname)) {
-    return (
-      <div className="header-row">
-        <Link href="/" className="wordmark">SharpFoxx</Link>
-        <div className="login-header-links">
-          {signupOpen && (
-            <Link href="/join" className="link-btn">
-              Join free →
-            </Link>
-          )}
-          <SignInLink className="link-btn">
-            Sign in
-          </SignInLink>
-        </div>
-      </div>
-    );
-  }
+  // A logged-out visitor on a public page, the home page included.
+  if (!token && isBrowsePage(pathname)) return <PublicBar pathname={pathname} signupOpen={signupOpen} />;
 
   // No session on a page that needs one: the page itself renders nothing, and a
   // header floating above nothing is worse than no header.
@@ -194,7 +280,7 @@ export function SiteHeader() {
   const withSearch = pathname === '/feed';
   return (
     <div className={`header-row${withSearch ? ' header-row--search' : ''}`}>
-      <span className="wordmark">SharpFoxx</span>
+      <span className="wordmark"><WordmarkText /></span>
       {withSearch && <SearchBar />}
       <AppNav />
     </div>

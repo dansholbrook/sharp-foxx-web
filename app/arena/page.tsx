@@ -43,6 +43,7 @@ import { useAuth } from '../auth-context';
 import { usePoints } from '../points-context';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
+import { loginHref } from '../safe-next';
 import {
   BingoGameCard,
   CallGameCard,
@@ -224,7 +225,7 @@ export default function ArenaPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHref('/arena'));
       return;
     }
     if (!allowed) return;

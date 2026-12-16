@@ -14,6 +14,7 @@ import { usePoints } from './points-context';
 import { NotificationBell } from './notifications-context';
 import { navLinksFor } from './roles';
 import { getReviewQueue, getNilReviewQueue, points } from './api';
+import { WordmarkText } from './wordmark';
 
 // The fan's points identity: a compact ⚡ chip that rides the nav on every page
 // and links to their profile. Renders only once the wallet has actually
@@ -515,7 +516,7 @@ export function AppNav() {
       {menuOpen && (
         <div className="nav-sheet" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="nav-sheet__top">
-            <span className="wordmark">SharpFoxx</span>
+            <span className="wordmark"><WordmarkText /></span>
             <button
               type="button"
               className="nav-sheet__close"

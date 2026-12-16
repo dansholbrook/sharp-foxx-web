@@ -4,8 +4,9 @@
 // browsable surface for every game we know about, answering "what can I watch
 // tonight?". Open to every authenticated role AND to logged-out visitors
 // (2026-12-15; public-paths.ts) -- a logged-out visitor sees the same list minus
-// the pick strips, which need a session. It is a fan surface, which is why it renders the feed's game CARDS rather than
-// /discover's QueueTable (a table is for working a queue, not for browsing).
+// the pick strips, which need a session. It is a fan surface, which is why it renders
+// the home page's game CARDS rather than /discover's QueueTable (a table is for
+// working a queue, not for browsing).
 //
 // Two tabs, both server-filtered and server-paged against GET /events
 // ({ items, total }): UPCOMING is status=scheduled,live and RESULTS is
@@ -38,8 +39,6 @@ import { useAuth } from '../auth-context';
 import { GamePickStrip, GamePicks, useGamePicks } from '../game-pick-strip';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
-import { eventTeamTreatment, thumbClass, treatmentStyle } from '../card-treatment';
-import { ThumbSubject } from '../thumb-subject';
 import {
   getGames,
   isFeedGame,
@@ -70,17 +69,6 @@ type Scope = 'foxx' | 'all';
 // is the whole reason a fan is on this page.
 function formatWhen(iso: string): string {
   return etDateTime(iso, { zone: true }) || iso;
-}
-
-// The shared pulsing LIVE badge (dot + wordmark) — same scoped .live-badge
-// treatment used on the feed cards, the game page, and search results.
-function LiveBadge({ className }: { className?: string }) {
-  return (
-    <span className={`live-badge${className ? ` ${className}` : ''}`}>
-      <span className="live-badge__dot" aria-hidden="true" />
-      Live
-    </span>
-  );
 }
 
 // The sport pg enum, verbatim (same list /discover filters on).
@@ -142,111 +130,62 @@ function shiftDays(dayKey: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-// ---- Feed game card (source != null): the QUIETER, play-only variant shown
-// under "All games". No Watch affordance and no video-implying live pulse card --
-// these are ingested scores, contest material for picks, not a SharpFoxx
-// broadcast. A muted "Scores" tag stands in for the watch treatment; a live feed
-// game still gets the subtle LIVE text pill (a status, not a stream). Same tcard
-// shell so the grid stays uniform; the .playcard/.gamescope-* scope knocks it
-// back. See THE RULE in api.ts. ----
-function FeedGameCard({ event, picks }: { event: EventListItem; picks: GamePicks }) {
-  // The school, falling back to the stored name. See teamLabel in api.ts.
-  const home = teamLabel(event.homeInstitution, event.homeTeam) || 'TBD';
-  const away = teamLabel(event.awayInstitution, event.awayTeam) || 'TBD';
-  const hasScore = event.homeScore !== null && event.awayScore !== null;
-  const isLive = event.status === 'live';
-  const treatment = eventTeamTreatment(event);
-
-  return (
-    <article className="tcard playcard">
-      <Link
-        className="tcard-open"
-        href={`/games/${event.id}`}
-        aria-label={`View ${home} vs ${away} scores`}
-      >
-        <div
-          className={[
-            thumbClass(event.sport),
-            'gamescope-feedthumb',
-            treatment ? 'thumb--teams' : '',
-          ].filter(Boolean).join(' ')}
-          style={treatmentStyle(treatment)}
-        >
-          {treatment && <span className="thumb-band" aria-hidden="true" />}
-          <span className="thumb-tag">{event.sport ?? 'event'}</span>
-          {/* Subtle LIVE text pill only -- never the Watch affordance. */}
-          {isLive && <LiveBadge className="thumb-live" />}
-          <span className="gamescope-scorestag">Scores</span>
-          <ThumbSubject event={event} home={home} away={away} />
-        </div>
-        <div className="tcard-body">
-          <div className="tcard-meta">
-            {event.venue && <span className="tcard-meta__seg">{event.venue}</span>}
-            <span className="tcard-meta__seg">{startLabel(event.scheduledAt, event.startTimeTba, formatWhen)}</span>
-          </div>
-        </div>
-      </Link>
-      {/* OUTSIDE THE <Link>, AND IT HAS TO BE: the whole card above is one
-          anchor, and a <button> nested inside an <a> is invalid markup that
-          breaks the tap target on iOS. The strip is a sibling; it renders null
-          when this game carries no question. */}
-      <GamePickStrip eventId={event.id} hasOpenPicks={event.hasOpenPicks} picks={picks} />
-    </article>
-  );
-}
-
-// ---- Game card: the feed's GameCard markup verbatim, so the schedule reads as
-// the same design language as everything else fans see. The gradient block IS
-// the visual; score replaces "vs" once a result is in, and the whole card links
-// to the game's page at /games/[id]. A feed game (source != null) is a play
-// surface, so it renders the quieter FeedGameCard instead. ----
+// ---- The game card: the home page's TONIGHT card (.sf-game-card), plus what a
+// schedule needs -- the date as well as the time, finals, sport, venue, the pick strip.
+//
+// A FEED GAME (source != null) IS STILL MARKED AS ONE: it is ingested scores, contest
+// material for picks, not a SharpFoxx broadcast, so it says "Scores" and never "Watch".
+// See THE RULE in api.ts. AWAY FIRST, "@ home" second, as on the home page and the
+// game page's scoreboard. ----
 function GameCard({ event, picks }: { event: EventListItem; picks: GamePicks }) {
-  if (isFeedGame(event)) return <FeedGameCard event={event} picks={picks} />;
+  const isFeed = isFeedGame(event);
   // The school, falling back to the stored name. See teamLabel in api.ts.
   const home = teamLabel(event.homeInstitution, event.homeTeam) || 'TBD';
   const away = teamLabel(event.awayInstitution, event.awayTeam) || 'TBD';
-  const hasScore = event.homeScore !== null && event.awayScore !== null;
-  const isFinal = event.status === 'final';
+  const { homeScore, awayScore } = event;
+  const hasScore = homeScore !== null && awayScore !== null;
   const isLive = event.status === 'live';
-  const hasVideo = Boolean(event.videoUrl);
-  const treatment = eventTeamTreatment(event);
+  const sep = event.neutralSite ? 'vs' : '@';
+  const when = startLabel(event.scheduledAt, event.startTimeTba, formatWhen);
+  const scoreClass = (ahead: boolean) => `sf-score${isLive && ahead ? ' sf-score-lead' : ''}`;
 
   return (
-    <article className="tcard">
+    <article className={`sf-game-card${isLive ? ' sf-game-card-live' : ''}`}>
       <Link
-        className="tcard-open"
+        className="sf-game-link"
         href={`/games/${event.id}`}
-        aria-label={`View ${home} vs ${away}`}
+        aria-label={`View ${away} ${sep} ${home}${isFeed ? ' scores' : ''}`}
       >
-        <div
-          className={`${thumbClass(event.sport)}${treatment ? ' thumb--teams' : ''}`}
-          style={treatmentStyle(treatment)}
-        >
-          {treatment && <span className="thumb-band" aria-hidden="true" />}
-          <span className="thumb-tag">{event.sport ?? 'event'}</span>
+        <div className="sf-game-status sf-game-top">
           {isLive ? (
-            <LiveBadge className="thumb-live" />
+            <span className="sf-live-tag"><span className="sf-live-dot" aria-hidden="true" />LIVE</span>
           ) : (
-            isFinal && <span className="thumb-final">Final</span>
-          )}
-          {hasVideo && (
-            <span className="thumb-watch">
-              <span className="thumb-watch__icon" aria-hidden="true">
-                ▶
-              </span>
-              Watch
+            <span className="sf-game-time">
+              {event.status === 'final' && <span className="sf-game-final">Final · </span>}
+              {when}
             </span>
           )}
-          <ThumbSubject event={event} home={home} away={away} />
+          <span className="sf-game-sport">{event.sport ?? 'event'}</span>
         </div>
-        <div className="tcard-body">
-          <div className="tcard-meta">
-            {event.venue && <span className="tcard-meta__seg">{event.venue}</span>}
-            <span className="tcard-meta__seg">{startLabel(event.scheduledAt, event.startTimeTba, formatWhen)}</span>
+        <div className="sf-teams">
+          <div className="sf-team-row">
+            <span className="sf-team-name">{away}</span>
+            {hasScore && <span className={scoreClass(awayScore > homeScore)}>{awayScore}</span>}
+          </div>
+          <div className="sf-team-row">
+            <span className="sf-team-name"><span className="sf-sep" aria-hidden="true">{sep} </span>{home}</span>
+            {hasScore && <span className={scoreClass(homeScore > awayScore)}>{homeScore}</span>}
           </div>
         </div>
+        <div className="sf-game-meta">
+          {[isLive ? when : null, event.venue, isFeed ? 'Scores' : event.videoUrl ? '▶ Watch' : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </div>
       </Link>
-      {/* Sibling of the <Link>, not inside it -- see FeedGameCard. */}
+      {/* OUTSIDE THE <Link>, AND IT HAS TO BE: a <button> nested inside an <a> is
+          invalid markup that breaks the tap target on iOS. The strip is a sibling; it
+          renders null when this game carries no question. */}
       <GamePickStrip eventId={event.id} hasOpenPicks={event.hasOpenPicks} picks={picks} />
     </article>
   );
@@ -643,7 +582,7 @@ function Games({ basePath }: { basePath: GamesBasePath }) {
               {fallbackItems.length > 0 && (
                 <>
                   <h2 className="row-title gamesdir-fallback-title">Recent results</h2>
-                  <div className="results-grid">
+                  <div className="sf-game-grid">
                     {fallbackItems.map((ev) => (
                       <GameCard key={ev.id} event={ev} picks={picks} />
                     ))}
@@ -666,7 +605,7 @@ function Games({ basePath }: { basePath: GamesBasePath }) {
                   </p>
                 </div>
               ) : (
-                <div className="results-grid">
+                <div className="sf-game-grid">
                   {items.map((ev) => (
                     <GameCard key={ev.id} event={ev} picks={picks} />
                   ))}

@@ -45,6 +45,32 @@
 
   /* Wide uppercase treatment for labels / nav / small caps */
   --tracking: 0.14em;
+
+  /* ---- THE NEW LOOK (2026-12-16), from the approved home design. Any page may use
+     these; a page gets the whole look from .sf-page (end of this file). The gold
+     names above stay until every page has moved.
+     --sf-live is Spark and means LIVE, nothing else: never a link, focus or decoration.
+     Text on a Blaze fill is --sf-ground (5.4:1). White on Blaze is 3.4:1 and fails. ---- */
+  --sf-ground: #0B1426;
+  --sf-card: #131F36;
+  --sf-raised: #1B2843;
+  --sf-line: #1E2B45;
+  --sf-blaze: #FE4805;
+  --sf-blaze-hover: #FF7038;
+  --sf-live: #00B4FC;
+  --sf-text: #FFFFFF;
+  --sf-text-muted: #9AA7BD;
+  --sf-text-dim: #7E8CA6;
+  --sf-font: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --sf-radius-control: 10px;
+  --sf-radius-card: 14px;
+  --sf-page-max: 1280px;
+  --sf-gutter: 48px;
+  --sf-gap: 40px;
+}
+
+@media (max-width: 640px) {
+  :root { --sf-gutter: 16px; --sf-gap: 36px; }
 }
 
 * {
@@ -24905,30 +24931,306 @@ button.jl-secondary {
   }
 }
 
-/* THE PUBLIC HOME (home-page.pubhome-tsx). Scoped to this page: the rest of the site keeps
-   globals.pubhome-css. One accent (Blaze) and one cyan (Spark) that means LIVE and nothing
-   else -- do not reuse Spark for links, focus or decoration.
+/* ============================================================================
+   THE NEW LOOK (2026-12-16). app/look.tsx puts .sf-page around the header and the
+   page on every path isNewLookPath (public-paths.ts) names; everything else stays
+   gold. Moving a page over = adding its path there, then checking it.
+
+   THE OLD TOKEN NAMES ARE RE-POINTED HERE, so a shared component (the box score, the
+   matchup sections, the header) changes with the page it is on and needs no second
+   set of rules. What tokens cannot reach -- literal golds, serif headings sized for
+   Playfair -- is overridden below, for the parts these pages use.
+
+   MUST STAY AFTER every rule it overrides, and before the home page's section.
+   ============================================================================ */
+.sf-page {
+  --bg: var(--sf-ground);
+  --panel: var(--sf-card);
+  --panel-raised: var(--sf-raised);
+  --border: var(--sf-line);
+  --border-strong: #2A3A58;   /* the design's outlined-button edge */
+  --text: var(--sf-text);
+  --muted: var(--sf-text-muted);
+  --accent: var(--sf-blaze);
+  --accent-hover: var(--sf-blaze-hover);
+  --accent-dim: var(--sf-blaze);
+  --accent-text: var(--sf-ground);
+  --font-serif: var(--sf-font);
+  --font-sans: var(--sf-font);
+  min-height: 100vh;
+  background: var(--sf-ground);
+  color: var(--sf-text);
+  font-family: var(--sf-font);
+}
+/* The strip past the ends of the page when it is over-scrolled. */
+body:has(> .sf-page) { background: var(--sf-ground); }
+html:has(> body > .sf-page) { background: var(--sf-ground); }
+.sf-page a:focus-visible,
+.sf-page button:focus-visible,
+.sf-page select:focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 2px; }
+.sf-page :where(input, select, textarea):focus { box-shadow: 0 0 0 3px rgba(254, 72, 5, 0.22); }
+
+/* ---- shared pieces with literal golds in them ---- */
+.sf-page .card,
+.sf-page .predict-card,
+.sf-page .game-scoreboard { border-radius: var(--sf-radius-card); box-shadow: none; }
+.sf-page .notice { background: var(--sf-card); border-color: var(--border-strong); color: var(--sf-text-muted); }
+.sf-page .btn-ghost {
+  min-height: 44px;
+  margin-top: 0;
+  border-radius: var(--sf-radius-control);
+  color: var(--sf-text);
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.sf-page .btn-ghost:hover:not(:disabled) { background: transparent; border-color: var(--sf-text-muted); color: var(--sf-text); }
+.sf-page .chip {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--sf-radius-control);
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.sf-page .chip--on, .sf-page .chip--on:hover:not(:disabled) { background: rgba(254, 72, 5, 0.1); border-color: var(--sf-blaze); color: var(--sf-blaze-hover); }
+.sf-page .pill { background: var(--sf-raised); border-color: transparent; color: var(--sf-text-muted); }
+.sf-page .pill--progress { background: transparent; border-color: var(--border-strong); color: var(--sf-text); }
+/* LIVE is Spark, and Spark is only ever LIVE. */
+.sf-page .live-badge { background: transparent; border-color: var(--sf-live); color: var(--sf-live); animation: none; }
+.sf-page .live-badge__dot { background: var(--sf-live); box-shadow: none; animation: none; }   /* live-pulse glows gold */
+.sf-page .predict-opt--live:hover { background: rgba(254, 72, 5, 0.06); }
+.sf-page .predict-opt--mine { background: rgba(254, 72, 5, 0.08); }
+.sf-page .predict-opt__fill { background: rgba(254, 72, 5, 0.12); border-right-color: rgba(254, 72, 5, 0.3); }
+.sf-page .predict-opt--mine .predict-opt__fill { background: rgba(254, 72, 5, 0.2); }
+.sf-page .predict-pill--open, .sf-page .predict-pill--pending { background: rgba(254, 72, 5, 0.12); }
+.sf-page .nav-hamburger:hover:not(:disabled) { background: var(--sf-raised); }
+.sf-page .nav-menu__item:hover, .sf-page .nav-menu__item:focus-visible { background: var(--sf-raised); }
+.sf-page a.btn-inline {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--sf-radius-control);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* ---- the header. One component (site-header.tsx); gold or navy by the tokens. ---- */
+.site-bar { border-bottom: 1px solid var(--border); background: var(--bg); }
+.site-bar__inner {
+  max-width: var(--sf-page-max);
+  margin: 0 auto;
+  padding: 10px var(--sf-gutter);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.site-bar .wordmark { display: inline-flex; align-items: center; min-height: 44px; margin: 0; }
+.sf-page .wordmark { color: var(--sf-text); font-weight: 800; font-size: 22px; letter-spacing: -0.02em; }
+.sf-page a.wordmark:hover { color: var(--sf-text); }
+.sf-page .wordmark__foxx { color: var(--sf-blaze); }
+.site-bar__nav { display: flex; gap: 4px; }
+.site-bar__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.site-bar__link:hover, .site-bar__link[aria-current='page'] { color: var(--text); text-decoration: none; }
+.site-bar__auth { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.site-bar__join {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--sf-radius-control);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.site-bar__join:hover { background: var(--accent-hover); color: var(--accent-text); text-decoration: none; }
+.site-bar__menu { display: none; }
+@media (max-width: 767px) {
+  .sf-page .chip, .sf-page .gamesdir-input { min-height: 44px; }
+  .site-bar__inner { padding-top: 8px; padding-bottom: 8px; gap: 8px; }
+  .site-bar__nav { display: none; }
+  .site-bar__menu { display: inline-flex; flex: none; }
+  .site-bar__link, .site-bar__join { padding: 0 10px; font-size: 14px; }
+  .sf-page .wordmark { font-size: 20px; }
+}
+/* 320px: the menu carries Log in; the bar keeps Sign up. */
+@media (max-width: 359px) { .site-bar__login { display: none; } }
+/* The signed-in bar on a navy page lines up with the page below it. */
+.sf-page .header-row { padding-left: var(--sf-gutter); padding-right: var(--sf-gutter); }
+
+/* ---- THE GAME CARD: home's TONIGHT and the /games list ---- */
+.sf-game-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.sf-game-item { min-width: 0; }
+.sf-game-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 16px;
+  background: var(--sf-card);
+  border: 1px solid var(--sf-line);
+  border-radius: var(--sf-radius-card);
+  color: var(--sf-text);
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.sf-game-card:hover { border-color: var(--sf-text-dim); color: var(--sf-text); }
+.sf-game-card-live, .sf-game-card-live:hover { border-color: var(--sf-live); }
+.sf-game-status { font-size: 13px; font-weight: 600; }
+.sf-game-time { color: var(--sf-text-dim); }
+.sf-live-tag { display: inline-flex; align-items: center; gap: 6px; color: var(--sf-live); letter-spacing: 0.08em; }
+.sf-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sf-live); }
+.sf-teams { display: flex; flex-direction: column; gap: 6px; }
+.sf-team-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.sf-team-name { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+.sf-sep { color: var(--sf-text-dim); font-weight: 500; }
+.sf-score { font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+.sf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.sf-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sf-raised);
+  color: var(--sf-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+/* The side ahead in a live game. */
+.sf-score-lead { color: var(--sf-live); }
+/* /games only. The card is not itself the link there: the pick strip under the
+   link has buttons, and a button cannot sit inside an <a>. */
+.sf-game-link { display: flex; flex-direction: column; gap: 12px; color: var(--sf-text); text-decoration: none; }
+.sf-game-link:hover { color: var(--sf-text); text-decoration: none; }
+.sf-game-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.sf-game-final { color: var(--sf-text-muted); }
+.sf-game-sport { color: var(--sf-text-dim); font-size: 12px; text-transform: capitalize; }
+.sf-game-meta { color: var(--sf-text-dim); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* ---- /games ---- */
+.sf-page .gamesdir-page,
+.sf-page .game-page { max-width: var(--sf-page-max); padding: var(--sf-gap) var(--sf-gutter); }
+.sf-page .page-head { align-items: center; margin-bottom: 16px; }
+.sf-page .page-head__title { color: var(--sf-text); font-size: clamp(26px, 2.6vw, 34px); font-weight: 800; letter-spacing: -0.02em; }
+.sf-page .page-controls { gap: 12px; margin-bottom: 24px; }
+.sf-page .gamesdir-field label { color: var(--sf-text-dim); font-size: 12px; letter-spacing: normal; text-transform: none; margin: 0; }
+.sf-page .gamesdir-input { min-height: 40px; padding: 0 12px; background: var(--sf-card); border-radius: var(--sf-radius-control); font-size: 14px; }
+.sf-page .result-count { color: var(--sf-text-dim); font-size: 13px; }
+.sf-page .gamesdir-fallback-title { color: var(--sf-blaze); font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; }
+.sf-page .page-controls .filter-row { padding-bottom: 0; }
+.sf-page .sf-game-card .gamepick { margin-top: auto; }
+.sf-page .gamepick__foot { font-size: 13px; letter-spacing: normal; }
+/* The whole foot is a 44px target; the negative margins take the height back out of
+   the card's own padding. */
+.sf-page .gamepick--gated { align-items: center; padding-top: 0; margin-bottom: -12px; }
+.sf-page .gamepick__foot--link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+
+/* ---- the game page ---- */
+.sf-page .game-back { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0 8px; font-size: 14px; letter-spacing: normal; text-transform: none; }
+.sf-page .game-layout { gap: var(--sf-gap); }
+.sf-page .gamescope-playhead { margin-bottom: 12px; }
+.sf-page .gamescope-playhead__tag { background: var(--sf-raised); border-color: transparent; }
+.sf-page .game-scoreboard { margin-top: 0; }
+.sf-page .game-scoreboard:has(.live-badge) { border-color: var(--sf-live); }
+.sf-page .game-scoreboard__score { color: var(--sf-text); font-weight: 800; letter-spacing: -0.02em; }
+.sf-page .game-scoreboard__when { color: var(--sf-text-dim); letter-spacing: normal; text-transform: none; font-size: 14px; }
+.sf-page .pulse-period { color: var(--sf-live); }
+/* A live score that just changed: Spark, where pulse-score-flash is gold. */
+@keyframes sf-score-flash { 0% { color: var(--sf-live); } }
+.sf-page .pulse-flash { animation-name: sf-score-flash; }
+/* One label style for every section, the home page's: TONIGHT, OPEN NOW. */
+.sf-page .periods__title,
+.sf-page .teamctx__title,
+.sf-page .linemove__title,
+.sf-page .gameline__title,
+.sf-page .matchup__title,
+.sf-page .predict-section__title,
+.sf-page .game-articles__head,
+.sf-page .game-rail-title {
+  color: var(--sf-blaze);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sf-page .periods__table tbody th[scope='row'] { font-size: 14px; letter-spacing: normal; text-transform: none; }
+.sf-page .game-actions { margin-top: 24px; }
+.sf-page .game-share-btn { min-height: 44px; border-radius: var(--sf-radius-control); font-size: 14px; letter-spacing: normal; text-transform: none; }
+.sf-page .game-rail-title { border-bottom: 0; padding-bottom: 0; }
+.sf-page .periods,
+.sf-page .teamctx,
+.sf-page .boxscore,
+.sf-page .linemove,
+.sf-page .gameline,
+.sf-page .matchup,
+.sf-page .predict-section { margin-top: 32px; }
+.sf-page .sqb-entry { margin: 32px 0 0; }
+.sf-page .periods__scroll,
+.sf-page .periods__none,
+.sf-page .teamctx__list,
+.sf-page .boxscore__scroll,
+.sf-page .linemove__panel,
+.sf-page .gameline__line,
+.sf-page .matchup__panel,
+.sf-page .sqb-entry__link,
+.sf-page .pulse-feed,
+.sf-page .game-railcard { border-radius: var(--sf-radius-card); }
+.sf-page .sqb-entry__link { padding: 16px; }
+.sf-page .sqb-entry__title { color: var(--sf-text); }
+.sf-page .sqb-entry__link:hover,
+.sf-page .game-railcard:hover { border-color: var(--sf-text-dim); transform: none; box-shadow: none; text-decoration: none; }
+/* Numbers are white and bold; Blaze is for things you can press. */
+.sf-page .periods__total,
+.sf-page .game-railcard__score { color: var(--sf-text); }
+.sf-page .game-railcard__meta { color: var(--sf-text-dim); font-size: 12px; letter-spacing: normal; text-transform: none; }
+.sf-page .game-railcard__venue { color: var(--sf-text-dim); }
+.sf-page .game-railcard__vs { letter-spacing: normal; text-transform: none; }
+.sf-page .game-rail-more { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; letter-spacing: normal; text-transform: none; }
+.sf-page .game-share-btn:hover:not(:disabled),
+.sf-page .game-share-btn--copied, .sf-page .game-share-btn--copied:hover:not(:disabled) { background: rgba(254, 72, 5, 0.08); }
+.sf-page .sponsor-strip { background: var(--sf-card); border-color: var(--border-strong); border-radius: var(--sf-radius-card); }
+.sf-page .sponsor-strip__label { color: var(--sf-text-dim); }
+.sf-page .sponsor-strip__name { color: var(--sf-text); }
+.sf-page .game-coverage { background: var(--sf-card); }
+.sf-page .game-coverage::after { display: none; }
+.sf-page .game-coverage__score { color: var(--sf-text); }
+.sf-page .game-coverage__detail { color: var(--sf-text-muted); }
+.sf-page .pulse-takeover__card { background: var(--sf-card); }
+.sf-page .pulse-takeover__name { color: var(--sf-text); }
+.sf-page .pulse-takeover__close:hover { background: var(--sf-raised); }
+
+/* ============================================================================
+   THE PUBLIC HOME (home/home-page.tsx). Colours, type and spacing are the shared
+   --sf-* tokens; the game card is the shared .sf-game-card above.
    ============================================================================ */
 .pubhome {
-  --pubhome-bg: #0B1426;
-  --pubhome-card: #131F36;
-  --pubhome-border: #1E2B45;
-  --pubhome-chip: #1B2843;
-  --pubhome-blaze: #FE4805;
-  --pubhome-blaze-hover: #FF7038;
-  --pubhome-spark: #00B4FC;
-  --pubhome-text: #FFFFFF;
-  --pubhome-muted: #9AA7BD;
-  --pubhome-dimmer: #7E8CA6;
-  /* ONE container for the top bar, the sections and the footer: centred, 1280 max,
-     48px gutters (16px on a phone, below). */
-  --pubhome-max: 1280px;
-  --pubhome-gutter: 48px;
-  /* Between sections: the design's 36-44px. */
-  --pubhome-gap: 40px;
   min-height: 100vh;
-  background: var(--pubhome-bg);
-  color: var(--pubhome-text);
+  background: var(--sf-ground);
+  color: var(--sf-text);
   font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   overflow-x: hidden;
 }
@@ -24938,7 +25240,7 @@ button.jl-secondary {
 .pubhome :where(h1, h2, h3) { font-family: inherit; color: inherit; }
 .pubhome a:focus-visible,
 .pubhome button:focus-visible {
-  outline: 2px solid var(--pubhome-blaze);
+  outline: 2px solid var(--sf-blaze);
   outline-offset: 2px;
 }
 
@@ -24949,7 +25251,7 @@ button.jl-secondary {
   justify-content: center;
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 10px;
+  border-radius: var(--sf-radius-control);
   font-weight: 600;
   font-size: 15px;
   text-decoration: none;
@@ -24957,51 +25259,14 @@ button.jl-secondary {
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 .pubhome-btn-primary-lg { min-height: 48px; padding: 0 22px; font-size: 16px; }
-.pubhome-btn-primary, .pubhome-btn-primary-lg { background: var(--pubhome-blaze); color: var(--pubhome-text); border: 1px solid var(--pubhome-blaze); }
-.pubhome-btn-primary:hover, .pubhome-btn-primary-lg:hover { background: var(--pubhome-blaze-hover); border-color: var(--pubhome-blaze-hover); color: var(--pubhome-text); }
-.pubhome-btn-ghost { background: transparent; color: var(--pubhome-text); border: 1px solid var(--pubhome-border); }
-.pubhome-btn-ghost:hover { border-color: var(--pubhome-muted); color: var(--pubhome-text); }
-
-/* ---- top bar ---- */
-.pubhome-top-bar { border-bottom: 1px solid var(--pubhome-border); }
-.pubhome-top-bar-inner {
-  max-width: var(--pubhome-max);
-  margin: 0 auto;
-  padding: 10px var(--pubhome-gutter);
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-.pubhome-wordmark {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-weight: 800;
-  font-size: 22px;
-  letter-spacing: -0.02em;
-  color: var(--pubhome-text);
-  text-decoration: none;
-}
-.pubhome-wordmark:hover { color: var(--pubhome-text); }
-.pubhome-wordmark-accent { color: var(--pubhome-blaze); }
-.pubhome-nav { display: flex; gap: 4px; }
-.pubhome-nav-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  color: var(--pubhome-muted);
-  font-weight: 500;
-  text-decoration: none;
-  border-radius: 8px;
-}
-.pubhome-nav-link:hover { color: var(--pubhome-text); }
-.pubhome-auth-links { margin-left: auto; display: flex; gap: 8px; }
+.pubhome-btn-primary, .pubhome-btn-primary-lg { background: var(--sf-blaze); color: var(--sf-ground); font-weight: 700; border: 1px solid var(--sf-blaze); }
+.pubhome-btn-primary:hover, .pubhome-btn-primary-lg:hover { background: var(--sf-blaze-hover); border-color: var(--sf-blaze-hover); color: var(--sf-ground); text-decoration: none; }
+.pubhome-btn-ghost { background: transparent; color: var(--sf-text); border: 1px solid var(--border-strong); }
+.pubhome-btn-ghost:hover { border-color: var(--sf-text-muted); color: var(--sf-text); }
 
 /* ---- layout ---- */
-.pubhome-main { max-width: var(--pubhome-max); margin: 0 auto; padding: 0 var(--pubhome-gutter) var(--pubhome-gap); box-sizing: border-box; }
-.pubhome-section { margin-top: var(--pubhome-gap); }
+.pubhome-main { max-width: var(--sf-page-max); margin: 0 auto; padding: 0 var(--sf-gutter) var(--sf-gap); box-sizing: border-box; }
+.pubhome-section { margin-top: var(--sf-gap); }
 .pubhome-section-head {
   display: flex;
   align-items: baseline;
@@ -25013,18 +25278,18 @@ button.jl-secondary {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--pubhome-muted);
+  color: var(--sf-blaze);
 }
-.pubhome-section-link, .pubhome-more-link, .pubhome-inline-link { color: var(--pubhome-blaze); font-weight: 600; text-decoration: none; }
-.pubhome-section-link:hover, .pubhome-more-link:hover, .pubhome-inline-link:hover { color: var(--pubhome-blaze-hover); }
+.pubhome-section-link, .pubhome-more-link, .pubhome-inline-link { color: var(--sf-blaze); font-weight: 600; text-decoration: none; }
+.pubhome-section-link:hover, .pubhome-more-link:hover, .pubhome-inline-link:hover { color: var(--sf-blaze-hover); }
 .pubhome-section-link, .pubhome-more-link { display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; }
 .pubhome-more-link { margin-top: 12px; }
-.pubhome-muted { color: var(--pubhome-muted); margin: 0; }
+.pubhome-muted { color: var(--sf-text-muted); margin: 0; }
 
 /* ---- hero ---- */
-.pubhome-hero { padding-top: var(--pubhome-gap); }
+.pubhome-hero { padding-top: var(--sf-gap); }
 /* A headline, not a splash: 42px at the design's 1360 wide, never above it, 30px on
    a phone -- so TONIGHT is on screen without scrolling on a laptop. */
 .pubhome-hero-title {
@@ -25034,56 +25299,8 @@ button.jl-secondary {
   font-weight: 800;
   letter-spacing: -0.02em;
 }
-.pubhome-hero-sub { margin: 12px 0 0; font-size: 17px; line-height: 1.5; color: var(--pubhome-muted); max-width: 620px; }
+.pubhome-hero-sub { margin: 12px 0 0; font-size: 17px; line-height: 1.5; color: var(--sf-text-muted); max-width: 620px; }
 .pubhome-hero-ctas { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 12px; }
-
-/* ---- TONIGHT ---- */
-.pubhome-game-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
-}
-.pubhome-game-item { min-width: 0; }
-.pubhome-game-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  height: 100%;
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: 16px;
-  background: var(--pubhome-card);
-  border: 1px solid var(--pubhome-border);
-  border-radius: 14px;
-  color: var(--pubhome-text);
-  text-decoration: none;
-  transition: border-color 0.15s;
-}
-.pubhome-game-card:hover { border-color: var(--pubhome-dimmer); color: var(--pubhome-text); }
-.pubhome-game-card-live, .pubhome-game-card-live:hover { border-color: var(--pubhome-spark); }
-.pubhome-game-status { font-size: 13px; font-weight: 600; }
-.pubhome-game-time { color: var(--pubhome-muted); }
-.pubhome-live-tag { display: inline-flex; align-items: center; gap: 6px; color: var(--pubhome-spark); letter-spacing: 0.08em; }
-.pubhome-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pubhome-spark); }
-.pubhome-teams { display: flex; flex-direction: column; gap: 6px; }
-.pubhome-team-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.pubhome-team-name { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
-.pubhome-sep { color: var(--pubhome-dimmer); font-weight: 500; }
-.pubhome-score { font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
-.pubhome-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
-.pubhome-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--pubhome-chip);
-  color: var(--pubhome-text);
-  font-size: 12px;
-  font-weight: 600;
-}
 
 /* ---- OPEN NOW ---- */
 .pubhome-contest-grid {
@@ -25099,12 +25316,12 @@ button.jl-secondary {
   flex-direction: column;
   gap: 10px;
   padding: 20px;
-  background: var(--pubhome-card);
-  border: 1px solid var(--pubhome-border);
-  border-radius: 14px;
+  background: var(--sf-card);
+  border: 1px solid var(--sf-line);
+  border-radius: var(--sf-radius-card);
 }
 .pubhome-contest-name { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
-.pubhome-contest-how { margin: 0; color: var(--pubhome-muted); line-height: 1.5; }
+.pubhome-contest-how { margin: 0; color: var(--sf-text-muted); line-height: 1.5; }
 .pubhome-contest-ctas { margin-top: auto; padding-top: 6px; display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ---- JUST HAPPENED (full width: no leaderboard column) ---- */
@@ -25112,12 +25329,12 @@ button.jl-secondary {
   list-style: none;
   margin: 0;
   padding: 0;
-  background: var(--pubhome-card);
-  border: 1px solid var(--pubhome-border);
-  border-radius: 14px;
+  background: var(--sf-card);
+  border: 1px solid var(--sf-line);
+  border-radius: var(--sf-radius-card);
   overflow: hidden;
 }
-.pubhome-feed-item + .pubhome-feed-item { border-top: 1px solid var(--pubhome-border); }
+.pubhome-feed-item + .pubhome-feed-item { border-top: 1px solid var(--sf-line); }
 .pubhome-feed-link {
   display: flex;
   align-items: center;
@@ -25125,39 +25342,40 @@ button.jl-secondary {
   gap: 16px;
   min-height: 44px;
   padding: 14px 18px;
-  color: var(--pubhome-text);
+  color: var(--sf-text);
   text-decoration: none;
 }
-.pubhome-feed-link:hover { background: var(--pubhome-chip); color: var(--pubhome-text); }
+.pubhome-feed-link:hover { background: var(--sf-raised); color: var(--sf-text); }
 .pubhome-feed-text { font-weight: 500; overflow-wrap: anywhere; }
-.pubhome-feed-meta { display: inline-flex; align-items: center; gap: 10px; color: var(--pubhome-dimmer); font-size: 13px; white-space: nowrap; }
+.pubhome-feed-meta { display: inline-flex; align-items: center; gap: 10px; color: var(--sf-text-dim); font-size: 13px; white-space: nowrap; }
 .pubhome-corrected {
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--pubhome-chip);
-  color: var(--pubhome-muted);
+  background: var(--sf-raised);
+  color: var(--sf-text-muted);
   font-size: 12px;
   font-weight: 600;
 }
 
 /* ---- sign-up band ---- */
 .pubhome-band {
-  margin-top: var(--pubhome-gap);
+  margin-top: var(--sf-gap);
   padding: 40px 24px;
   text-align: center;
-  background: var(--pubhome-card);
-  border: 1px solid var(--pubhome-border);
+  /* The design's own ground and warm edge for this one band; used nowhere else. */
+  background: #16233C;
+  border: 1px solid #3A2418;
   border-radius: 18px;
 }
 .pubhome-band-title { margin: 0; font-size: clamp(24px, 4vw, 34px); font-weight: 800; letter-spacing: -0.02em; }
-.pubhome-band-sub { margin: 10px 0 22px; color: var(--pubhome-muted); }
+.pubhome-band-sub { margin: 10px 0 22px; color: var(--sf-text-muted); }
 
 /* ---- footer ---- */
-.pubhome-footer { border-top: 1px solid var(--pubhome-border); }
+.pubhome-footer { border-top: 1px solid var(--sf-line); }
 .pubhome-footer-inner {
-  max-width: var(--pubhome-max);
+  max-width: var(--sf-page-max);
   margin: 0 auto;
-  padding: 24px var(--pubhome-gutter) 40px;
+  padding: 24px var(--sf-gutter) 40px;
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
@@ -25170,23 +25388,19 @@ button.jl-secondary {
   align-items: center;
   min-height: 44px;
   padding: 0 10px;
-  color: var(--pubhome-muted);
+  color: var(--sf-text-dim);
   text-decoration: none;
 }
-.pubhome-footer-link:hover { color: var(--pubhome-text); }
-.pubhome-footer-note { flex-basis: 100%; margin: 4px 0 0; color: var(--pubhome-dimmer); font-size: 13px; }
+.pubhome-footer-link:hover { color: var(--sf-text); }
+.pubhome-footer-note { flex-basis: 100%; margin: 4px 0 0; color: var(--sf-text-dim); font-size: 13px; }
 
 /* ---- phone width ---- */
 @media (max-width: 640px) {
-  .pubhome { --pubhome-gutter: 16px; --pubhome-gap: 36px; }
-  .pubhome-top-bar-inner { padding-top: 8px; padding-bottom: 8px; gap: 8px; }
-  .pubhome-nav { display: none; }   /* Games and Rankings stay reachable: section links and footer */
-  .pubhome-wordmark { font-size: 20px; }
   .pubhome-btn-primary, .pubhome-btn-ghost { padding: 0 12px; font-size: 14px; }
   .pubhome-hero { padding-top: 28px; }
   .pubhome-hero-sub { font-size: 16px; }
   .pubhome-hero-ctas > a { flex: 1 1 100%; }
-  .pubhome-game-grid, .pubhome-contest-grid { grid-template-columns: 1fr; }
+  .pubhome-contest-grid { grid-template-columns: 1fr; }
   .pubhome-feed-link { flex-direction: column; align-items: flex-start; gap: 6px; }
   .pubhome-footer-inner { padding-top: 20px; padding-bottom: 32px; }
 }

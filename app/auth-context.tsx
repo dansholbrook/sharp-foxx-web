@@ -12,6 +12,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import type { LoginResponse } from './api';
 import { setUnauthorizedHandler } from './api';
 import { isPublicPage } from './public-paths';
+import { WordmarkText } from './wordmark';
 
 // Auth state is persisted to localStorage so a hard refresh or a pasted deep
 // link (e.g. /athletes/[id]) keeps the user signed in -- the whole point of the
@@ -101,7 +102,7 @@ function SessionRestoring() {
   return (
     <>
       <div className="header-row">
-        <span className="wordmark">SharpFoxx</span>
+        <span className="wordmark"><WordmarkText /></span>
       </div>
       <main className="feed-home">
         <div className="card muted">Restoring your session…</div>

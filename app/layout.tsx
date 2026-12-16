@@ -7,6 +7,7 @@ import { PointsProvider } from './points-context';
 import { EarnProvider } from './earn-context';
 import { NotificationsProvider } from './notifications-context';
 import { SiteHeader } from './site-header';
+import { Look } from './look';
 import { NavHistory } from './back-link';
 import { inter, playfair } from './fonts';
 
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             renders the notification tray itself (the EarnProvider/EarnToasts
             shape) because two bells are mounted at once — the desktop row and
             the mobile cluster — and one panel must be rendered once. */}
+        <Look>
         <AuthProvider>
           <AgeGateProvider>
             <PointsProvider>
@@ -72,6 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </PointsProvider>
           </AgeGateProvider>
         </AuthProvider>
+        </Look>
       </body>
     </html>
   );

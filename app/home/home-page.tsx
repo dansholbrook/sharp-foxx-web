@@ -12,7 +12,7 @@
 // league and live-capture state that no public read carries).
 //
 // THE SECTIONS AND WHAT EACH READS:
-//   Top bar        GET /auth/signup-status (via useSignupEnabled) for Sign up
+//   (The top bar is the site's one header, site-header.tsx -- not drawn here.)
 //   Hero           static copy
 //   TONIGHT        GET /events (public): today's ET slate, live first
 //   OPEN NOW       static cards for contests verified live on 2026-12-16; no reads,
@@ -23,7 +23,8 @@
 //   Footer         static links to pages that exist
 //
 // Colours: one accent (Blaze) and one cyan (Spark) that means LIVE and nothing
-// else. Styles: the .pubhome section at the end of globals.css.
+// else. Styles: the --sf-* tokens and .sf-page (look.tsx), plus the .pubhome section
+// at the end of globals.css.
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -45,27 +46,6 @@ import { useSignupEnabled } from '../signup-status';
 const TONIGHT_CARDS = 12;
 const FEED_HOURS = 24;
 const FEED_ITEMS = 8;
-
-// ---- top bar ----------------------------------------------------------------
-function TopBar({ signupOpen }: { signupOpen: boolean }) {
-  return (
-    <header className="pubhome-top-bar">
-      <div className="pubhome-top-bar-inner">
-        <Link href="/" className="pubhome-wordmark" aria-label="SharpFoxx home">
-          Sharp<span className="pubhome-wordmark-accent">Foxx</span>
-        </Link>
-        <nav className="pubhome-nav" aria-label="Main">
-          <Link href="/games" className="pubhome-nav-link">Games</Link>
-          <Link href="/rankings" className="pubhome-nav-link">Rankings</Link>
-        </nav>
-        <div className="pubhome-auth-links">
-          <Link href="/login" className="pubhome-btn-ghost">Log in</Link>
-          {signupOpen && <Link href="/join" className="pubhome-btn-primary">Sign up</Link>}
-        </div>
-      </div>
-    </header>
-  );
-}
 
 // ---- hero -------------------------------------------------------------------
 function Hero({ signupOpen }: { signupOpen: boolean }) {
@@ -126,6 +106,11 @@ function useTonight(): Load<EventListItem[]> {
   return load;
 }
 
+// Only a LIVE game shows a score here, so the side ahead is in Spark (the design).
+function scoreClass(mine: number | null, theirs: number | null): string {
+  return mine !== null && theirs !== null && mine > theirs ? 'sf-score sf-score-lead' : 'sf-score';
+}
+
 function GameCard({ e }: { e: EventListItem }) {
   const isLive = e.status === 'live';
   const home = teamLabel(e.homeInstitution, e.homeTeam);
@@ -134,33 +119,33 @@ function GameCard({ e }: { e: EventListItem }) {
   const showScore = isLive && e.homeScore !== null && e.awayScore !== null;
   const when = startLabel(e.scheduledAt, e.startTimeTba, (iso) => etTime(iso, { zone: true }));
   return (
-    <li className="pubhome-game-item">
+    <li className="sf-game-item">
       <Link
         href={`/games/${e.id}`}
-        className={isLive ? "pubhome-game-card pubhome-game-card-live" : "pubhome-game-card"}
+        className={isLive ? "sf-game-card sf-game-card-live" : "sf-game-card"}
         aria-label={`${away} ${sep} ${home}, ${isLive ? 'live now' : when}`}
       >
-        <div className="pubhome-game-status">
+        <div className="sf-game-status">
           {isLive ? (
-            <span className="pubhome-live-tag"><span className="pubhome-live-dot" aria-hidden="true" />LIVE</span>
+            <span className="sf-live-tag"><span className="sf-live-dot" aria-hidden="true" />LIVE</span>
           ) : (
-            <span className="pubhome-game-time">{when}</span>
+            <span className="sf-game-time">{when}</span>
           )}
         </div>
-        <div className="pubhome-teams">
-          <div className="pubhome-team-row">
-            <span className="pubhome-team-name">{away || 'Away team'}</span>
-            {showScore && <span className="pubhome-score">{e.awayScore}</span>}
+        <div className="sf-teams">
+          <div className="sf-team-row">
+            <span className="sf-team-name">{away || 'Away team'}</span>
+            {showScore && <span className={scoreClass(e.awayScore, e.homeScore)}>{e.awayScore}</span>}
           </div>
-          <div className="pubhome-team-row">
-            <span className="pubhome-team-name"><span className="pubhome-sep" aria-hidden="true">{sep} </span>{home || 'Home team'}</span>
-            {showScore && <span className="pubhome-score">{e.homeScore}</span>}
+          <div className="sf-team-row">
+            <span className="sf-team-name"><span className="sf-sep" aria-hidden="true">{sep} </span>{home || 'Home team'}</span>
+            {showScore && <span className={scoreClass(e.homeScore, e.awayScore)}>{e.homeScore}</span>}
           </div>
         </div>
         {/* hasOpenPicks is real and public (a pick question is open on this game
             right now). No Square Bingo chip: see the header. */}
         {e.hasOpenPicks === true && (
-          <div className="pubhome-chips"><span className="pubhome-chip">Pick&rsquo;em open</span></div>
+          <div className="sf-chips"><span className="sf-chip">Pick&rsquo;em open</span></div>
         )}
       </Link>
     </li>
@@ -184,7 +169,7 @@ function Tonight() {
       )}
       {load.state === 'ok' && load.value.length > 0 && (
         <>
-          <ul className="pubhome-game-grid">
+          <ul className="sf-game-grid">
             {load.value.slice(0, TONIGHT_CARDS).map((e) => <GameCard key={e.id} e={e} />)}
           </ul>
           <Link href="/games" className="pubhome-more-link">See every game <span aria-hidden="true">→</span></Link>
@@ -318,8 +303,8 @@ function Footer() {
   return (
     <footer className="pubhome-footer">
       <div className="pubhome-footer-inner">
-        <Link href="/" className="pubhome-wordmark">
-          Sharp<span className="pubhome-wordmark-accent">Foxx</span>
+        <Link href="/" className="wordmark pubhome-footer-mark">
+          Sharp<span className="wordmark__foxx">Foxx</span>
         </Link>
         <nav className="pubhome-footer-nav" aria-label="Footer">
           <Link href="/games" className="pubhome-footer-link">Games</Link>
@@ -339,7 +324,6 @@ export function HomePage() {
   const signupOpen = useSignupEnabled() === true;
   return (
     <div className="pubhome">
-      <TopBar signupOpen={signupOpen} />
       <main className="pubhome-main">
         <Hero signupOpen={signupOpen} />
         <Tonight />

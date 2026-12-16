@@ -47,6 +47,12 @@ on **:3000** under the `/api/v1` prefix.
   mark each surface. It is long because it is the only stylesheet, not because
   it is disorganised.
 - `app/layout.tsx` — root shell and the provider stack.
+- `app/look.tsx` — which look a page wears. Two exist while the site moves over: the
+  old gold (`--bg`, `--accent`, …) and the new navy (`--sf-*` tokens, `.sf-page`).
+  `isNewLookPath` in `app/public-paths.ts` lists the moved pages: `/`, `/games`,
+  `/games/[id]`. `.sf-page` re-points the old token names, so shared components
+  follow the page. Blaze fills take navy text; `--sf-live` (Spark) means LIVE only.
+- `app/site-header.tsx` — the one header, home included. Its colours are the page's.
 - `app/nav.tsx` — desktop nav row and the mobile cluster (points chip, bell,
   avatar, hamburger) plus the full-screen mobile sheet.
 - `app/*-context.tsx` — auth, points, earn, follows, notifications.
@@ -68,7 +74,8 @@ on **:3000** under the `/api/v1` prefix.
   card size means changing `.tcard`, and it costs cards-per-row — measure before
   deciding.
 - **Page width is a per-page decision.** `main` is 920px (console pages);
-  `.feed-home` 1200; `.feed-dash` 1240; `.gamesdir-page`/`.discover-page`/
+  `.feed-home` 1200; `.feed-dash` 1240; new-look pages 1280 (`--sf-page-max`);
+  `.discover-page`/
   profile/team/school/conference 1080; `.arena-page` 860; `.article-page` 820;
   `.reader` 720; `.apply-page` 760. `.feed-home--bleed` removes the cap for
   card-grid surfaces. Prose and tables keep a measure; grids do not.

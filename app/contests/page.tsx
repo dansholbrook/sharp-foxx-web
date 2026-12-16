@@ -21,6 +21,7 @@ import Link from 'next/link';
 import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
+import { loginHref } from '../safe-next';
 import {
   getContests,
   contestTypeLabel,
@@ -178,7 +179,7 @@ export default function ContestsPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHref('/contests'));
       return;
     }
     if (!allowed) return;
