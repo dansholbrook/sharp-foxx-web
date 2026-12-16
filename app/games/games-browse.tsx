@@ -55,9 +55,12 @@ const PAGE_SIZE = 20;
 
 type Tab = 'upcoming' | 'results';
 type Window = 'week' | 'month' | 'all';
-// The WATCH/PLAY scope toggle. 'foxx' (default) = covered SharpFoxx broadcasts
-// only; 'all' also surfaces ingested feed games, rendered as the quieter,
-// play-only card. It maps to the coverage query param, so this is a server
+// The WATCH/PLAY scope toggle. 'all' (default) = every game, ingested feed
+// games included, rendered as the quieter,
+// play-only card; 'foxx' = covered SharpFoxx broadcasts only (?scope=sharpfoxx).
+// The default flipped 2026-12-16: there are no covered games yet, so a covered-
+// only default was a permanently empty page. It maps to the coverage query
+// param, so this is a server
 // filter like the rest -- isFeedEvent still picks the CARD, which is rendering,
 // not filtering. See THE RULE in api.ts (isCoveredEvent/isFeedEvent).
 type Scope = 'foxx' | 'all';
@@ -269,9 +272,10 @@ function Games({ basePath }: { basePath: GamesBasePath }) {
     const w = params.get('window');
     return w === 'week' || w === 'month' ? w : 'all';
   });
-  // Covered-only by default; ?scope=all opts into feed games too.
+  // All games by default; ?scope=sharpfoxx narrows to covered broadcasts.
+  // ?scope=all is still read (old links) and simply names the default.
   const [scope, setScope] = useState<Scope>(
-    params.get('scope') === 'all' ? 'all' : 'foxx',
+    params.get('scope') === 'sharpfoxx' ? 'foxx' : 'all',
   );
 
   const [items, setItems] = useState<EventListItem[]>([]);
@@ -305,7 +309,7 @@ function Games({ basePath }: { basePath: GamesBasePath }) {
     if (sport) qs.set('sport', sport);
     if (stateCode) qs.set('state', stateCode);
     if (win !== 'all') qs.set('window', win);
-    if (scope !== 'foxx') qs.set('scope', scope);
+    if (scope === 'foxx') qs.set('scope', 'sharpfoxx');
     const s = qs.toString();
     router.replace(s ? `${basePath}?${s}` : basePath, { scroll: false });
   }, [router, basePath, tab, sport, stateCode, win, scope]);
@@ -490,8 +494,8 @@ function Games({ basePath }: { basePath: GamesBasePath }) {
           alignment is what lines the label-over-select fields up with the chips
           beside them, and it is load-bearing rather than decorative. ---- */}
       <div className="page-controls">
-        {/* WATCH/PLAY scope toggle: SharpFoxx broadcasts (default) vs. every game
-            incl. ingested feed scores. Compact chips, URL-synced like the rest. */}
+        {/* WATCH/PLAY scope toggle: SharpFoxx broadcasts vs. every game
+            incl. ingested feed scores (default). Compact chips, URL-synced like the rest. */}
         <div
           className="gamescope-toggle"
           role="group"
