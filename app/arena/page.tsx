@@ -43,9 +43,10 @@ import { useAuth } from '../auth-context';
 import { usePoints } from '../points-context';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
-import { loginHref } from '../safe-next';
+import { loginHrefHere } from '../safe-next';
 import {
   BingoGameCard,
+  SquareBingoGameCard,
   CallGameCard,
   ClashGameCard,
   OracleGameCard,
@@ -55,6 +56,7 @@ import {
 import { StreakChip, anyStreakActive } from '../arena-streaks';
 import {
   getBingoToday,
+  getMySquareBingoCards,
   getCallCurrent,
   getClashTug,
   getOracleToday,
@@ -62,6 +64,7 @@ import {
   getTrailToday,
   oracleBadgeMeta,
   BingoToday,
+  SquareBingoCardList,
   CallCurrent,
   ClashTug,
   OracleBadge,
@@ -207,6 +210,7 @@ export default function ArenaPage() {
   const [trail, setTrail] = useState<TrailToday | null>(null);
   const [call, setCall] = useState<CallCurrent | null>(null);
   const [bingo, setBingo] = useState<BingoToday | null>(null);
+  const [squares, setSquares] = useState<SquareBingoCardList | null>(null);
   const [clash, setClash] = useState<ClashTug | null>(null);
   const [scout, setScout] = useState<ScoutBook | null>(null);
   // Per-card flags, not one page-wide pair — see the header.
@@ -214,18 +218,20 @@ export default function ArenaPage() {
   const [trailLoading, setTrailLoading] = useState(true);
   const [callLoading, setCallLoading] = useState(true);
   const [bingoLoading, setBingoLoading] = useState(true);
+  const [squaresLoading, setSquaresLoading] = useState(true);
   const [clashLoading, setClashLoading] = useState(true);
   const [scoutLoading, setScoutLoading] = useState(true);
   const [oracleFailed, setOracleFailed] = useState(false);
   const [trailFailed, setTrailFailed] = useState(false);
   const [callFailed, setCallFailed] = useState(false);
   const [bingoFailed, setBingoFailed] = useState(false);
+  const [squaresFailed, setSquaresFailed] = useState(false);
   const [clashFailed, setClashFailed] = useState(false);
   const [scoutFailed, setScoutFailed] = useState(false);
 
   useEffect(() => {
     if (!token) {
-      router.replace(loginHref('/arena'));
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -270,6 +276,17 @@ export default function ArenaPage() {
     // together, settled independently, none gating the page. Bingo's today-read
     // also LAZY-OPENS tonight's night, exactly as the Oracle's does — which is
     // one more reason it must not be allowed to block the paint.
+    getMySquareBingoCards(token)
+      .then((next) => {
+        if (!cancelled) setSquares(next);
+      })
+      .catch(() => {
+        if (!cancelled) setSquaresFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setSquaresLoading(false);
+      });
+
     getBingoToday(token)
       .then((next) => {
         if (!cancelled) setBingo(next);
@@ -296,7 +313,7 @@ export default function ArenaPage() {
         if (!cancelled) setClashLoading(false);
       });
 
-    // SIX READS NOW. The Scout Book's is the fan's BOOK rather than a "today" —
+    // SEVEN READS NOW (Square Bingo's is the fan's own cards). The Scout Book's is the fan's BOOK rather than a "today" —
     // it is the read that answers whether a season exists at all, which is what
     // decides between a live tile and a dead one. Same treatment as the other
     // five: fired together, gating nothing, failing alone.
@@ -368,6 +385,11 @@ export default function ArenaPage() {
           loading={bingoLoading}
           failed={bingoFailed}
         />
+        <SquareBingoGameCard
+          cards={squares}
+          loading={squaresLoading}
+          failed={squaresFailed}
+        />
         <CallGameCard
           current={call}
           loading={callLoading}
@@ -411,8 +433,8 @@ export default function ArenaPage() {
           is to someone who has not opened it. */}
       <p className="arena-fineprint">
         Points only · no cash value · never redeemable. Arena games are free to
-        play, forever — the dailies once a day, bingo every night, the Call once
-        a week, and the Clash off everything you already play.
+        play, forever — the dailies once a day, bingo every night, a Square
+        Bingo card for every game that has one, the Call once a week, and the Clash off everything you already play.
       </p>
       </div>
     </main>

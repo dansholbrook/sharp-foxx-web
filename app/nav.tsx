@@ -268,7 +268,7 @@ function AvatarMenu({ onLogout }: { onLogout: () => void }) {
             My profile
           </Link>
           <Link href="/picks" role="menuitem" className="nav-menu__item">
-            My picks
+            My picks and cards
           </Link>
           {/* A SECOND DOOR, NOT A RELOCATION. The tray keeps its own Settings
               link and keeps its reasoning: the moment someone forms the intent

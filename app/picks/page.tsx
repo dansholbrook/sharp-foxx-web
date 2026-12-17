@@ -1,14 +1,17 @@
 'use client';
 
 // /picks — the fan's points identity: what they're holding, what they've won,
-// and every pick they've made. POINTS ONLY: a closed-loop score with no monetary
+// every pick they've made, and their Square Bingo cards: the one place for everything a
+// fan has going. POINTS ONLY: a closed-loop score with no monetary
 // value, never bought and never cashed out. Nothing here formats through usd().
 //
 // Open to every authenticated role (staff can pick too), though only the fan
 // roles carry the nav link — see roles.ts.
 
+import { MyCardsSection } from '../square-bingo-mine';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../auth-context';
 import { usePoints } from '../points-context';
@@ -31,6 +34,7 @@ import {
   ContestStatus,
   PointEvent,
 } from '../api';
+import { fanError } from '../fan-error';
 
 // ET date + time — a pick is a moment in a game, so the clock matters as much
 // as the day.
@@ -344,7 +348,7 @@ export default function MyPicksPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -392,7 +396,7 @@ export default function MyPicksPage() {
       <div className="masthead masthead--compact masthead-head">
         <div>
           <span className="masthead-kicker">Points</span>
-          <h1 className="masthead-title">My picks</h1>
+          <h1 className="masthead-title">My picks and cards</h1>
           {/* "Pick with points, climb the leaderboard" is gone — how-it-works
               for a fan who is reading their own pick history and has therefore
               worked it out. The no-cash-value line stays: see the note on
@@ -416,8 +420,11 @@ export default function MyPicksPage() {
         </div>
       </div>
 
+      {/* Its own read, outside the wallet's gate: cards show even if picks fail to load. */}
+      <MyCardsSection token={token} limit={5} whenEmpty />
+
       {loading && <div className="card muted">Loading your picks…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && report && (
         <>

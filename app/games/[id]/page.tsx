@@ -1,5 +1,7 @@
 'use client';
 
+import { BackLink } from '../../back-link';
+import { SquareBingoEntry } from '../../square-bingo-mine';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -7,6 +9,7 @@ import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
 import { canAccess } from '../../roles';
 import {
+  hasKickedOff,
   getEvent,
   teamLabel,
   getEventContext,
@@ -44,6 +47,7 @@ import { BoxScoreSection } from '../../box-score';
 import { FormSection, HeadToHeadSection, InjuriesSection, seasonCoversGame, TeamStatsSection, VsCloseSection } from '../../matchup';
 import { useWatchLiveGameEarn } from '../../earn-hooks';
 import { SignInLink } from '../../sign-in-link';
+import { fanError } from '../../fan-error';
 
 // ---------------------------------------------------------------------------
 // WHAT A FEED GAME CAN HONESTLY SAY ABOUT ITS SCORE. A feed game's score is
@@ -1302,24 +1306,22 @@ export default function GamePage() {
 
   if (!allowed) return <AccessDenied />;
 
-  // Where "back" and "more" go: the feed needs a session; the schedule does not.
-  const home = token ? { href: '/feed', label: 'feed' } : { href: '/games', label: 'games' };
+  // Where a missing game points: the feed needs a session; the schedule does not.
+  const homeHref = token ? '/feed' : '/games';
 
   return (
     <main className="feed-home game-page">
-      <Link href={home.href} className="game-back">
-        ← Back to {home.label}
-      </Link>
+      <BackLink fallbackHref="/games" fallbackLabel="games" />
 
       {loading && <div className="card muted">Loading game…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && !event && (
         <div className="results-empty">
           <p className="results-empty__title">Game not found</p>
           <p className="results-empty__hint">
             This game may have been removed. Head back to the{' '}
-            <Link href={home.href}>{token ? 'homepage' : 'schedule'}</Link> to browse what&apos;s on.
+            <Link href={homeHref}>{token ? 'homepage' : 'schedule'}</Link> to browse what&apos;s on.
           </p>
         </div>
       )}
@@ -1342,7 +1344,9 @@ export default function GamePage() {
                     : event.status === 'final'
                       ? 'Final'
                       : event.status === 'scheduled'
-                        ? 'Before the game'
+                        ? hasKickedOff(event.scheduledAt) && !event.startTimeTba
+                          ? 'Past the start time · no final yet'
+                          : 'Before the game'
                         : event.status === 'postponed' ? 'Postponed' : 'Called off'}
                 </span>
               </div>
@@ -1457,39 +1461,7 @@ export default function GamePage() {
               {/* The reason this page exists for a feed game. Renders on every
                   game (an upcoming one can carry open questions pre-tip) but
                   only polls while live. */}
-              {/* SQUARE BINGO, the way in (/arena/square-bingo/[eventId]). The
-                  game is cbb or nba only, but THIS PAGE CANNOT SEE THE LEAGUE:
-                  EventDetail carries sport and gender, not the cbb/nba ref the
-                  API deals by (team_external_refs). So the gate here is the
-                  nearest honest proxy -- men's basketball -- and the server is
-                  the authority: a men's game that is neither cbb nor nba (a
-                  non-D1 opponent's league, say) gets its 422 sentence on the
-                  card page, rendered as written, not a broken screen. */}
-              {/* LOGGED OUT (2026-12-15): the same block, gated -- its name and
-                  "Sign in to play", linking to /login. Only while a card can still
-                  be had (scheduled or live); no card is shown or invented. */}
-              {event.sport === 'basketball' && event.homeGender !== 'womens' && event.awayGender !== 'womens' && (
-                token ? (
-                  <section className="sqb-entry">
-                    <Link href={`/arena/square-bingo/${encodeURIComponent(event.id)}`} className="sqb-entry__link">
-                      <span className="sqb-entry__title">Square Bingo</span>
-                      <span className="sqb-entry__sub">
-                        {event.status === 'scheduled' ? 'Get a free card before tip-off' : 'Your card for this game'}
-                      </span>
-                    </Link>
-                  </section>
-                ) : (event.status === 'scheduled' || event.status === 'live') && (
-                  <section className="sqb-entry sqb-entry--gated">
-                    <SignInLink className="sqb-entry__link">
-                      <span className="sqb-entry__title">Square Bingo</span>
-                      <span className="sqb-entry__sub">
-                        {event.status === 'scheduled' ? 'A free card for this game, before tip-off' : 'A card for this game'}
-                      </span>
-                      <span className="sqb-entry__action">Sign in to play →</span>
-                    </SignInLink>
-                  </section>
-                )
-              )}
+              <SquareBingoEntry token={token} event={event} />
               {token ? (
                 <PredictionsSection token={token} eventId={id} live={live} />
               ) : (
@@ -1540,6 +1512,7 @@ export default function GamePage() {
                   the feed is what settles it, so the question has to come first.
                   It renders on every game (an upcoming one can carry open
                   questions pre-tip) but only polls while live — see POLL_MS. */}
+              <SquareBingoEntry token={token} event={event} />
               {token ? (
                 <PredictionsSection token={token} eventId={id} live={live} />
               ) : (

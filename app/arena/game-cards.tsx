@@ -43,6 +43,7 @@ import {
   OracleToday,
   ScoutBook,
   TrailToday,
+  SquareBingoCardList,
 } from '../api';
 
 // "7:10 PM ET" — the lock. The hub says the TIME rather than a countdown for a
@@ -676,6 +677,49 @@ export function BingoGameCard({
         </p>
       )}
       {!loading && !failed && today && <BingoState today={today} />}
+    </GameTile>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// SQUARE BINGO — a different game from Sports Bingo above, played one card per real
+// game. The tile leads to the fan's own cards, not to a game screen: cards are dealt on
+// the game pages.
+// ---------------------------------------------------------------------------
+export function SquareBingoGameCard({
+  cards,
+  loading,
+  failed,
+}: {
+  cards: SquareBingoCardList | null;
+  loading: boolean;
+  failed: boolean;
+}) {
+  const waiting = cards?.items.filter((c) => c.status === 'scheduled' || c.status === 'live').length ?? 0;
+  const won = cards?.items.filter((c) => c.result && Object.values(c.result.patterns).some(Boolean)).length ?? 0;
+  return (
+    <GameTile
+      href="/arena/square-bingo"
+      tone="bingo"
+      mark={<span className="arena-tile__glyph">🏀</span>}
+      name="Square Bingo"
+      tagline="One free card per game, filled by what happens in it"
+    >
+      {loading && <TilePlaceholder text="Finding your cards…" />}
+      {!loading && failed && <TilePlaceholder text="Couldn't reach your cards — tap to try." />}
+      {!loading && !failed && cards && (
+        <p className={`arena-tile__state${cards.total === 0 ? ' arena-tile__state--quiet' : ''}`}>
+          {cards.total === 0
+            ? 'No cards yet — get one on a men’s basketball game page.'
+            : [
+                `${cards.total} ${cards.total === 1 ? 'card' : 'cards'}`,
+                waiting > 0 ? `${waiting} still to settle` : '',
+                won > 0 ? `${won} won` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+        </p>
+      )}
     </GameTile>
   );
 }

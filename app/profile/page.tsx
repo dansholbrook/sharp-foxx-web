@@ -63,8 +63,10 @@
 // can do.
 // ============================================================================
 
+import { MyCardsSection } from '../square-bingo-mine';
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../auth-context';
 import { usePoints } from '../points-context';
@@ -94,6 +96,7 @@ import {
   PointEvent,
   TrailToday,
 } from '../api';
+import { fanError } from '../fan-error';
 
 // How many ledger rows per page. Twenty is a screenful; the expander appends
 // rather than replacing, so the history reads as one continuous statement.
@@ -626,7 +629,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -753,7 +756,7 @@ export default function ProfilePage() {
         </div>
         <div className="masthead-actions">
           <Link href="/picks" className="link-btn">
-            My picks →
+            My picks and cards →
           </Link>
           <Link href="/leaderboard" className="link-btn">
             Leaderboard →
@@ -762,7 +765,7 @@ export default function ProfilePage() {
       </div>
 
       {loading && <div className="card muted">Loading your profile…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && report && (
         <>
@@ -785,6 +788,7 @@ export default function ProfilePage() {
             </p>
           )}
 
+          <MyCardsSection token={token} limit={3} />
           <ArenaSection oracle={oracle} trail={trail} inventory={inventory} />
           <ActivitySection token={token} />
           <FollowingSection />

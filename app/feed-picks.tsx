@@ -23,9 +23,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { PickCard, usePickBoard } from './predictions';
 import { usePoints } from './points-context';
+import { activeCards, cardOutcome, cardWhen, squareBingoCardHref } from './square-bingo-mine';
 import { useEngagementEarn } from './earn-context';
 import {
   getMyPicks,
+  getMySquareBingoCards,
   getNationalPredictions,
   getOpenPickGames,
   getContests,
@@ -46,6 +48,7 @@ import {
   MyPick,
   NationalPrediction,
   OpenPickGame,
+  SquareBingoCardListItem,
   startLabel,
 } from './api';
 
@@ -727,6 +730,10 @@ export function OpenGamesBand({
 // room. A fan with three live picks sees three live picks. A fan with none sees
 // three things they could do.
 //
+// SQUARE BINGO CARDS ARE THE FAN'S OWN TOO, so they share those slots: card and pick take
+// turns while both last, so neither kind can push the other out of sight. activeCards()
+// decides what counts and the order (a fresh win first).
+//
 // THE CAP IS THE POINT, and it is a HARD slice with no expander: this band is
 // the same height whether the fan holds twelve picks or none, which is what
 // actually bounds the rail on mobile. An expander would put the unbounded
@@ -736,8 +743,25 @@ export const IN_PLAY_CAP = 3;
 
 type InPlayRow =
   | { kind: 'pick'; key: string; pick: MyPick }
+  | { kind: 'card'; key: string; card: SquareBingoCardListItem }
   | { kind: 'contest'; key: string; contest: Contest }
   | { kind: 'game'; key: string; game: OpenPickGame };
+
+function CardRailRow({ card }: { card: SquareBingoCardListItem }) {
+  const { text, won } = cardOutcome(card);
+  return (
+    <Link href={squareBingoCardHref(card.eventId)} className={`feedpicks-card${won ? ' feedpicks-card--settled feedpicks-card--won' : ''}`}>
+      {won && <span className="feedpicks-badge">Won</span>}
+      <span className="feedpicks-card__q">{card.away} at {card.home}</span>
+      <span className="feedpicks-card__mine">
+        Square Bingo: <strong>{text}</strong>
+      </span>
+      <span className="feedpicks-card__foot">
+        {card.status === 'live' ? <LiveBadge /> : <span className="feedpicks-card__when">{cardWhen(card)}</span>}
+      </span>
+    </Link>
+  );
+}
 
 export function InPlayBand({
   token,
@@ -754,9 +778,10 @@ export function InPlayBand({
   const [picks, setPicks] = useState<MyPick[] | null>(null);
   const [contests, setContests] = useState<Contest[] | null>(null);
   const [enteredIds, setEnteredIds] = useState<Set<string> | null>(null);
+  const [cards, setCards] = useState<SquareBingoCardListItem[] | null>(null);
   const [games, setGames] = useState<OpenPickGame[] | null>(null);
 
-  // THREE BEST-EFFORT READS, EACH INDEPENDENT. Same contract the bands this
+  // BEST-EFFORT READS, EACH INDEPENDENT. Same contract the bands this
   // replaces had: a read that fails costs its own rows and nothing else. They
   // are not awaited together, so a slow /contests cannot hold the fan's own
   // picks hostage.
@@ -782,6 +807,14 @@ export function InPlayBand({
       try {
         const page = await getContests(token, { status: 'open', limit: 10 });
         if (!cancelled) setContests(page.items);
+      } catch {
+        /* ditto */
+      }
+    })();
+    (async () => {
+      try {
+        const list = await getMySquareBingoCards(token);
+        if (!cancelled) setCards(list.items);
       } catch {
         /* ditto */
       }
@@ -817,10 +850,11 @@ export function InPlayBand({
     const out: InPlayRow[] = [];
     // 1. THE FAN'S OWN STAKE. Pending only -- a settled pick is a result, and
     //    results belong on /picks rather than in a band called "In play".
-    for (const p of picks ?? []) {
-      if (out.length >= IN_PLAY_CAP) break;
-      if (p.outcome !== 'pending') continue;
-      out.push({ kind: 'pick', key: `pick:${p.pickId}`, pick: p });
+    const myPicks = (picks ?? []).filter((p) => p.outcome === 'pending');
+    const myCards = activeCards(cards ?? []);
+    for (let i = 0; out.length < IN_PLAY_CAP && (i < myPicks.length || i < myCards.length); i++) {
+      if (myCards[i]) out.push({ kind: 'card', key: `card:${myCards[i].cardId}`, card: myCards[i] });
+      if (myPicks[i] && out.length < IN_PLAY_CAP) out.push({ kind: 'pick', key: `pick:${myPicks[i].pickId}`, pick: myPicks[i] });
     }
     // 2. BACKFILL: contests they could enter...
     for (const c of contests ?? []) {
@@ -833,7 +867,7 @@ export function InPlayBand({
       out.push({ kind: 'game', key: `game:${g.eventId}`, game: g });
     }
     return out;
-  }, [picks, contests, games]);
+  }, [picks, cards, contests, games]);
 
   // Nothing in play and nothing to offer -> the band does not exist, rather
   // than a heading over an empty box.
@@ -844,8 +878,8 @@ export function InPlayBand({
   // other than where the rows came from is worse than no link.
   const lead = rows[0].kind;
   const all =
-    lead === 'pick'
-      ? { href: '/picks', label: 'All your picks →' }
+    lead === 'pick' || lead === 'card'
+      ? { href: '/picks', label: 'All your picks and cards →' }
       : lead === 'contest'
         ? { href: '/contests', label: 'All contests →' }
         : { href: '/games', label: 'All games →' };
@@ -868,6 +902,8 @@ export function InPlayBand({
               // same explicit branch YourPicksBand used, not a `?? undefined`.
               event={r.pick.eventId ? (eventsById.get(r.pick.eventId) ?? null) : null}
             />
+          ) : r.kind === 'card' ? (
+            <CardRailRow key={r.key} card={r.card} />
           ) : r.kind === 'contest' ? (
             <ContestRailRow
               key={r.key}
