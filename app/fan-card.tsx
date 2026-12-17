@@ -40,6 +40,7 @@ import {
   FanPointsSummary,
   MyPick,
 } from './api';
+import { fanError } from './fan-error';
 
 // The record as the UI needs it. Mirrors FanPointsSummary['record'] plus the
 // rate, so the card (which reads it from the API) and the /picks masthead
@@ -210,7 +211,7 @@ export function FanCard({
       }
     >
       {loading && <div className="card muted">Loading…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && noRecord && (
         <div className="results-empty">

@@ -33,6 +33,7 @@ import {
 import { useAuth } from '../../auth-context';
 import { AgeGateField } from '../../age-gate-field';
 import { deviceId } from '../../device-id';
+import { fanError } from '../../fan-error';
 
 export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
   joinCode: string; eventId: string; ageGate: AgeAttestationTerms; terms: { version: string; path: string };
@@ -138,7 +139,7 @@ export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
       <button type="submit" className="jl-action" disabled={!ready}>
         {mode === 'signup' ? (busy ? 'Signing you up…' : 'Sign up') : (busy ? 'Getting your card…' : 'Get my card')}
       </button>
-      {error && <p className="jl-error" role="alert">{error}</p>}
+      {error && <p className="jl-error" role="alert">{fanError(error)}</p>}
     </form>
   );
 }
@@ -199,7 +200,7 @@ function CodeBox({ email, joinCode, onSignedIn }: {
         />
       </label>
       <button type="submit" className="jl-action" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Sign in and get my card'}</button>
-      {error && <p className="jl-error" role="alert">{error}</p>}
+      {error && <p className="jl-error" role="alert">{fanError(error)}</p>}
       {note && <p className="jl-note" role="status">{note}</p>}
       <button type="button" className="jl-secondary" onClick={resend} disabled={busy || wait > 0}>
         {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}

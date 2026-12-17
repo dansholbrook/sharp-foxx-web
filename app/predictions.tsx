@@ -31,6 +31,7 @@ import {
   PredictionBase,
   PredictionOption,
 } from './api';
+import { fanError } from './fan-error';
 
 // Matches the game page's live pulse poll (useLivePulse, 5s) — the board rides
 // the SAME cadence as the score and the courtside feed, so a fan watching a
@@ -292,7 +293,7 @@ export function PickCard({
         <OutcomeBanner prediction={prediction} />
       )}
 
-      {error && <div className="error predict-error">{error}</div>}
+      {error && <div className="error predict-error">{fanError(error)}</div>}
     </>
   );
 

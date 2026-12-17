@@ -34,6 +34,7 @@ import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
 import { etDateTime, getMasseyRankings, MasseyRanking, MasseyRankingsView } from '../api';
+import { fanError } from '../fan-error';
 
 const DEFAULT_ASSOCIATION = 'NAIA';
 // One call fetches all of NAIA (224); larger associations page with Show more.
@@ -237,7 +238,7 @@ function Rankings() {
       )}
 
       {loading && <div className="card muted">Loading rankings…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && notFound && (
         <div className="results-empty">

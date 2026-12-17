@@ -14,6 +14,7 @@
 import { useState } from 'react';
 import { CodeInvalidError, CodeRateLimitedError, MyVerification, sendMyCode, verifyMyCode } from '../../../api';
 import { deviceId } from '../../../device-id';
+import { fanError } from '../../../fan-error';
 
 export function VerifyReminder({ token, verification: v }: { token: string; verification: MyVerification | null }) {
   const [sent, setSent] = useState(false);
@@ -74,7 +75,7 @@ export function VerifyReminder({ token, verification: v }: { token: string; veri
           <button type="button" className="sqb-verify__link" onClick={send} disabled={busy}>Send a new code</button>
         </div>
       )}
-      {error && <p className="sqb-verify__error" role="alert">{error}</p>}
+      {error && <p className="sqb-verify__error" role="alert">{fanError(error)}</p>}
     </div>
   );
 }

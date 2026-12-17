@@ -152,15 +152,10 @@ export function describeLeadersBasis(v: Extract<TeamSeasonView, { available: tru
 
 // ============================================================================
 export function TeamSeason({ view, team }: { view: TeamSeasonView | null; team: string }) {
-  if (!view) return null;
-  if (!view.available) {
-    return (
-      <section className="card team-section">
-        <span className="game-kicker">Season</span>
-        <p className="tseason__note">No season stats for {team}: {view.why}.</p>
-      </section>
-    );
-  }
+  // NOT AVAILABLE IS A NORMAL STATE, NOT AN ERROR: season stats come from a feed that most
+  // teams (every NAIA team, for one) are not in. The page then shows its counts and results
+  // instead. `why` is a diagnostic for us and is never shown.
+  if (!view?.available) return null;
   const coverage = describeCoverage(view, team);
   const rec = describeRecord(view);
   const basis = describeStatsBasis(view, team);

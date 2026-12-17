@@ -64,6 +64,7 @@ import {
   etTime,
 } from '../../api';
 import { EntryAdvisoryNotice } from '../../entry-advisory';
+import { fanError } from '../../fan-error';
 
 // The mark and the split bar both animate; both stop dead under reduced motion
 // (see globals.css). Nothing here branches on the preference — the CSS owns it,
@@ -461,7 +462,7 @@ export function TodayCard({
         </div>
       )}
 
-      {pickError && <div className="error oracle-error">{pickError}</div>}
+      {pickError && <div className="error oracle-error">{fanError(pickError)}</div>}
 
       {/* ---- The crowd. Shown while the day is live in any sense — open,
           picked or locked — and dropped once graded, where the result has

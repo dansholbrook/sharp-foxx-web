@@ -29,6 +29,7 @@ import {
   scoutStatKindLabel,
   scoutTierLabel,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 export type MarketState = 'not_started' | 'empty' | 'ok' | 'loading' | 'failed';
 
@@ -82,7 +83,7 @@ export function ProspectMarket({
         </div>
       )}
 
-      {actionError && <p className="scout-error">{actionError}</p>}
+      {actionError && <p className="scout-error">{fanError(actionError)}</p>}
 
       {state === 'loading' && (
         <p className="scout-quiet">Reading the market…</p>

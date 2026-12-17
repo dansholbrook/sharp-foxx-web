@@ -13,6 +13,7 @@
 // but we don't cover it yet. That's a normal state, not an error — hence the
 // subtle "not yet covered" pill rather than an empty/blocked page.
 
+import { BackLink } from '../../back-link';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -21,10 +22,11 @@ import { AccessDenied } from '../../nav';
 import { canAccess } from '../../roles';
 import { tierLabel, genderLabel } from '../../tiers';
 import { getInstitution, InstitutionDetail, InstitutionTeam } from '../../api';
+import { fanError } from '../../fan-error';
 
 // ---- formatting helpers (mirror the team / athlete-profile pages) ----
 function titleCase(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ');
 }
 
 // Monogram for the gradient banner: first letters of the first two words.
@@ -107,12 +109,11 @@ export default function SchoolPage() {
 
   return (
     <main className="feed-home school-page">
-      <Link href={token ? '/feed' : '/games'} className="game-back">
-        ← Back to {token ? 'feed' : 'games'}
-      </Link>
+      {/* Schools live on Discover, which needs a session; logged out, the section is Games. */}
+      <BackLink fallbackHref={token ? '/discover' : '/games'} fallbackLabel={token ? 'schools' : 'games'} />
 
       {loading && <div className="card muted">Loading school…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && notFound && (
         <div className="results-empty">

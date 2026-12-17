@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { createApplication, ApplyValidationError, ApplyInput } from '../api';
+import { fanError } from '../fan-error';
 
 // The two tracks, rendered as large radio cards (not a dropdown). Copy mirrors
 // the recruiting header so an applicant sees the same pitch at the point of
@@ -356,7 +357,7 @@ export default function ApplyPage() {
 
           {generalError && (
             <div className="error rep-form-msg">
-              {generalError}
+              {fanError(generalError)}
               {isDuplicate && (
                 <>
                   {' '}

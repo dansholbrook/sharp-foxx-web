@@ -45,6 +45,7 @@ import {
   BingoNight,
 } from '../../api';
 import { BingoCard } from './bingo-card';
+import { fanError } from '../../fan-error';
 
 export function Lobby({
   night,
@@ -220,7 +221,7 @@ export function Lobby({
           </p>
         )}
 
-        {claimError && <p className="bingo-claim__error">{claimError}</p>}
+        {claimError && <p className="bingo-claim__error">{fanError(claimError)}</p>}
       </section>
     </>
   );

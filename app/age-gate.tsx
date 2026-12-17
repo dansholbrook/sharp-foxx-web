@@ -54,6 +54,7 @@ import {
 } from './api';
 import { useAuth } from './auth-context';
 import { AgeGateField } from './age-gate-field';
+import { fanError } from './fan-error';
 
 // Thrown by runGated when the fan closes the prompt without affirming.
 //
@@ -248,7 +249,7 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
               </button>
             </div>
 
-            {error && <div className="error agegate-error">{error}</div>}
+            {error && <div className="error agegate-error">{fanError(error)}</div>}
 
             <p className="agegate-note muted">
               You can keep reading, following and watching either way — this only

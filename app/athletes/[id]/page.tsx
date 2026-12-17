@@ -10,8 +10,10 @@
 // Everything the page renders comes from the read-only GET /athletes/:id/profile
 // aggregate — nothing private (no user_id, email, or money) is exposed there.
 
+import { BackLink } from '../../back-link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
@@ -33,6 +35,7 @@ import {
   SOCIAL_PLATFORMS,
   SocialLinks,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 // Date-only ET formatting for reel/article/game metadata (mirrors the game page).
 function formatDate(iso: string | null): string {
@@ -42,7 +45,7 @@ function formatDate(iso: string | null): string {
 
 // Capitalize a lowercase sport enum ('basketball' -> 'Basketball') for display.
 function titleCase(s: string): string {
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  return s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : s;
 }
 
 // Up to two initials for the avatar fallback disc.
@@ -162,7 +165,7 @@ function ImageUploader({
           </label>
         )}
         <span className="game-hint profile-uploader__hint">{hint}</span>
-        {error && <div className="error">{error}</div>}
+        {error && <div className="error">{fanError(error)}</div>}
       </div>
     </div>
   );
@@ -404,7 +407,7 @@ function EditProfile({
           ))}
         </div>
 
-        {error && <div className="error">{error}</div>}
+        {error && <div className="error">{fanError(error)}</div>}
       </div>
     </SlideOver>
   );
@@ -481,7 +484,7 @@ export default function AthletePage() {
 
   // No token (e.g. after a refresh) -> back to login.
   useEffect(() => {
-    if (!token) router.replace('/login');
+    if (!token) router.replace(loginHrefHere());
   }, [token, router]);
 
   const load = useCallback(async (t: string) => {
@@ -575,8 +578,12 @@ export default function AthletePage() {
 
   return (
     <main className="feed-home profile-page">
+      <BackLink
+        fallbackHref={identity?.team ? `/teams/${identity.team.id}` : '/discover?tab=teams'}
+        fallbackLabel={identity?.team?.name ?? 'teams'}
+      />
       {loading && <div className="card muted">Loading profile…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && notFound && (
         <div className="results-empty">

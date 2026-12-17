@@ -37,6 +37,7 @@
 
 import { useState } from 'react';
 import { ClashBureau, ClashMembership, joinBureau } from '../../api';
+import { fanError } from '../../fan-error';
 
 // The sentence itself, in one place because it is said in two — on the first
 // join and on the switch — and the two must never drift apart.
@@ -100,7 +101,7 @@ export function JoinBoard({
         )}
       </p>
 
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       <ul className="clash-join__grid">
         {bureaus.map((b) => {

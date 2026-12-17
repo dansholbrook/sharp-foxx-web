@@ -30,6 +30,7 @@ import {
   getEvents,
   getPublishedContent,
   getGamePhotos,
+  isAwaitingFinal,
   isUpcomingEvent,
   etDateTime,
   TeamDetail,
@@ -38,6 +39,7 @@ import {
   FeedItem,
   GamePhoto,
   FollowMineEntry, startLabel, teamLabel } from '../../api';
+import { fanError } from '../../fan-error';
 
 // ---- formatting helpers (mirror the game / athlete-profile pages) ----
 // Both render in ET. formatWhen carries the zone label because it's the tip-off
@@ -53,7 +55,7 @@ function formatWhen(iso: string): string {
 }
 
 function titleCase(s: string): string {
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  return s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : s;
 }
 
 // Up to two initials from a composed "First Last" roster name.
@@ -117,7 +119,7 @@ function NextUpCard({ event }: { event: EventListItem }) {
       className={`team-nextup${isLive ? ' team-nextup--live' : ''}`}
     >
       <div className="team-nextup__head">
-        {isLive ? <LiveBadge /> : <span className="game-kicker">Next up</span>}
+        {isLive ? <LiveBadge /> : <span className="game-kicker">{isAwaitingFinal(event) ? 'No final yet' : 'Next up'}</span>}
         <span className="team-nextup__sport">{titleCase(event.sport)}</span>
       </div>
       <div className="team-nextup__matchup">
@@ -425,9 +427,9 @@ export default function TeamPage() {
   //
   // The ASCENDING sort is still right -- soonest-first is what "next" means. It
   // was never the ordering that was wrong, only the absence of a floor under it.
-  // A team whose only scheduled games are all past kickoff now shows no Next-up
-  // card at all, which is honest: we do not know when they play next. See THE
-  // RULE in api.ts, and /my-games for where those games are still surfaced.
+  // A game past its start with no final gets its own card above this one, for a day
+  // (awaitingFinal below), so it neither vanishes nor takes this slot. See THE RULE
+  // in api.ts.
   const nextUp = useMemo(() => {
     const live = teamEvents.find((e) => e.status === 'live');
     if (live) return live;
@@ -437,6 +439,8 @@ export default function TeamPage() {
         .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))[0] ?? null
     );
   }, [teamEvents]);
+
+  const awaitingFinal = useMemo(() => teamEvents.filter(isAwaitingFinal), [teamEvents]);
 
   // Coverage: published articles matched to the team's games via the matchup key
   // (the published feed carries no teamId/eventId). A future GET /content?teamId=
@@ -536,12 +540,11 @@ export default function TeamPage() {
 
   return (
     <main className="feed-home team-page">
-      {/* Back the way the person came (a player page, a game, a box score); the feed
-          when they arrived from outside the app. See back-link.tsx. */}
-      <BackLink fallbackHref={token ? '/feed' : '/games'} fallbackLabel={token ? 'feed' : 'games'} />
+      {/* Teams live on Discover, which needs a session; logged out, the section is Games. */}
+      <BackLink fallbackHref={token ? '/discover?tab=teams' : '/games'} fallbackLabel={token ? 'teams' : 'games'} />
 
       {loading && <div className="card muted">Loading team…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && notFound && (
         <div className="results-empty">
@@ -585,6 +588,12 @@ export default function TeamPage() {
                   )}
                 </p>
               )}
+              {/* Massey rates men's college basketball only. */}
+              {team.sport === 'basketball' && team.level === 'college' && (team.gender ?? 'mens') === 'mens' && (
+                <p className="team-affil">
+                  <Link href="/rankings" className="team-affil__seg team-affil__seg--link">College basketball rankings →</Link>
+                </p>
+              )}
               {/* Social links — present platforms only; hidden when empty. */}
               <SocialLinksRow links={team.socialLinks} />
               {/* Following needs a session, and the count behind the button is a
@@ -601,7 +610,7 @@ export default function TeamPage() {
               zeros for feed teams. ---- */}
           {seasonError && (
             <section className="card team-section">
-              <p className="tseason__note">The season could not be loaded ({seasonError}).</p>
+              <p className="tseason__note">The season could not be loaded. Try again in a minute.</p>
             </section>
           )}
           <TeamSeason view={season} team={teamHeading(team)} />
@@ -630,7 +639,12 @@ export default function TeamPage() {
           </section>
           )}
 
-          {/* ---- NEXT UP / LIVE ---- */}
+          {/* ---- NEXT UP / LIVE, under any game still waiting on its final ---- */}
+          {awaitingFinal.map((ev) => (
+            <section key={ev.id} className="team-nextup-wrap">
+              <NextUpCard event={ev} />
+            </section>
+          ))}
           {nextUp && (
             <section className="team-nextup-wrap">
               <NextUpCard event={nextUp} />
@@ -663,6 +677,7 @@ export default function TeamPage() {
           {finals.length === 0 &&
             !season?.available &&
             !nextUp &&
+            awaitingFinal.length === 0 &&
             roster.length === 0 &&
             coverage.length === 0 &&
             photos.length === 0 && (

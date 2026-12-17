@@ -48,6 +48,7 @@ import {
   SquaresClaim,
   startLabel,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 // Poll the grid on the same cadence the pick'em scorecard uses while the game is
 // LIVE — scores and freshly-landed winning squares both move courtside, so a
@@ -486,7 +487,7 @@ export function SquaresBoard({ contest }: { contest: ContestDetail }) {
   }, [token, pendingRelease, releasing, board, contest.id, applyBalance, grid?.squareCost, refresh]);
 
   if (loading) return <div className="card muted">Loading the grid…</div>;
-  if (loadError) return <div className="error">{loadError}</div>;
+  if (loadError) return <div className="error">{fanError(loadError)}</div>;
   if (!grid || !board) return null;
 
   const ev = grid.event;

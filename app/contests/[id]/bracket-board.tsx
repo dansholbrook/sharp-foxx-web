@@ -63,6 +63,7 @@ import {
   BracketConfigSlot,
   startLabel,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 // Poll cadence while the contest is LIVE — games resolve, the tree advances, and
 // picks flip to correct/wrong/unreachable underneath the fan. 30s, the same gentle
@@ -492,7 +493,7 @@ export function BracketBoard({
   }
 
   if (loading) return <div className="card muted">Loading your bracket…</div>;
-  if (loadError) return <div className="error">{loadError}</div>;
+  if (loadError) return <div className="error">{fanError(loadError)}</div>;
   if (!sheet) return null;
 
   const drafting = sheet.contestStatus === 'open';
@@ -590,7 +591,7 @@ export function BracketBoard({
               complete the fan is rather than offering a button that 400s. ---- */}
       {drafting && (
         <section className="bracket-commit">
-          {submitError && <div className="error">{submitError}</div>}
+          {submitError && <div className="error">{fanError(submitError)}</div>}
           <div className="bracket-commit__row">
             <span className="bracket-commit__count">
               {draft.size} of {total} slots picked
@@ -631,7 +632,7 @@ export function BracketBoard({
       {/* ---- Withdraw (open only) ---- */}
       {drafting && (
         <section className="contest-withdraw">
-          {withdrawError && <div className="error">{withdrawError}</div>}
+          {withdrawError && <div className="error">{fanError(withdrawError)}</div>}
           {confirming ? (
             <div className="contest-withdraw__confirm">
               <span className="muted">

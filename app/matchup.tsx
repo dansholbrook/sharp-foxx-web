@@ -58,10 +58,11 @@ export function seasonCoversGame(m: Matchup | null, scheduledAt: string): boolea
   return !!w && etYmd(scheduledAt) >= w.start;
 }
 
-function cells(v: TeamVsClose | null, note: string | null) {
+// THE API'S `note` ON A MISSING SIDE IS NEVER SHOWN: it is a diagnostic for us ("team has
+// no sportsdataio ref"), and a team without that feed is normal -- every Sidearm team.
+function cells(v: TeamVsClose | null) {
   if (!v) {
-    const none = note ? `Not available (${note})` : 'Not available';
-    return { season: none, spreadGames: '—', su: '—', ats: '—', totals: '—' };
+    return { season: 'Not available', spreadGames: '—', su: '—', ats: '—', totals: '—' };
   }
   const played = v.gamesPlayed;
   const su = v.straightUpInSpreadGames;
@@ -81,7 +82,7 @@ function cells(v: TeamVsClose | null, note: string | null) {
 
 export function describeVsClose(m: Matchup | null, home: string, away: string, onFinal = false): VsCloseCopy | null {
   if (!m) return null;
-  const { home: h, away: a, homeNote, awayNote } = m.vsClose;
+  const { home: h, away: a } = m.vsClose;
   if (!h && !a) return null;
   // ABSENT WHEN THERE IS NOTHING TO SAY, the line-movement rule. When neither
   // team has a single game with a closing line -- every cbb game today, since
@@ -90,7 +91,7 @@ export function describeVsClose(m: Matchup | null, home: string, away: string, o
   // coverage at all, the section renders exactly as before.
   const covered = (v: TeamVsClose | null) => !!v && (v.withSpread > 0 || v.withTotal > 0);
   if (!covered(h) && !covered(a)) return null;
-  const A = cells(a, awayNote); const H = cells(h, homeNote);
+  const A = cells(a); const H = cells(h);
   const rows: VsCloseRow[] = [
     { label: 'This season', away: A.season, home: H.season },
     { label: 'With a closing spread', away: A.spreadGames, home: H.spreadGames },
@@ -172,13 +173,15 @@ export function describeInjuryColumn(team: string, t: TeamInjuries): InjuryColum
   if (t.status === 'no-feed') {
     return { team, headline: 'No injury report exists for this league', lines: ['We cannot say who is out — this is not the same as nobody being out.'] };
   }
-  if (t.status === 'unavailable') return { team, headline: 'Injury report unavailable', lines: [t.note] };
+  if (t.status === 'unavailable') return { team, headline: 'Injury report unavailable', lines: [] };
   if (!t.players.length) return { team, headline: 'No injuries reported', lines: [] };
   return { team, headline: null, lines: t.players.map(injuryLine) };
 }
 
 export function InjuriesSection({ matchup, home, away }: { matchup: Matchup | null; home: string; away: string }) {
   if (!matchup?.injuries) return null;
+  // Nothing for either team: no section, rather than two columns of "unavailable".
+  if (matchup.injuries.away.status === 'unavailable' && matchup.injuries.home.status === 'unavailable') return null;
   const cols = [describeInjuryColumn(away, matchup.injuries.away), describeInjuryColumn(home, matchup.injuries.home)];
   const fetched = [matchup.injuries.away, matchup.injuries.home]
     .map((t) => (t.status === 'ok' ? t.fetchedAt : null)).filter((x): x is string => !!x).sort()[0];
@@ -225,7 +228,7 @@ export function describeTeamStats(m: Matchup | null, home: string, away: string,
     })),
   ];
   const foot = [`The provider's ${seasonLabel(base.league, base.season)} regular season to date. Per-game figures are season totals divided by games played.`];
-  for (const [name, t] of [[away, a], [home, h]] as const) if (t.status !== 'ok') foot.push(`${name}: ${t.note}.`);
+  for (const [name, t] of [[away, a], [home, h]] as const) if (t.status !== 'ok') foot.push(`Season stats are not available for ${name}.`);
   if (base.stats.some((s) => s.value === null) || (A && A.stats.some((s) => s.value === null))) {
     foot.push('"Not published" means SportsDataIO does not report that figure for this league.');
   }
@@ -267,8 +270,8 @@ function heldPhrase(shown: number, held: number): string {
   return `Most recent ${shown} of the ${held} finals we hold`;
 }
 
-export function describeFormColumn(team: string, f: TeamForm | null, note: string | null): InjuryColumn {
-  if (!f) return { team, headline: 'Not available', lines: note ? [note] : [] };
+export function describeFormColumn(team: string, f: TeamForm | null): InjuryColumn {
+  if (!f) return { team, headline: 'Not available', lines: [] };
   if (!f.games.length) return { team, headline: 'No finals held for this season yet', lines: [] };
   const lines = f.games.map(formLine);
   const n = f.games.length;
@@ -285,8 +288,8 @@ export function describeFormColumn(team: string, f: TeamForm | null, note: strin
 export function FormSection({ matchup, home, away }: { matchup: Matchup | null; home: string; away: string }) {
   if (!matchup?.form || (!matchup.form.home && !matchup.form.away)) return null;
   const cols = [
-    describeFormColumn(away, matchup.form.away, matchup.form.awayNote),
-    describeFormColumn(home, matchup.form.home, matchup.form.homeNote),
+    describeFormColumn(away, matchup.form.away),
+    describeFormColumn(home, matchup.form.home),
   ];
   // The footer names a close only when one is shown: with no closing line on any
   // listed game (all of cbb today), "each against its closing line ... the same

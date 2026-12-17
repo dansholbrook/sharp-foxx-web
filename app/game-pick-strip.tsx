@@ -54,6 +54,7 @@ import Link from 'next/link';
 import { usePickBoard } from './predictions';
 import { SignInLink } from './sign-in-link';
 import { getQuestionsForEvents, points, EventQuestion } from './api';
+import { fanError } from './fan-error';
 
 // What the hook hands to each strip. One object rather than five props threaded
 // through GameCard, which renders the strip as a sibling of its own <Link>.
@@ -283,7 +284,7 @@ export function GamePickStrip({
 
       {/* The 409s and the age-gate decline land here, per card, in the fan's own
           words from the server. Same slot the board's card uses. */}
-      {error && <div className="error predict-error gamepick__error">{error}</div>}
+      {error && <div className="error predict-error gamepick__error">{fanError(error)}</div>}
     </div>
   );
 }

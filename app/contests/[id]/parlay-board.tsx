@@ -66,6 +66,7 @@ import {
   ParlayLeg,
   startLabel,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 // A leg in the draft: the game, the market, the side. Deliberately NOT the line —
 // the server snapshots the current line at creation, so the client never names a
@@ -522,7 +523,7 @@ function TicketCard({
         </div>
       )}
 
-      {error && <div className="parlay-ticket__error">{error}</div>}
+      {error && <div className="parlay-ticket__error">{fanError(error)}</div>}
     </li>
   );
 }
@@ -819,7 +820,7 @@ export function ParlayBoard({ contest }: { contest: ContestDetail }) {
   );
 
   if (loading) return <div className="card muted">Loading the board…</div>;
-  if (loadError) return <div className="error">{loadError}</div>;
+  if (loadError) return <div className="error">{fanError(loadError)}</div>;
   if (!board || !rules) return null;
 
   const open = board.status === 'open';
@@ -1056,7 +1057,7 @@ export function ParlayBoard({ contest }: { contest: ContestDetail }) {
               )}
             </div>
 
-            {placeError && <div className="error">{placeError}</div>}
+            {placeError && <div className="error">{fanError(placeError)}</div>}
 
             <button
               type="button"

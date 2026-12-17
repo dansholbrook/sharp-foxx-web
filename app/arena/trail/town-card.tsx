@@ -46,6 +46,7 @@ import {
   TrailSide,
 } from '../../api';
 import { EntryAdvisoryNotice } from '../../entry-advisory';
+import { fanError } from '../../fan-error';
 
 // The live split, home vs away. Renders at zero picks too — an empty bar that
 // says nobody has called it yet is the honest first state and the most inviting
@@ -387,7 +388,7 @@ export function TownCard({
             </div>
           )}
 
-          {pickError && <div className="error trail-error">{pickError}</div>}
+          {pickError && <div className="error trail-error">{fanError(pickError)}</div>}
 
           {/* ---- The crowd. Live while the day is open, called or locked;
               dropped once graded, where the result replaced the question. ---- */}

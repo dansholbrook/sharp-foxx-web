@@ -69,6 +69,7 @@ import {
   NotificationItem,
   NotificationUnread,
 } from './api';
+import { fanError } from './fan-error';
 
 // ---------------------------------------------------------------------------
 // THE CADENCE.
@@ -685,7 +686,7 @@ function NotificationTray({
 
       {/* LOUD, deliberately — the mirror of the badge's silence. See the note on
           refreshUnread above; the asymmetry is the design, not an oversight. */}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {loading && rows.length === 0 && !error && (
         <div className="card muted">Loading notifications…</div>

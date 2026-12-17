@@ -12,17 +12,20 @@
 // once here with only its basketball teams while its football team lives in
 // another conference — the grouping below makes that legible.
 
+import { BackLink } from '../../back-link';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
 import { canAccess } from '../../roles';
 import { tierLabel, genderLabel } from '../../tiers';
 import { getConference, ConferenceDetail, ConferenceMember } from '../../api';
+import { fanError } from '../../fan-error';
 
 function titleCase(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ');
 }
 
 function initialsOf(name: string): string {
@@ -52,7 +55,7 @@ export default function ConferencePage() {
   const allowed = canAccess(user?.roles ?? [], pathname);
 
   useEffect(() => {
-    if (!token) router.replace('/login');
+    if (!token) router.replace(loginHrefHere());
   }, [token, router]);
 
   useEffect(() => {
@@ -108,12 +111,10 @@ export default function ConferencePage() {
 
   return (
     <main className="feed-home conf-page">
-      <Link href="/feed" className="game-back">
-        ← Back to feed
-      </Link>
+      <BackLink fallbackHref="/discover" fallbackLabel="schools" />
 
       {loading && <div className="card muted">Loading conference…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && notFound && (
         <div className="results-empty">

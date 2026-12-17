@@ -43,6 +43,7 @@ import {
   EventListItem,
   startLabel,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 // Poll cadence while the contest is LIVE — a round's game moves courtside (score,
 // then the ✓/✗ grade that can eliminate the fan), so a gentle refresh keeps the
@@ -336,7 +337,7 @@ function RoundCard({
               {loadingEvents ? (
                 <p className="muted survivor-slate__note">Loading this round&apos;s games…</p>
               ) : eventsError ? (
-                <div className="error">{eventsError}</div>
+                <div className="error">{fanError(eventsError)}</div>
               ) : slate.length === 0 ? (
                 <p className="muted survivor-slate__note">
                   No games listed for this round yet.
@@ -366,7 +367,7 @@ function RoundCard({
                   })}
                 </ul>
               )}
-              {error && <div className="survivor-slate__error">{error}</div>}
+              {error && <div className="survivor-slate__error">{fanError(error)}</div>}
             </div>
           )}
         </div>
@@ -598,7 +599,7 @@ export function SurvivorBoard({
   }
 
   if (loading) return <div className="card muted">Loading your rounds…</div>;
-  if (loadError) return <div className="error">{loadError}</div>;
+  if (loadError) return <div className="error">{fanError(loadError)}</div>;
   if (!picks) return null;
 
   const alive = picks.entryStatus === 'active';
@@ -661,7 +662,7 @@ export function SurvivorBoard({
       {/* ---- Withdraw (open only) ---- */}
       {canWithdraw && (
         <section className="contest-withdraw">
-          {withdrawError && <div className="error">{withdrawError}</div>}
+          {withdrawError && <div className="error">{fanError(withdrawError)}</div>}
           {confirming ? (
             <div className="contest-withdraw__confirm">
               <span className="muted">
