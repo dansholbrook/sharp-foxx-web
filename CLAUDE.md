@@ -49,15 +49,21 @@ on **:3000** under the `/api/v1` prefix.
 - `app/layout.tsx` — root shell and the provider stack.
 - `app/look.tsx` — which look a page wears. Two exist while the site moves over: the
   old gold (`--bg`, `--accent`, …) and the new navy (`--sf-*` tokens, `.sf-page`).
-  `isNewLookPath` in `app/public-paths.ts` lists the moved pages: `/`, `/games`,
-  `/games/[id]`. `.sf-page` re-points the old token names, so shared components
-  follow the page. Blaze fills take navy text; `--sf-live` (Spark) means LIVE only.
+  `isNewLookPath` in `app/public-paths.ts` lists the moved pages: home, games, the ways
+  in (`/login`, `/join`, `/g/[code]`), feed, Arena, contests, leaderboard. Staff tools
+  under `/arena/call/*` are not on it. A gold page a fan can open is `.sf-brand`: new
+  wordmark, nothing else. `.sf-page` re-points the old token names, so shared components
+  follow the page -- but only through tokens: write `rgba(var(--accent-rgb), .2)`, never
+  the gold's own numbers. Blaze fills take navy text; `--sf-live` (Spark) means LIVE only.
 - `app/site-header.tsx` — the one header, home included. Its colours are the page's.
 - `app/nav.tsx` — desktop nav row and the mobile cluster (points chip, bell,
   avatar, hamburger) plus the full-screen mobile sheet.
 - `app/*-context.tsx` — auth, points, earn, follows, notifications.
 - `app/feed/page.tsx` — the fan home. Two columns at ≥1024px, one interleaved
   column below (see the rail note).
+- `app/ratings-review/page.tsx` — admin: what the weekly Massey import found and did not
+  apply, and whether it is still running. Its count sits on Console (nav.tsx) and its band
+  on `/dashboard` (`ratings-attention.tsx`). Both show a failed read; keep it that way.
 - `app/feed-picks.tsx` — the feed's rail bands and the pick/contest/game row
   cards they render.
 

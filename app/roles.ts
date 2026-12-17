@@ -216,6 +216,9 @@ const NAV_ITEMS: NavItem[] = [
   // fans stop earning check-in points?" without being able to move the economy.
   // Next to National and Reports: another house-wide surface, not territory work.
   { href: '/economy', label: 'Economy', roles: ['admin', 'regional_manager'], group: 'console' },
+  // What the weekly Massey import found and did not apply. Admin only, like its routes.
+  // nav.tsx puts its count on Console; /dashboard repeats it.
+  { href: '/ratings-review', label: 'Ratings review', roles: ['admin'], group: 'console' },
   { href: '/dashboard', label: 'Reports', roles: ['admin'], group: 'console' },
 ];
 
@@ -271,6 +274,7 @@ export function navLinksFor(roles: string[]): {
 // it needs no entry here and never redirects an anonymous visitor to login.
 const PAGE_ACCESS: Array<{ match: (path: string) => boolean; roles: Role[] }> = [
   { match: (p) => p === '/dashboard', roles: ['admin'] },
+  { match: (p) => p === '/ratings-review', roles: ['admin'] },
   { match: (p) => p === '/field-reps', roles: ['admin', 'regional_manager'] },
   // Read-only advertiser directory -- same gate as Field Reps.
   { match: (p) => p === '/advertisers', roles: ['admin', 'regional_manager'] },

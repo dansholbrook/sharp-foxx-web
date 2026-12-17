@@ -43,7 +43,25 @@ export function isPublicPage(pathname: string | null): boolean {
 // Pages on the new design (navy, Inter, Blaze): look.tsx wraps these in .sf-page, and
 // the header and shared components take their colours from it. Everything not listed is
 // still gold. Add a path here when its page moves over -- and look at the page.
-const NEW_LOOK: RegExp[] = [/^\/$/, /^\/games$/, /^\/games\/[^/]+$/];
+// STAFF PAGES STAY OFF IT even when they sit under a fan address: /arena/call/desk, /compose
+// and /grade are why the Arena's games are named one by one and not matched as a prefix.
+const NEW_LOOK: RegExp[] = [
+  /^\/$/,
+  /^\/games$/,
+  /^\/games\/[^/]+$/,
+  // The ways in: login, sign-up, and the page a scanned QR sign opens.
+  /^\/login$/,
+  /^\/join$/,
+  /^\/g\/[^/]+$/,
+  /^\/feed$/,
+  /^\/arena$/,
+  /^\/arena\/(oracle|trail|bingo|clash|call|scout)$/,
+  /^\/arena\/scout\/[^/]+$/,
+  /^\/arena\/square-bingo\/[^/]+$/,
+  /^\/contests$/,
+  /^\/contests\/[^/]+$/,
+  /^\/leaderboard$/,
+];
 
 export function isNewLookPath(pathname: string | null): boolean {
   return pathname !== null && NEW_LOOK.some((r) => r.test(pathname));

@@ -40,7 +40,9 @@
 //     Signed in, the same pages get the AUTHENTICATED header as before.
 //
 // THE COLOURS ARE THE PAGE'S, NOT THE HEADER'S: gold by default, navy inside
-// .sf-page (look.tsx). No variant here knows which.
+// .sf-page (look.tsx). No variant here knows which. On a navy page ENTRY and
+// AUTHENTICATED also take PublicBar's height, inset and link style (globals.css,
+// ".header-row" under .sf-page), so signing in changes the links and not the bar.
 //
 //   NOTHING -- signed out on an authenticated route. Every such page already
 //     `return null`s while `!token`, so rendering chrome above a blank page

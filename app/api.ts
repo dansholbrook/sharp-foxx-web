@@ -2128,6 +2128,46 @@ export const getMasseyRankings = (
   return authGet<MasseyRankingsView>(`/rankings/massey/cb${q ? `?${q}` : ''}`, token);
 };
 
+// ---- The weekly Massey import, admin only (/ratings-review, the header count). ----
+// Mirrors sharp-foxx-api src/modules/rankings/massey/massey-import.service.ts.
+export interface MasseyReviewItem {
+  id: string;
+  league: 'cb' | 'cbw';
+  season: number;
+  providerId: string;
+  kind: 'new' | 'held' | 'changed' | 'gone';
+  school: string;
+  detail: string;
+  firstSeenAt: string;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+}
+export type MasseyImportOutcome = 'imported' | 'unchanged' | 'fetch_failed' | 'refused' | 'error';
+export interface MasseyImportStatus {
+  // problems + items nobody has reviewed: the number on the badge.
+  attention: number;
+  problems: string[];
+  items: MasseyReviewItem[];
+  lastRun: {
+    finishedAt: string;
+    trigger: string;
+    outcome: MasseyImportOutcome;
+    detail: string;
+    fileLastModified: string | null;
+  } | null;
+  lastGoodRunAt: string | null;
+  lastImportAt: string | null;
+}
+// Fired on window by /ratings-review so the header re-reads its count.
+export const MASSEY_REVIEW_CHANGED = 'massey-review-changed';
+export const getMasseyImportStatus = (token: string) =>
+  authGet<MasseyImportStatus>('/rankings/massey/import-status', token);
+export const reviewMasseyItems = (token: string, ids: string[], reviewed: boolean) =>
+  authPost<{ updated: number }>('/rankings/massey/review', token, { ids, reviewed });
+// A failed import is a normal response whose outcome says so.
+export const runMasseyImport = (token: string) =>
+  authPost<{ outcome: MasseyImportOutcome; detail: string }>('/rankings/massey/import', token, {});
+
 export const getEventLineMovement = (token: string, id: string) =>
   authGet<LineMovement>(`/events/${encodeURIComponent(id)}/line-movement`, token);
 

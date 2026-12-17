@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
+import { RatingsAttention } from '../ratings-attention';
 import { RevChart } from '../rev-chart';
 import { RefTotalsStrip, RefBarChart, RefLeaderboard } from '../refreport';
 import {
@@ -139,6 +140,8 @@ export default function DashboardPage() {
           live from the SharpFoxx ledger.
         </p>
       </div>
+
+      <RatingsAttention token={token} />
 
       {loading && <div className="card muted">Loading reports…</div>}
       {error && <div className="error">{error}</div>}

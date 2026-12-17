@@ -13,7 +13,9 @@ import { useAuth } from './auth-context';
 import { usePoints } from './points-context';
 import { NotificationBell } from './notifications-context';
 import { navLinksFor } from './roles';
-import { getReviewQueue, getNilReviewQueue, points } from './api';
+import {
+  getMasseyImportStatus, getNilReviewQueue, getReviewQueue, MASSEY_REVIEW_CHANGED, points,
+} from './api';
 import { WordmarkText } from './wordmark';
 
 // The fan's points identity: a compact ⚡ chip that rides the nav on every page
@@ -384,6 +386,31 @@ export function AppNav() {
     };
   }, [token, canReview, pathname]);
 
+  // The weekly ratings import (admin). UNLIKE THE TWO ABOVE, A FAILED READ IS SHOWN, as "!":
+  // this count also reports that the import has stopped, and a badge that vanishes when its
+  // own check breaks would say "all clear" at the one moment it isn't. Re-read on route
+  // change like the others, and when /ratings-review says it changed something.
+  const isAdmin = (user?.roles ?? []).includes('admin');
+  const [ratings, setRatings] = useState<number | 'failed'>(0);
+  useEffect(() => {
+    if (!token || !isAdmin) {
+      setRatings(0);
+      return;
+    }
+    let cancelled = false;
+    const read = () => {
+      getMasseyImportStatus(token)
+        .then((s) => { if (!cancelled) setRatings(s.attention); })
+        .catch(() => { if (!cancelled) setRatings('failed'); });
+    };
+    read();
+    window.addEventListener(MASSEY_REVIEW_CHANGED, read);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(MASSEY_REVIEW_CHANGED, read);
+    };
+  }, [token, isAdmin, pathname]);
+
   // The review/NIL count badges attach to the same two links wherever they are
   // rendered (inside Console, and flat in the mobile sheet), so factor the
   // decision out once.
@@ -392,15 +419,19 @@ export function AppNav() {
       return <span className="nav-badge">{reviewCount}</span>;
     if (href === '/nil-review' && nilReviewCount != null && nilReviewCount > 0)
       return <span className="nav-badge">{nilReviewCount}</span>;
+    if (href === '/ratings-review' && ratings !== 0)
+      return <span className="nav-badge">{ratings === 'failed' ? '!' : ratings}</span>;
     return null;
   }
 
-  // CONSOLE ROLLS THE TWO QUEUE COUNTS UP ONTO ITS OWN TRIGGER. Both badged
+  // CONSOLE ROLLS THE QUEUE COUNTS UP ONTO ITS OWN TRIGGER. Both badged
   // links now live inside a closed menu, and a count nobody can see is a count
   // that doesn't work — the badge exists precisely to pull an editor toward a
   // queue they weren't already thinking about. The per-item badges stay inside,
   // so the trigger answers "is there anything?" and the menu answers "where".
-  const consoleTotal = (reviewCount ?? 0) + (nilReviewCount ?? 0);
+  const consoleTotal =
+    (reviewCount ?? 0) + (nilReviewCount ?? 0) + (ratings === 'failed' ? 0 : ratings);
+  const consoleBadge = consoleTotal > 0 ? String(consoleTotal) : ratings === 'failed' ? '!' : null;
 
   // No Console trigger for a role with nothing behind it — see navLinksFor.
   const consoleMenu =
@@ -410,14 +441,16 @@ export function AppNav() {
         triggerLabel={
           consoleTotal > 0
             ? `Console, ${consoleTotal} awaiting review`
-            : 'Console'
+            : consoleBadge
+              ? 'Console, ratings check unavailable'
+              : 'Console'
         }
         triggerContent={
           <>
             <span>Console</span>
-            {consoleTotal > 0 && (
+            {consoleBadge && (
               <span className="nav-badge" aria-hidden="true">
-                {consoleTotal}
+                {consoleBadge}
               </span>
             )}
             <span className="nav-console__chev" aria-hidden="true" />
@@ -474,7 +507,7 @@ export function AppNav() {
       <div className="nav-desk">
         <div className="nav-links nav-links--desktop">
           {sections.map((l) => (
-            <Link key={l.href} href={l.href} className="link-btn">
+            <Link key={l.href} href={l.href} className="link-btn" aria-current={pathname === l.href ? 'page' : undefined}>
               {l.label}
             </Link>
           ))}
@@ -499,11 +532,13 @@ export function AppNav() {
         <button
           type="button"
           className="nav-hamburger"
-          aria-label="Open menu"
+          aria-label={consoleBadge ? 'Open menu, items awaiting review' : 'Open menu'}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(true)}
         >
           <span className="nav-hamburger__bars" aria-hidden="true" />
+          {/* A dot, not a number: this row has no width left (see globals.css). */}
+          {consoleBadge && <span className="nav-hamburger__dot" aria-hidden="true" />}
         </button>
       </div>
 
