@@ -5,9 +5,12 @@
 // start on a server while that version is a draft. Replace this page and bump
 // the version together.
 // ============================================================================
+import { BackLink } from '../back-link';
+
 export default function TermsPage() {
   return (
     <main className="jl-page">
+      <BackLink fallbackHref="/" fallbackLabel="home" />
       <h1 className="jl-title">Terms of service and privacy notice</h1>
       <p className="jl-note">Draft. The final text is being prepared and will replace this page before launch.</p>
     </main>

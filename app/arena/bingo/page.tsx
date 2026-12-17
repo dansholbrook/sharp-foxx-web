@@ -97,9 +97,10 @@
 // contributes nothing to the Arena strip, exactly like the Call.
 // ============================================================================
 
+import { BackLink } from '../../back-link';
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import { useAuth } from '../../auth-context';
 import { useAgeGate } from '../../age-gate';
 import { AccessDenied } from '../../nav';
@@ -116,6 +117,7 @@ import {
   BingoNight,
   BingoToday,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 // The catch-up cadence, used only while a ball is due and has not landed.
 const CATCH_UP_MS = 15_000;
@@ -228,7 +230,7 @@ export default function BingoPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -371,21 +373,19 @@ export default function BingoPage() {
           </p>
         </div>
         <div className="masthead-actions">
-          {/* ← The Arena on ALL FIVE game pages. This slot used to hold
+          {/* Back on ALL FIVE game pages: where the fan came from, else the Arena. This slot used to hold
               "My points →" here and on bingo, which left two of the five with no
               way back to the hub -- and the hub is the door to the other four
               games. The points link was the duplicate one: the ⚡ chip is in the
               nav on every page (it goes to /profile) and /picks is one tap away
               in the avatar menu, so nothing is unreachable. The hub link had no
               such second door. */}
-          <Link href="/arena" className="link-btn">
-            ← The Arena
-          </Link>
+          <BackLink fallbackHref="/arena" fallbackLabel="the Arena" className="link-btn" />
         </div>
       </div>
 
       {loading && <div className="card muted">Opening tonight’s night…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && today && night && (
         <>
@@ -434,7 +434,7 @@ export default function BingoPage() {
                         </span>
                       </button>
                       {claimError && (
-                        <p className="bingo-claim__error">{claimError}</p>
+                        <p className="bingo-claim__error">{fanError(claimError)}</p>
                       )}
                     </div>
                   ) : null

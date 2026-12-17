@@ -1,7 +1,9 @@
 'use client';
 
+import { BackLink } from '../../back-link';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, usePathname } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
@@ -2988,7 +2990,7 @@ export default function GameWorkspacePage() {
   // lookup must not break the page -> swallow it.
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -3066,9 +3068,7 @@ export default function GameWorkspacePage() {
 
   return (
     <main className={`feed-home ws-page${liveNow ? ' ws-page--console' : ''}`}>
-      <Link href="/my-games" className="game-back">
-        ← Back to My Games
-      </Link>
+      <BackLink fallbackHref="/my-games" fallbackLabel="My Games" />
 
       {loading && <div className="card muted">Loading game…</div>}
       {error && <div className="error">{error}</div>}

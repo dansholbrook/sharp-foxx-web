@@ -8,10 +8,8 @@
 // it answers, so the number on screen is the number that lands in the wallet),
 // and how much of each daily cap the fan has already taken.
 //
-// It is a STATEMENT, not a set of buttons. Nothing here is tappable, because
-// none of these actions can be performed from this page — you earn "watch a live
-// game" by watching a live game. The panel's job is to make the economy legible
-// so a fan knows the points are there to be had.
+// A row links to WHERE ITS ACTION HAPPENS (WHERE below). None can be performed from
+// this page. A row with nowhere true to go stays plain text.
 //
 // REFETCH ON FOCUS, NOT ON A TIMER. The only things that move these numbers are
 // the fan earning elsewhere (another tab, their phone) and an admin retuning the
@@ -30,6 +28,7 @@
 // is the whole failure mode.
 // ============================================================================
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
   getEarnMenu,
@@ -57,6 +56,14 @@ import {
 // the line is TRUE for a rep, who sees it unchanged.
 const EARNABLE_BY_REPS_ONLY: Record<string, string[]> = {
   referral_bonus: ['regional_manager', 'field_rep'],
+};
+
+// No entry: daily_checkin (opening the app is the action), national_pick (no page shows the
+// national questions since the feed dropped that band), referral_bonus.
+const WHERE: Record<string, string> = {
+  article_read: '/feed',                       // Latest Articles; there is no article list
+  team_follow: '/discover?tab=teams',
+  watch_live_game: '/games?scope=sharpfoxx',   // only our own broadcasts pay
 };
 
 function canEarn(actionType: string, roles: string[]): boolean {
@@ -112,7 +119,9 @@ function EarnRow({ item }: { item: EarnMenuItem }) {
   return (
     <li className={`earnmenu-row${done ? ' earnmenu-row--done' : ''}`}>
       <div className="earnmenu-row__main">
-        <span className="earnmenu-row__label">{item.label}</span>
+        <span className="earnmenu-row__label">
+          {WHERE[item.actionType] ? <Link href={WHERE[item.actionType]}>{item.label} →</Link> : item.label}
+        </span>
         {item.description && (
           <span className="earnmenu-row__desc">{item.description}</span>
         )}

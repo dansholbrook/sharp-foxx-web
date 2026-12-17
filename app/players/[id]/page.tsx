@@ -27,12 +27,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
 import { canAccess } from '../../roles';
 import { BackLink } from '../../back-link';
 import { etDateTime, getPlayer, PlayerGameRow, PlayerSeason, PlayerView, ProviderBoxStats } from '../../api';
+import { fanError } from '../../fan-error';
 
 const LEAGUE_LABEL: Record<string, string> = { cbb: 'College basketball', nba: 'NBA' };
 const n1 = (x: number | null) => (x === null ? '—' : x.toFixed(1));
@@ -237,7 +239,7 @@ export default function PlayerPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!token) router.replace('/login');
+    if (!token) router.replace(loginHrefHere());
   }, [token, router]);
 
   const load = useCallback(async (t: string) => {
@@ -259,13 +261,13 @@ export default function PlayerPage() {
   if (!token) return null;
   if (!allowed) return <AccessDenied />;
   // Back the way the person came; with no in-app history, the player's team page
-  // (the feed until the team is known, or for a player with no team). back-link.tsx.
+  // (the team list until the team is known, or for a player with no team). back-link.tsx.
   const back = view?.team
     ? <BackLink fallbackHref={`/teams/${view.team.id}`} fallbackLabel={view.team.name} />
-    : <BackLink fallbackHref="/feed" fallbackLabel="feed" />;
+    : <BackLink fallbackHref="/discover?tab=teams" fallbackLabel="teams" />;
   if (loading) return <main className="feed-home team-page">{back}<p className="tseason__note">Loading…</p></main>;
   if (notFound) return <main className="feed-home team-page">{back}<p className="tseason__note">No such player.</p></main>;
-  if (error || !view) return <main className="feed-home team-page">{back}<p className="tseason__note">Could not load this player: {error}</p></main>;
+  if (error || !view) return <main className="feed-home team-page">{back}<p className="tseason__note">Could not load this player. {fanError(error ?? '')}</p></main>;
 
   const p = view.player;
   return (

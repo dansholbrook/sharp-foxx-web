@@ -14,9 +14,10 @@
 // is every prospect today — simply has no bars, and that is a state, not a gap.
 // ============================================================================
 
+import { BackLink } from '../../../back-link';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../../safe-next';
 import { useAuth } from '../../../auth-context';
 import { AccessDenied } from '../../../nav';
 import { canAccess } from '../../../roles';
@@ -31,6 +32,7 @@ import {
   scoutStatKindLabel,
   scoutTierLabel,
 } from '../../../api';
+import { fanError } from '../../../fan-error';
 
 // The four bonus events, in the order they appear on the ladder. Rendered
 // WITHOUT point values — see scoutBonusLabel in api.ts: the numbers live in
@@ -58,7 +60,7 @@ export default function ProspectCardPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed || !cardId) return;
@@ -103,12 +105,10 @@ export default function ProspectCardPage() {
           wordmark, invented because the page did not want the header INSIDE its
           <main>. That is exactly what W1 made the rule. */}
       <main className="scout-page">
-        <p className="scout-back">
-          <Link href="/arena/scout">&larr; The Scout Book</Link>
-        </p>
+        <BackLink fallbackHref="/arena/scout" fallbackLabel="the Scout Book" />
 
         {loading && <p className="scout-quiet">Reading the card…</p>}
-        {error && !loading && <p className="scout-error">{error}</p>}
+        {error && !loading && <p className="scout-error">{fanError(error)}</p>}
 
         {card && (
           <>

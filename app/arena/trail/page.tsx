@@ -27,9 +27,10 @@
 // there, because that response is the only place it will ever appear.
 // ============================================================================
 
+import { BackLink } from '../../back-link';
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import { useAuth } from '../../auth-context';
 import { useAgeGate } from '../../age-gate';
 import { AccessDenied } from '../../nav';
@@ -55,6 +56,7 @@ import {
   TrailSide,
   TrailToday,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 // The split moves while the crowd picks; nothing else on the card does. Same
 // 30s the Oracle and the contest boards use.
@@ -413,7 +415,7 @@ export default function TrailPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -568,14 +570,12 @@ export default function TrailPage() {
           <h1 className="row-title page-head__title">The Foxx Trail</h1>
         </div>
         <div className="masthead-actions">
-          <Link href="/arena" className="link-btn">
-            ← The Arena
-          </Link>
+          <BackLink fallbackHref="/arena" fallbackLabel="the Arena" className="link-btn" />
         </div>
       </div>
 
       {loading && <div className="card muted">Finding the bus…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && today && (
         <>

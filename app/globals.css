@@ -1575,6 +1575,11 @@ a.wordmark:hover {
   margin: -20px 0 26px;
 }
 
+/* On /search these follow the search box, not a masthead: the negative margin above
+   slid the chips underneath it. */
+.feed-search + .filter-row { margin-top: 20px; }
+.feed-search + .result-count { margin-top: 18px; }
+
 /* A chip is a resettable pill button — override the global gold button. */
 .chip {
   margin: 0;
@@ -5429,7 +5434,7 @@ a.btn-inline:hover {
 .profile-cover--fallback {
   background:
     radial-gradient(115% 130% at 12% 8%, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0) 52%),
-    linear-gradient(135deg, #2a2418 0%, #1c1912 52%, #13110d 100%);
+    linear-gradient(135deg, var(--art-2, #2a2418) 0%, var(--art-1, #1c1912) 52%, var(--art-0, #13110d) 100%);
 }
 
 /* A soft scrim along the cover's bottom edge so the overlapping avatar and
@@ -5465,7 +5470,7 @@ a.btn-inline:hover {
 
 .profile-identity {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 20px;
   padding: 0 8px 0 26px;
   margin-top: -56px;
@@ -5502,8 +5507,10 @@ a.btn-inline:hover {
   letter-spacing: 0.02em;
 }
 
+/* The avatar rises 56px over the cover; the words start below it, so the name is never
+   printed on the photo however tall this column gets. */
 .profile-identity__body {
-  padding-bottom: 10px;
+  padding: 68px 0 10px;
   min-width: 0;
 }
 
@@ -5983,7 +5990,7 @@ a.btn-inline:hover {
   }
 
   .profile-identity__body {
-    padding-bottom: 0;
+    padding: 0;
   }
 
   .profile-stat {
@@ -6048,7 +6055,7 @@ a.btn-inline:hover {
 .team-banner--fallback {
   background:
     radial-gradient(115% 130% at 12% 8%, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0) 52%),
-    linear-gradient(135deg, #2a2418 0%, #1c1912 52%, #13110d 100%);
+    linear-gradient(135deg, var(--art-2, #2a2418) 0%, var(--art-1, #1c1912) 52%, var(--art-0, #13110d) 100%);
 }
 
 .team-banner__monogram {
@@ -6532,7 +6539,7 @@ a.btn-inline:hover {
 .follow-disc--team {
   background:
     radial-gradient(115% 130% at 12% 8%, rgba(var(--accent-rgb), 0.28), rgba(var(--accent-rgb), 0) 55%),
-    linear-gradient(135deg, #2a2418 0%, #1c1912 60%, #13110d 100%);
+    linear-gradient(135deg, var(--art-2, #2a2418) 0%, var(--art-1, #1c1912) 60%, var(--art-0, #13110d) 100%);
 }
 
 .follow-sugchip {
@@ -6754,7 +6761,7 @@ a.follow-sugcard__name:hover {
 .school-banner--fallback {
   background:
     radial-gradient(115% 130% at 12% 8%, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0) 52%),
-    linear-gradient(135deg, #2a2418 0%, #1c1912 52%, #13110d 100%);
+    linear-gradient(135deg, var(--art-2, #2a2418) 0%, var(--art-1, #1c1912) 52%, var(--art-0, #13110d) 100%);
 }
 
 .school-banner__monogram {
@@ -6955,7 +6962,7 @@ a.school-teamcard__conf:hover {
 .conf-banner--fallback {
   background:
     radial-gradient(115% 130% at 12% 8%, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0) 52%),
-    linear-gradient(135deg, #2a2418 0%, #1c1912 52%, #13110d 100%);
+    linear-gradient(135deg, var(--art-2, #2a2418) 0%, var(--art-1, #1c1912) 52%, var(--art-0, #13110d) 100%);
 }
 
 .conf-banner__monogram {
@@ -24199,6 +24206,107 @@ main .rankings__table { display: table; overflow: visible; max-width: none; }
   color: var(--muted);
 }
 
+/* What a settled card completed: the first thing under the header. */
+.sqb-wins {
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.sqb-wins--won {
+  border-color: var(--accent);
+}
+
+.sqb-wins__title {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.sqb-wins--won .sqb-wins__title {
+  color: var(--accent);
+  font-size: 1.5rem;
+}
+
+.sqb-wins__text {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 0.86rem;
+}
+
+.sqb-wins__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sqb-wins__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* /arena/square-bingo: the fan's own cards, one row per game. */
+.sqb-mine__title {
+  margin: 12px 0 16px;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.sqb-mine__list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.sqb-mine {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.sqb-mine:hover {
+  border-color: var(--border-strong);
+}
+
+.sqb-mine--won {
+  border-color: var(--accent);
+}
+
+.sqb-mine__teams {
+  font-weight: 600;
+}
+
+.sqb-mine__when {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.sqb-mine__outcome {
+  font-size: 0.9rem;
+}
+
+.sqb-mine--won .sqb-mine__outcome {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 /* No frame on a phone: every pixel goes to the cells (see header). */
 .sqb-card {
   margin: 0 0 16px;
@@ -25161,6 +25269,9 @@ html:has(> body > .sf-page) { background: var(--sf-ground); }
 /* Inter runs wider than Playfair. Tighter tracking keeps a title on the lines it had. */
 .sf-page :is(.masthead-title, .row-title, .thumb-headline, .contest-card__title, .scout-empty__title, .arena-teaser__lead) { letter-spacing: -0.025em; }
 .sf-page .masthead-title { letter-spacing: -0.045em; }
+.sf-page .team-section__title { letter-spacing: -0.035em; }
+/* Small Blaze text on its own tint is 4.3:1; this is above 4.5. */
+.sf-page .parlay-tag { background: rgba(254, 72, 5, 0.06); }
 .sf-page .contest-card__title { letter-spacing: -0.035em; }
 @media (max-width: 767px) { .sf-page .header-row { padding-top: 8px; padding-bottom: 8px; gap: 8px; } }
 
@@ -25518,3 +25629,13 @@ html:has(> body > .sf-page) { background: var(--sf-ground); }
   position: absolute; top: 8px; right: 6px; width: 8px; height: 8px;
   border-radius: 50%; background: var(--accent); pointer-events: none;
 }
+
+/* ---- Making the fan's own things findable (2026-12-16) ---- */
+.sqb-mine__more { margin: -8px 0 12px; }
+.sqb-mine__more a { display: inline-flex; align-items: center; min-height: 44px; }
+.sqb-entry__link--won { border-color: var(--accent); }
+.sqb-entry__link--won .sqb-entry__sub { color: var(--accent); font-weight: 700; }
+button.sqb-head__back { padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
+.row-gamelink { display: inline-block; margin: -10px 0 -10px 10px; padding: 10px 0; color: var(--accent); font-weight: 600; white-space: nowrap; }
+.oracle-hrow__matchup a, .call-head__game a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.pubhome-hero-sub a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

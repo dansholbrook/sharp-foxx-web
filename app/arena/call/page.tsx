@@ -43,9 +43,10 @@
 // freezes every Monday), so there is no rail, no chip, and no placeholder.
 // ============================================================================
 
+import { BackLink } from '../../back-link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import { useAuth } from '../../auth-context';
 import { useAgeGate } from '../../age-gate';
 import { AccessDenied } from '../../nav';
@@ -61,6 +62,7 @@ import {
   CallEntryResult,
   CoveringThisGameError,
   callPhase,} from '../../api';
+import { fanError } from '../../fan-error';
 
 export default function CallPage() {
   const router = useRouter();
@@ -88,7 +90,7 @@ export default function CallPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -284,14 +286,12 @@ export default function CallPage() {
           </p>
         </div>
         <div className="masthead-actions">
-          <Link href="/arena" className="link-btn">
-            ← The Arena
-          </Link>
+          <BackLink fallbackHref="/arena" fallbackLabel="the Arena" className="link-btn" />
         </div>
       </div>
 
       {loading && <div className="card muted">Raising the press box…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && current && (
         <>

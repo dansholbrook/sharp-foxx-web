@@ -70,6 +70,7 @@
 // FIRST pass at a given card.
 // ----------------------------------------------------------------------------
 
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   arenaLockCountdown,
@@ -95,6 +96,7 @@ import {
   startLabel,
 } from '../../api';
 import { EntryAdvisoryNotice } from '../../entry-advisory';
+import { fanError } from '../../fan-error';
 
 // The tiebreaker, parsed. Held as a STRING in state and converted only here,
 // because 0 is a legal answer and `Number('')` is 0 — a numeric state would make
@@ -1037,7 +1039,7 @@ function AnswerSlip({
         <span className="call-slip__fill" style={{ width: `${pct}%` }} />
       </div>
 
-      {error && <div className="error call-slip__error">{error}</div>}
+      {error && <div className="error call-slip__error">{fanError(error)}</div>}
 
       {saved && !dirty && !error && (
         <p className="call-slip__saved" role="status">
@@ -1296,7 +1298,7 @@ export function CallSheet({
           {call.correspondent.displayName ?? 'our correspondent'}
         </h2>
         <p className="call-head__game">
-          {call.event.matchup}
+          <Link href={`/games/${call.event.id}`}>{call.event.matchup}</Link>
           {call.event.venue && (
             <span className="call-head__venue"> · {call.event.venue}</span>
           )}

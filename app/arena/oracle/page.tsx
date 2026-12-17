@@ -22,9 +22,11 @@
 // shape. Nothing on this page calls applyBalance.
 // ============================================================================
 
+import { BackLink } from '../../back-link';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import { useAuth } from '../../auth-context';
 import { useAgeGate } from '../../age-gate';
 import { AccessDenied } from '../../nav';
@@ -49,6 +51,7 @@ import {
   OracleToday,
   OracleBadge,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 // The split moves while the crowd picks; nothing else on the card does. Same
 // 30s the contest boards use.
@@ -238,7 +241,9 @@ function HistoryStrip({ history }: { history: OracleHistory }) {
             >
               {item.choice === 'fade' ? 'F' : 'R'}
             </span>
-            <span className="oracle-hrow__matchup">{item.matchup}</span>
+            <span className="oracle-hrow__matchup">
+              {item.eventId ? <Link href={`/games/${item.eventId}`}>{item.matchup}</Link> : item.matchup}
+            </span>
             <span className="oracle-hrow__glyph" aria-hidden="true">
               {outcomeGlyph(item.outcome)}
             </span>
@@ -407,7 +412,7 @@ export default function OraclePage() {
   // simply don't render their sections on failure.
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -559,21 +564,19 @@ export default function OraclePage() {
           </p>
         </div>
         <div className="masthead-actions">
-          {/* ← The Arena on ALL FIVE game pages. This slot used to hold
+          {/* Back on ALL FIVE game pages: where the fan came from, else the Arena. This slot used to hold
               "My points →" here and on bingo, which left two of the five with no
               way back to the hub -- and the hub is the door to the other four
               games. The points link was the duplicate one: the ⚡ chip is in the
               nav on every page (it goes to /profile) and /picks is one tap away
               in the avatar menu, so nothing is unreachable. The hub link had no
               such second door. */}
-          <Link href="/arena" className="link-btn">
-            ← The Arena
-          </Link>
+          <BackLink fallbackHref="/arena" fallbackLabel="the Arena" className="link-btn" />
         </div>
       </div>
 
       {loading && <div className="card muted">Consulting the Oracle…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && today && (
         <>

@@ -51,9 +51,11 @@
 // ----------------------------------------------------------------------------
 // ============================================================================
 
+import { BackLink } from '../../../../back-link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, usePathname } from 'next/navigation';
+import { loginHrefHere } from '../../../../safe-next';
 import { useAuth } from '../../../../auth-context';
 import { AccessDenied } from '../../../../nav';
 import { canAccess } from '../../../../roles';
@@ -450,7 +452,7 @@ export default function CallComposePage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -686,9 +688,7 @@ export default function CallComposePage() {
         // Editorial only: a field rep has no desk to go back to (they cannot
         // list Calls), so the link would be a 403 dressed as navigation.
         isAdminish ? (
-          <Link href="/arena/call/desk" className="link-btn">
-            ← Call desk
-          </Link>
+          <BackLink fallbackHref="/arena/call/desk" fallbackLabel="Call desk" className="link-btn" />
         ) : undefined
       }
     >

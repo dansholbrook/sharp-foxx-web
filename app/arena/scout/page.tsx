@@ -27,8 +27,10 @@
 // to re-fetch four unchanged rows.
 // ============================================================================
 
+import { BackLink } from '../../back-link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import { useAuth } from '../../auth-context';
 import { useAgeGate, AgeGateDeclinedError } from '../../age-gate';
 import { AccessDenied } from '../../nav';
@@ -83,7 +85,7 @@ export default function ScoutPage() {
   // the page: a dead recap must not take the book's render with it.
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -139,6 +141,14 @@ export default function ScoutPage() {
       cancelled = true;
     };
   }, [token, season, statKind]);
+
+  // A recap notification opens /arena/scout#scout-recap-h, and the recap arrives after the
+  // page does -- so the browser's own jump finds nothing. Do it once the recap is there.
+  useEffect(() => {
+    if (!recapLoading && window.location.hash === '#scout-recap-h') {
+      document.getElementById('scout-recap-h')?.scrollIntoView();
+    }
+  }, [recapLoading]);
 
   const inBook = useMemo(() => {
     const held = book && book.season !== null ? book.slots : [];
@@ -210,6 +220,7 @@ export default function ScoutPage() {
           wordmark, invented because the page did not want the header INSIDE its
           <main>. That is exactly what W1 made the rule. */}
       <main className="scout-page">
+        <BackLink fallbackHref="/arena" fallbackLabel="the Arena" />
         <header className="scout-hero">
           <p className="scout-hero__kicker">Season-long · The Scout Book</p>
           <h1 className="scout-hero__title">Find them first.</h1>

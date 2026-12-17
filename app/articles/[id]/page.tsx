@@ -1,7 +1,9 @@
 'use client';
 
+import { BackLink } from '../../back-link';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../../auth-context';
 import { useArticleReadEarn } from '../../earn-hooks';
@@ -12,6 +14,7 @@ import {
   ContentItem,
   FeedItem,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 // Full ET date + time for the byline (mirrors the feed reader / game page).
 function formatWhen(iso: string): string {
@@ -42,7 +45,7 @@ export default function ArticlePage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     let cancelled = false;
@@ -104,12 +107,10 @@ export default function ArticlePage() {
 
   return (
     <main className="feed-home article-page">
-      <Link href="/feed" className="game-back">
-        ← Back to feed
-      </Link>
+      <BackLink fallbackHref="/feed" fallbackLabel="feed" />
 
       {loading && <div className="card muted">Loading article…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && notFound && (
         <div className="results-empty">

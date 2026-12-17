@@ -37,9 +37,12 @@ import {
   getBingoFeed,
   getGames,
   SQUARE_BINGO_PATTERN_LABELS,
+  isAwaitingFinal,
+  isUpcomingEvent,
   startLabel,
   teamLabel,
 } from '../api';
+import { joinHref, loginHref } from '../safe-next';
 import { useSignupEnabled } from '../signup-status';
 
 // How many game cards TONIGHT shows before handing off to /games.
@@ -53,7 +56,8 @@ function Hero({ signupOpen }: { signupOpen: boolean }) {
     <section className="pubhome-hero" aria-labelledby="home-hero-title">
       <h1 id="home-hero-title" className="pubhome-hero-title">Play along with tonight&rsquo;s games.</h1>
       <p className="pubhome-hero-sub">
-        Free bingo, pick&rsquo;em and contests, built on real college box scores.
+        {/* Square Bingo is played from a game, so this opens the games that have it. */}
+        <Link href="/games?sport=basketball">Free bingo</Link>, pick&rsquo;em and contests, built on real college box scores.
       </p>
       {signupOpen && (
         <div className="pubhome-hero-ctas">
@@ -86,14 +90,13 @@ function useTonight(): Load<EventListItem[]> {
     const now = new Date();
     const win = tonightWindow(now);
     if (!win) { setLoad({ state: 'error' }); return; }
-    getGames(null, { status: 'scheduled,live', upcomingOnly: true, dateFrom: win.dateFrom, dateTo: win.dateTo, limit: 100 })
+    getGames(null, { status: 'scheduled,live', dateFrom: win.dateFrom, dateTo: win.dateTo, limit: 100 })
       .then((page) => {
         if (!live) return;
-        // upcomingOnly is applied here as well: an API build that does not know it
-        // answers with past-kickoff scheduled games, which are not "tonight".
+        // A game past its start with no final stays on tonight's list (isAwaitingFinal).
         const items = page.items.filter((e) =>
-          e.status === 'live' ||
-          (e.status === 'scheduled' && (e.startTimeTba ? etDateKey(e.scheduledAt) === win.today : new Date(e.scheduledAt) > now)));
+          e.status === 'live' || isUpcomingEvent(e) || isAwaitingFinal(e) ||
+          (e.startTimeTba && etDateKey(e.scheduledAt) === win.today));
         setLoad({ state: 'ok', value: items });
       })
       .catch((err) => {
@@ -117,7 +120,7 @@ function GameCard({ e }: { e: EventListItem }) {
   const away = teamLabel(e.awayInstitution, e.awayTeam);
   const sep = e.neutralSite ? 'vs' : '@';
   const showScore = isLive && e.homeScore !== null && e.awayScore !== null;
-  const when = startLabel(e.scheduledAt, e.startTimeTba, (iso) => etTime(iso, { zone: true }));
+  const when = `${isAwaitingFinal(e) ? 'No final yet · ' : ''}${startLabel(e.scheduledAt, e.startTimeTba, (iso) => etTime(iso, { zone: true }))}`;
   return (
     <li className="sf-game-item">
       <Link
@@ -209,8 +212,8 @@ function OpenNow({ signupOpen }: { signupOpen: boolean }) {
             <h3 className="pubhome-contest-name">{c.name}</h3>
             <p className="pubhome-contest-how">{c.how}</p>
             <div className="pubhome-contest-ctas">
-              {signupOpen && <Link href="/join" className="pubhome-btn-primary">Sign up to play</Link>}
-              <Link href={`/login?next=${encodeURIComponent(c.next)}`} className={signupOpen ? "pubhome-btn-ghost" : "pubhome-btn-primary"}>
+              {signupOpen && <Link href={joinHref(c.next)} className="pubhome-btn-primary">Sign up to play</Link>}
+              <Link href={loginHref(c.next)} className={signupOpen ? "pubhome-btn-ghost" : "pubhome-btn-primary"}>
                 {signupOpen ? 'Log in' : 'Log in to play'}
               </Link>
             </div>

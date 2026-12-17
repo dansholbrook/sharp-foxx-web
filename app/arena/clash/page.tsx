@@ -29,9 +29,11 @@
 // all: there is no board to move.
 // ============================================================================
 
+import { BackLink } from '../../back-link';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
 import { canAccess } from '../../roles';
@@ -51,6 +53,7 @@ import { ClashBoard, ClashContributionCard, ClashStandings } from './board';
 import { HowToPlay, Pays, PaysList } from '../how-to-play';
 import { JoinBoard } from './join-board';
 import { ClashPostsFeed } from './posts';
+import { fanError } from '../../fan-error';
 
 const POLL_MS = 5 * 60 * 1000;
 
@@ -84,7 +87,7 @@ export default function ClashPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -209,14 +212,12 @@ export default function ClashPage() {
           <h1 className="row-title page-head__title">Bureau Clash</h1>
         </div>
         <div className="masthead-actions">
-          <Link href="/arena" className="link-btn">
-            ← The Arena
-          </Link>
+          <BackLink fallbackHref="/arena" fallbackLabel="the Arena" className="link-btn" />
         </div>
       </div>
 
       {loading && !tug && <div className="card muted">Reading the board…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {/* ---- THE POSTS COME FIRST. This page is their only home in the app,
           and the Sunday banner is the beat the whole game is built around — a
@@ -422,7 +423,7 @@ function SwitchBoard({
     };
   }, [token]);
 
-  if (error) return <div className="error">{error}</div>;
+  if (error) return <div className="error">{fanError(error)}</div>;
   if (!bureaus) return <div className="card muted">Loading cities…</div>;
 
   return (

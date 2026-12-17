@@ -85,6 +85,7 @@ type Teaser = {
   lead: React.ReactNode;
   note: string;
   tail: string | null;
+  href?: string; // the game itself; the Arena when absent
 };
 
 // "7:10 PM ET" — the lock. Labelled, because it's a deadline a fan acts on.
@@ -377,6 +378,7 @@ function bingoTeaser(today: BingoToday | null): Teaser | null {
     if (paid <= 0) return null;
     return {
       kicker: 'Sports Bingo',
+    href: '/arena/bingo',
       mark: '🎱',
       tone: 'win',
       note: 'Tonight’s card',
@@ -394,6 +396,7 @@ function bingoTeaser(today: BingoToday | null): Teaser | null {
   if (night.called > 0) {
     return {
       kicker: 'Sports Bingo',
+    href: '/arena/bingo',
       mark: '🎱',
       tone: 'riding',
       note:
@@ -423,6 +426,7 @@ function bingoTeaser(today: BingoToday | null): Teaser | null {
   if (claim.cardsHeld > 0) return null;
   return {
     kicker: 'Sports Bingo',
+    href: '/arena/bingo',
     mark: '🎱',
     tone: 'riding',
     note: 'Free · one card a night',
@@ -534,7 +538,7 @@ export function ArenaTeaser({ token }: { token: string }) {
         </h2>
       </div>
 
-      <Link href="/arena" className="arena-teaser__card">
+      <Link href={teaser.href ?? '/arena'} className="arena-teaser__card">
         <span className="arena-teaser__lead">{teaser.lead}</span>
 
         <span

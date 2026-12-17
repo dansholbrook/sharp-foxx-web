@@ -16,8 +16,10 @@
 // POINTS ONLY: entry and payouts are points, never money. Mobile-first — the
 // pick sheet is a phone activity, so the two side buttons are thumb-sized.
 
+import { BackLink } from '../../back-link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../../auth-context';
 import { useAgeGate } from '../../age-gate';
@@ -52,6 +54,7 @@ import {
   ContestLeaderboardRow,
   startLabel,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 // Poll cadence while a contest is LIVE — the scorecard's scores and the board's
 // standings both move courtside, so a gentle refresh keeps them honest without a
@@ -188,7 +191,7 @@ function EnterHero({
           </div>
         )}
 
-        {error && <div className="error">{error}</div>}
+        {error && <div className="error">{fanError(error)}</div>}
 
         {/* THE STATS AND THE PAYOUTS STAY ABOVE THIS. A correspondent covering a
             game on the slate is still entitled to see what the contest is and
@@ -293,7 +296,10 @@ function PickRow({
   return (
     <li className={`picksheet-row${locked ? ' picksheet-row--locked' : ''}`}>
       <div className="picksheet-row__head">
-        <span className="picksheet-row__when">{startLabel(game.scheduledAt, game.startTimeTba, formatWhen)}</span>
+        <span className="picksheet-row__when">
+          {startLabel(game.scheduledAt, game.startTimeTba, formatWhen)}
+          <GameLink eventId={game.eventId} />
+        </span>
         {gameStarted(game) ? (
           <span className="picksheet-row__status">Started</span>
         ) : covered ? null : saving ? (
@@ -346,7 +352,7 @@ function PickRow({
           />
         </div>
       )}
-      {error && <div className="picksheet-row__error">{error}</div>}
+      {error && <div className="picksheet-row__error">{fanError(error)}</div>}
     </li>
   );
 }
@@ -490,7 +496,7 @@ function PickSheetView({
   }
 
   if (loading) return <div className="card muted">Loading your pick sheet…</div>;
-  if (loadError) return <div className="error">{loadError}</div>;
+  if (loadError) return <div className="error">{fanError(loadError)}</div>;
   if (!sheet) return null;
 
   const picked = sheet.games.filter((g) => g.pick).length;
@@ -551,7 +557,7 @@ function PickSheetView({
       </div>
 
       <section className="contest-withdraw">
-        {withdrawError && <div className="error">{withdrawError}</div>}
+        {withdrawError && <div className="error">{fanError(withdrawError)}</div>}
         {confirming ? (
           <div className="contest-withdraw__confirm">
             <span className="muted">
@@ -681,6 +687,11 @@ function DistributionBars({
   );
 }
 
+// To the game itself. Its own link, because on a pick sheet the team names are the buttons.
+function GameLink({ eventId }: { eventId: string }) {
+  return <Link href={`/games/${eventId}`} className="row-gamelink">See game →</Link>;
+}
+
 function ScoreRow({
   game,
   ou,
@@ -715,6 +726,7 @@ function ScoreRow({
           <span className="scorecard-row__when">
             {game.status === 'final' ? 'Final' : startLabel(game.scheduledAt, game.startTimeTba, formatWhen)}
             {game.line != null && ` · O/U ${formatLine(game.line)}`}
+            <GameLink eventId={game.eventId} />
           </span>
           {game.pick ? (
             <span className="scorecard-row__mine">
@@ -758,6 +770,7 @@ function ScoreRow({
       <div className="scorecard-row__foot">
         <span className="scorecard-row__when">
           {game.status === 'final' ? 'Final' : startLabel(game.scheduledAt, game.startTimeTba, formatWhen)}
+          <GameLink eventId={game.eventId} />
         </span>
         {game.pick ? (
           <span className="scorecard-row__mine">
@@ -1138,7 +1151,7 @@ function LockedView({ contest }: { contest: ContestDetail }) {
 
   return (
     <div className="contest-detail__body">
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
       {entered && sheet ? (
         <>
           {/* ONLY AT 'final'. A locked or live contest has no settlement yet —
@@ -1193,7 +1206,7 @@ export default function ContestPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -1228,13 +1241,11 @@ export default function ContestPage() {
   return (
     <main className="feed-home contest-detail">
       <div className="contest-detail__back">
-        <Link href="/contests" className="link-btn">
-          ← All contests
-        </Link>
+        <BackLink fallbackHref="/contests" fallbackLabel="contests" className="link-btn" />
       </div>
 
       {loading && <div className="card muted">Loading contest…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && contest && (
         <>
