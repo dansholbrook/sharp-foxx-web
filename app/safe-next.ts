@@ -14,6 +14,8 @@
 // The browser treats `\` as `/` in a URL, which is why /\ is refused with //.
 // ============================================================================
 
+import { clearTrail, markReplace } from './nav-trail';
+
 const BASE = 'https://sharpfoxx.invalid';
 
 export function safeNext(raw: string | null | undefined): string | null {
@@ -35,8 +37,31 @@ export function safeNext(raw: string | null | undefined): string | null {
   return url.pathname + url.search + url.hash;
 }
 
-// The /login href that brings the visitor back to `path` afterwards.
+// The /login href that brings the visitor back to `path` afterwards; joinHref is the
+// same for /join, so a visitor who needs an account first still ends up where they were.
 export function loginHref(path: string | null | undefined): string {
   const next = safeNext(path);
   return next ? `/login?next=${encodeURIComponent(next)}` : '/login';
+}
+
+export function joinHref(path: string | null | undefined): string {
+  const next = safeNext(path);
+  return next ? `/join?next=${encodeURIComponent(next)}` : '/join';
+}
+
+// What a guarded page redirects to when there is no session: /login, and back to this
+// page (query included) afterwards. Browser only, and only as router.replace's argument:
+// it tells the back trail that this page is being replaced.
+//
+// LOGGING OUT IS THE EXCEPTION. The page being left sees its session vanish and runs
+// this same redirect, and the next person to sign in (staff switch accounts) must not
+// be dropped on the last one's page. logout() marks it; the login page clears it.
+let loggedOut = false;
+export function markLoggedOut(v: boolean): void {
+  loggedOut = v;
+  if (v) clearTrail();
+}
+export function loginHrefHere(): string {
+  markReplace();
+  return loggedOut ? '/login' : loginHref(window.location.pathname + window.location.search);
 }

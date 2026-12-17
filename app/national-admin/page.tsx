@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
@@ -577,7 +578,7 @@ export default function NationalAdminPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;

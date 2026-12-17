@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { loginHrefHere } from '../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
@@ -301,7 +302,7 @@ export default function NilReviewPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token) router.replace('/login');
+    if (!token) router.replace(loginHrefHere());
   }, [token, router]);
 
   const load = useCallback(async (t: string) => {

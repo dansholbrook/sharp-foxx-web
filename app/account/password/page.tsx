@@ -1,10 +1,13 @@
 'use client';
 
+import { leaveEntryPage } from '../../nav-trail';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { loginHrefHere, safeNext } from '../../safe-next';
 import { changePassword } from '../../api';
 import { useAuth } from '../../auth-context';
 import { landingFor } from '../../roles';
+import { fanError } from '../../fan-error';
 
 // Backend minimum for a new password.
 const MIN = 10;
@@ -33,12 +36,12 @@ function ChangePasswordInner() {
 
   // No token in memory (e.g. a page refresh cleared it) -> back to login.
   useEffect(() => {
-    if (!token) router.replace('/login');
+    if (!token) router.replace(loginHrefHere());
   }, [token, router]);
 
   if (!token) return null;
 
-  const landing = landingFor(user?.roles ?? []);
+  const landing = safeNext(params.get('next')) ?? landingFor(user?.roles ?? []);
   const mismatch = confirm.length > 0 && confirm !== next;
 
   async function onSubmit(e: React.FormEvent) {
@@ -81,7 +84,7 @@ function ChangePasswordInner() {
           <section className="card game">
             <p className="apply-confirm__lead">You&apos;re all set.</p>
             <div className="rep-form-actions">
-              <button type="button" onClick={() => router.push(landing)}>
+              <button type="button" onClick={() => leaveEntryPage(router, landing)}>
                 Continue
               </button>
             </div>
@@ -165,7 +168,7 @@ function ChangePasswordInner() {
                 </button>
               </div>
 
-              {error && <div className="error rep-form-msg">{error}</div>}
+              {error && <div className="error rep-form-msg">{fanError(error)}</div>}
             </form>
           </section>
         </>

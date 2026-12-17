@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../safe-next';
 import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
@@ -57,7 +58,7 @@ export default function RatingsReviewPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;

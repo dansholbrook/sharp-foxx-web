@@ -21,7 +21,7 @@ import Link from 'next/link';
 import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
-import { loginHref } from '../safe-next';
+import { loginHrefHere } from '../safe-next';
 import {
   getContests,
   contestTypeLabel,
@@ -31,6 +31,7 @@ import {
   Contest,
   ContestStatus,
 } from '../api';
+import { fanError } from '../fan-error';
 
 const PAGE_SIZE = 20;
 
@@ -179,7 +180,7 @@ export default function ContestsPage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace(loginHref('/contests'));
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -273,7 +274,7 @@ export default function ContestsPage() {
         </p>
       </div>
 
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {showSkeleton && <div className="card muted">Loading contests…</div>}
 

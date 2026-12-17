@@ -42,6 +42,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { loginHrefHere } from '../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
@@ -54,6 +55,7 @@ import {
   LeaderboardEntry,
   PointsLeaderboard,
 } from '../api';
+import { fanError } from '../fan-error';
 
 // Medal treatment for the podium; everyone else gets a plain number.
 function rankBadge(rank: number | null): string {
@@ -148,7 +150,7 @@ function Leaderboard() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -284,7 +286,7 @@ function Leaderboard() {
       </div>
 
       {loading && <div className="card muted">Loading leaderboard…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && board && (
         <section className="points-lb">

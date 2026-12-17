@@ -415,11 +415,15 @@ export function isFeedGame(e: { source?: string | null; coverage?: 'covered' | '
 //
 // THE RULE, for fan-facing surfaces: upcoming = scheduled AND kickoff in the
 // future. A past-kickoff scheduled game therefore appears in NEITHER the
-// upcoming set nor the results set, and that is deliberate -- it is a game whose
-// result nobody filed, which is our housekeeping, not something a fan needs to
-// reason about. If you are here because a real game has gone missing from a
-// listing, the game's status or its kickoff time is wrong, or nobody filed its
-// result; fix it at the source rather than widening this.
+// upcoming set nor the results set.
+//
+// THE DAY AFTER THE START IS ITS OWN STATE (2026-12-17): isAwaitingFinal, below. This
+// note used to call the gap deliberate, and it hid real games in progress: a Sidearm
+// game has no live status, so it stays 'scheduled' from tip-off until its result is
+// entered. Feed, Games, the home page and the team page now list it for 24 hours,
+// labelled "No final yet" -- true whether it is being played, finished or never played,
+// which is why it does not say "Live" or "Started". After 24 hours the API stops
+// listing it (its stranded.ts), and that part is housekeeping.
 //
 // WHERE THE RULE DOES *NOT* APPLY, and each exclusion is on purpose:
 //   * MY GAMES (/my-games) keeps showing these, flagged. Its audience is the
@@ -430,12 +434,8 @@ export function isFeedGame(e: { source?: string | null; coverage?: 'covered' | '
 //   * The game page's "More games" rail is a MIXED rail that deliberately
 //     includes finals. It never claims its contents have not happened, so the
 //     rule would be answering a question it does not ask.
-//   * /games is server-filtered and server-paged, so its fix cannot live here --
-//     filtering a page in the browser would break both the "X of Y" count and
-//     "Show more". It needs a status token the API does not have yet; note that
-//     the existing dateFrom CANNOT be reused, because it applies to the whole
-//     query and a live game's kickoff is in the past BY DEFINITION, so
-//     dateFrom=now would delete the Live row the tab exists to pin.
+//   * /games is server-filtered and server-paged, so nothing is dropped in the
+//     browser. It asks for scheduled,live and the API's own 24-hour rule does the rest.
 //   * The staff pickers (assign-game-form, log-sale-form) still offer these. A
 //     past-kickoff game is exactly the one you may need to assign someone to.
 // ---------------------------------------------------------------------------
@@ -467,6 +467,14 @@ export function hasKickedOff(scheduledAt: string): boolean {
 // so "Upcoming Games" was advertising games that had been called off.
 export function isUpcomingEvent(event: EventTiming): boolean {
   return event.status === 'scheduled' && !hasKickedOff(event.scheduledAt);
+}
+
+// Past its start, still 'scheduled', and within the API's 24 hours (STRANDED_AFTER_HOURS
+// in its stranded.ts; keep the two equal). A time-TBA game has no start to be past.
+const AWAITING_FINAL_MS = 24 * 3600_000;
+export function isAwaitingFinal(event: EventTiming): boolean {
+  return event.status === 'scheduled' && !event.startTimeTba && hasKickedOff(event.scheduledAt)
+    && Date.now() - new Date(event.scheduledAt).getTime() < AWAITING_FINAL_MS;
 }
 
 // An event status as a human label. Every caller used to hand-capitalize the one
@@ -5948,6 +5956,7 @@ export interface OraclePickResult {
 
 export interface OracleHistoryItem {
   pickId: string;
+  eventId?: string; // absent from an API older than 2026-12-16
   date: string;
   matchup: string;
   choice: OracleChoice;
@@ -8251,6 +8260,35 @@ export const issueSquareBingoCard = (token: string, eventId: string) =>
 export const getMySquareBingoCard = (token: string, eventId: string) =>
   authGetOrNull<SquareBingoCard>(squareBingoEventPath(eventId), token);
 
+// One of the caller's own cards. result is null until the game is final.
+export interface SquareBingoCardListItem {
+  cardId: string;
+  eventId: string;
+  home: string;
+  away: string;
+  scheduledAt: string;
+  startTimeTba: boolean;
+  status: EventListItem['status'];
+  homeScore: number | null;
+  awayScore: number | null;
+  issuedAt: string;
+  patternsVersion: string;
+  patternMasks: SquareBingoCard['patternMasks'];
+  settledAt?: string | null; // when its latest outcome was recorded; null until there is one
+  result:
+    | (Pick<SquareBingoResolution, 'status' | 'bingo' | 'lines' | 'patterns'> & { unresolvable: string | null })
+    | null;
+}
+
+export interface SquareBingoCardList {
+  total: number; // every card held; items is the newest 100 games
+  items: SquareBingoCardListItem[];
+}
+
+// Every card the caller holds, newest game first. The token says whose.
+export const getMySquareBingoCards = (token: string) =>
+  authGet<SquareBingoCardList>('/arena/square-bingo/cards', token);
+
 // A card by id: its holder, or an admin. Someone else's card answers 404.
 export const getSquareBingoCard = (token: string, id: string) =>
   authGet<SquareBingoCard>(squareBingoCardPath(id), token);
@@ -8279,13 +8317,43 @@ export const SQUARE_BINGO_PATTERN_LABELS: Readonly<Record<string, string>> = {
 
 // True only when this app knows the card's pattern set AND has a name for every
 // pattern in it. False is rendered as a sentence, never as a fallback.
-export function squareBingoPatternsKnown(card: SquareBingoCard): boolean {
+export function squareBingoPatternsKnown(card: Pick<SquareBingoCard, 'patternsVersion' | 'patternMasks'>): boolean {
   if (!(SQUARE_BINGO_PATTERN_VERSIONS as readonly string[]).includes(card.patternsVersion)) return false;
   return Object.keys(card.patternMasks).every((k) => k in SQUARE_BINGO_PATTERN_LABELS);
 }
 
-// Why a square could not be judged. Unknown reasons render the raw code rather than
-// nothing, so a new backend reason is visible the day it ships.
+// A completed line in words ("Main Diagonal", "Row 3"), read from the line's own mask:
+// the masks come with the card, so this names a shape and never tests a fill.
+export function squareBingoLineName(mask: number): string {
+  const cells = Array.from({ length: 25 }, (_, c) => c).filter((c) => mask & (1 << c));
+  const all = (pred: (row: number, col: number) => boolean) =>
+    cells.length === 5 && cells.every((c) => pred(Math.floor(c / 5), c % 5));
+  if (all((r, c) => r === c)) return 'Main Diagonal';
+  if (all((r, c) => r + c === 4)) return 'Other Diagonal';
+  if (all((r) => r === Math.floor(cells[0] / 5))) return `Row ${Math.floor(cells[0] / 5) + 1}`;
+  if (all((_, c) => c === cells[0] % 5)) return `Column ${(cells[0] % 5) + 1}`;
+  return 'Line';
+}
+
+// What a settled card completed, named, each with the mask to draw. WHICH ones is the
+// server's answer (resolution.lines, resolution.patterns); straight_line is spelled out as
+// the lines themselves. Only for a card whose set is known (squareBingoPatternsKnown).
+export function squareBingoWins(
+  card: Pick<SquareBingoCard, 'patternMasks'>,
+  resolution: Pick<SquareBingoResolution, 'lines' | 'patterns'>,
+): { key: string; name: string; mask: number }[] {
+  const lineMasks = card.patternMasks.straight_line ?? [];
+  const lines = resolution.lines
+    .filter((i) => lineMasks[i] !== undefined)
+    .map((i) => ({ key: `line-${i}`, name: squareBingoLineName(lineMasks[i]), mask: lineMasks[i] }));
+  const shapes = Object.entries(card.patternMasks)
+    .filter(([key]) => key !== 'straight_line' && resolution.patterns[key] === true)
+    .map(([key, masks]) => ({ key, name: SQUARE_BINGO_PATTERN_LABELS[key], mask: masks[0] }));
+  return [...lines, ...shapes];
+}
+
+// Why a square could not be judged. A reason this page does not know yet reads as a plain
+// sentence: the code is for us, and a fan never sees it.
 export function squareBingoVoidLabel(reason: string): string {
   switch (reason) {
     case 'players-unpublished':
@@ -8297,7 +8365,7 @@ export function squareBingoVoidLabel(reason: string): string {
     case 'minutes-unreconciled':
       return 'A team’s player minutes don’t add up, so minutes can’t be trusted.';
     default:
-      return `Not judged (${reason}).`;
+      return 'This square could not be judged.';
   }
 }
 
@@ -8316,8 +8384,12 @@ export function squareBingoUnresolvableLabel(reason: string): string {
       return 'The final score hasn’t been recorded.';
     case 'team-row-disagrees-with-final':
       return 'The box score disagrees with the final score; the card waits for a correction.';
+    case 'periods-missing':
+      return 'The score by period hasn’t arrived yet.';
+    case 'periods-disagree-with-final':
+      return 'The period scores disagree with the final score; the card waits for a correction.';
     default:
-      return `Not settled (${reason}).`;
+      return 'The card hasn’t been settled yet.';
   }
 }
 

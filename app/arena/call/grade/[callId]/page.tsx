@@ -52,6 +52,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, usePathname } from 'next/navigation';
+import { loginHrefHere } from '../../../../safe-next';
 import { useAuth } from '../../../../auth-context';
 import { AccessDenied } from '../../../../nav';
 import { canAccess } from '../../../../roles';
@@ -154,7 +155,7 @@ export default function CallGradePage() {
 
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;

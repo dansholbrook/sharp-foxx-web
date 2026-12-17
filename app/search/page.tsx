@@ -2,11 +2,13 @@
 
 import { Suspense, useEffect, useMemo, useState, FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { loginHrefHere } from '../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../auth-context';
 import { getEvents, etDateTime, teamLabel, EventListItem } from '../api';
 import { eventTeamTreatment, thumbClass, treatmentStyle } from '../card-treatment';
 import { ThumbSubject } from '../thumb-subject';
+import { fanError } from '../fan-error';
 
 // Date-only ET formatting for compact thumbnail metadata (mirrors the feed page).
 function formatDate(iso: string): string {
@@ -129,7 +131,7 @@ function SearchResults() {
   // every event once and filter entirely client-side (small data set for now).
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     let cancelled = false;
@@ -219,7 +221,7 @@ function SearchResults() {
       </form>
 
       {loading && <div className="card muted">Searching games…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && (
         <>

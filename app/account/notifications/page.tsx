@@ -25,12 +25,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import { useAuth } from '../../auth-context';
 import {
   getNotificationPreferences,
   updateNotificationPreferences,
   NotificationPreference,
 } from '../../api';
+import { fanError } from '../../fan-error';
 
 // The two headings.
 //
@@ -70,7 +72,7 @@ export default function NotificationSettingsPage() {
   const [saving, setSaving] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token) router.replace('/login');
+    if (!token) router.replace(loginHrefHere());
   }, [token, router]);
 
   useEffect(() => {
@@ -142,7 +144,7 @@ export default function NotificationSettingsPage() {
         </p>
       </div>
 
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {items === null && !error && (
         <div className="card muted">Loading preferences…</div>

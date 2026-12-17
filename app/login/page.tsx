@@ -1,11 +1,13 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { leaveEntryPage, markReplace } from '../nav-trail';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { login, devLogin, LoginResponse } from '../api';
 import { useAuth } from '../auth-context';
 import { landingFor } from '../roles';
-import { safeNext } from '../safe-next';
+import { markLoggedOut, safeNext } from '../safe-next';
+import { fanError } from '../fan-error';
 
 // /login -- the front door: a branded email + password sign-in. It lived at /
 // until 2026-12-15, when / became the public home; every sign-in redirect and
@@ -24,6 +26,8 @@ function LoginForm() {
   // play"). Honoured only as a same-origin relative path; see safe-next.ts.
   const next = safeNext(useSearchParams().get('next'));
 
+  useEffect(() => markLoggedOut(false), []);   // the log-out redirect has landed
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -36,12 +40,14 @@ function LoginForm() {
   const [devBusy, setDevBusy] = useState(false);
 
   // Shared landing: honor mustChangePassword on EVERY path (absent -> false). The
-  // forced password change still comes first, as before -- `next` does not skip it.
+  // forced password change still comes first, and carries `next` through it.
   // Otherwise back to where they were, else the role landing as before.
   function proceed(res: LoginResponse) {
     setSession(res);
-    if (res.mustChangePassword) router.push('/account/password?first=1');
-    else router.push(next ?? landingFor(res.user.roles));
+    if (res.mustChangePassword) {
+      markReplace();
+      router.replace(`/account/password?first=1${next ? `&next=${encodeURIComponent(next)}` : ''}`);
+    } else leaveEntryPage(router, next ?? landingFor(res.user.roles));
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -117,7 +123,7 @@ function LoginForm() {
             </button>
           </div>
 
-          {error && <div className="error rep-form-msg">{error}</div>}
+          {error && <div className="error rep-form-msg">{fanError(error)}</div>}
         </form>
       </section>
 
@@ -145,7 +151,7 @@ function LoginForm() {
             <button type="submit" disabled={devBusy || !userId.trim()}>
               {devBusy ? 'Signing in…' : 'Dev sign in'}
             </button>
-            {devError && <div className="error">{devError}</div>}
+            {devError && <div className="error">{fanError(devError)}</div>}
             <p className="muted" style={{ marginTop: 12, fontSize: '0.82rem' }}>
               Legacy sign-in for test users not yet migrated to a password —
               paste a user ID to mint a token.

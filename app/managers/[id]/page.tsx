@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter, usePathname } from 'next/navigation';
+import { loginHrefHere } from '../../safe-next';
 import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
 import { AssignGameForm } from '../../assign-game-form';
@@ -90,7 +91,7 @@ export default function ManagerRosterPage() {
   // No token in memory (e.g. after a page refresh) -> back to login.
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;

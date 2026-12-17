@@ -12,20 +12,46 @@
 // to scope=all). Modified clicks (new tab, etc.) keep the browser's own handling.
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
-import { loginHref } from './safe-next';
+import { markReplace } from './nav-trail';
+import { joinHref, loginHref, safeNext } from './safe-next';
 
-export function SignInLink({ className, children }: { className?: string; children: ReactNode }) {
+const markReplaceOnPlainClick = (e: MouseEvent) => {
+  if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) markReplace();
+};
+
+type LinkProps = { className?: string; children: ReactNode };
+
+export const SignInLink = (p: LinkProps) => <FromHere {...p} hrefFor={loginHref} />;
+export const SignUpLink = (p: LinkProps) => <FromHere {...p} hrefFor={joinHref} />;
+
+// Between /login and /join: hands on the ?next= that is already in the address, so
+// "Join free" on the login page does not forget where the visitor was headed.
+// useSearchParams needs a Suspense boundary; until it resolves the link is the plain one.
+export function EntryLink({ to, ...p }: LinkProps & { to: 'login' | 'join' }) {
+  return (
+    <Suspense fallback={<Link href={`/${to}`} className={p.className}>{p.children}</Link>}>
+      <CarryNext {...p} hrefFor={to === 'login' ? loginHref : joinHref} />
+    </Suspense>
+  );
+}
+function CarryNext({ className, children, hrefFor }: LinkProps & { hrefFor: typeof loginHref }) {
+  // replace: one step of signing in, so one history entry (nav-trail.ts).
+  return <Link replace onClick={markReplaceOnPlainClick} href={hrefFor(safeNext(useSearchParams().get('next')))} className={className}>{children}</Link>;
+}
+
+function FromHere({ className, children, hrefFor }: LinkProps & { hrefFor: typeof loginHref }) {
   const pathname = usePathname();
   const router = useRouter();
   function onClick(e: MouseEvent<HTMLAnchorElement>) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    router.push(loginHref(window.location.pathname + window.location.search));
+    router.push(hrefFor(window.location.pathname + window.location.search));
   }
   return (
-    <Link href={loginHref(pathname)} className={className} onClick={onClick}>
+    <Link href={hrefFor(pathname)} className={className} onClick={onClick}>
       {children}
     </Link>
   );

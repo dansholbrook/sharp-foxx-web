@@ -15,13 +15,11 @@
 // most-recent-first), so pinning survives paging instead of being a client-side
 // sort of whatever page 1 happened to contain.
 //
-// Upcoming also sends upcomingOnly=true, which drops scheduled games whose
-// kickoff has passed. That bucket exists because a covered game nobody filed a
-// result for stays 'scheduled' forever, and the scheduled-ASC ordering above
-// sorts the stalest one FIRST — three-week-old games at the top of "what's on".
-// The feed carousel and two other surfaces fix this in the browser; /games pages
-// server-side and can't, since stale rows consume slots before we see them. The
-// backend scopes the constraint to scheduled rows only, so the live pin holds.
+// UPCOMING ALSO HOLDS GAMES THAT HAVE STARTED AND HAVE NO FINAL YET, for 24 hours, first
+// in the list and labelled "No final yet" (isAwaitingFinal in api.ts). It used to send
+// upcomingOnly=true, which dropped them at tip-off -- and a Sidearm game, which never goes
+// live, was then on neither tab while fans held cards on it. Rows older than a day are
+// left out by the API itself (stranded.ts).
 //
 // Two deliberate calls about the honest state of the data — there are very few
 // games in the graph yet:
@@ -40,6 +38,7 @@ import { GamePickStrip, GamePicks, useGamePicks } from '../game-pick-strip';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
 import {
+  isAwaitingFinal,
   getGames,
   isFeedGame,
   etDateTime,
@@ -49,6 +48,7 @@ import {
   EventListItem,
   startLabel,
 } from '../api';
+import { fanError } from '../fan-error';
 
 const PAGE_SIZE = 20;
 
@@ -162,6 +162,7 @@ function GameCard({ event, picks }: { event: EventListItem; picks: GamePicks }) 
           ) : (
             <span className="sf-game-time">
               {event.status === 'final' && <span className="sf-game-final">Final · </span>}
+              {isAwaitingFinal(event) && 'No final yet · '}
               {when}
             </span>
           )}
@@ -225,18 +226,10 @@ function Games({ basePath }: { basePath: GamesBasePath }) {
   // Recent finals, loaded only when the unfiltered Upcoming tab is empty (see
   // the file header). null = not in fallback mode.
   const [fallback, setFallback] = useState<EventListItem[] | null>(null);
-  // The API answered an Upcoming request WITHOUT confirming upcomingOnly, which
-  // means it's a build that predates the parameter: the unknown query key was
-  // stripped and we were handed the wider list with a 200. The rows are real,
-  // but stale never-closed games are back in them (sorted first, at that), so
-  // the tab is lying about what it's showing unless we say so. Detection only --
-  // the client can't re-filter, because paging happened server-side and the
-  // stale rows already consumed slots in this page.
-  const [unfilteredUpcoming, setUnfilteredUpcoming] = useState(false);
-  // The same skew, for the coverage filter: we asked for SharpFoxx games and
+  // Version skew on the coverage filter: we asked for SharpFoxx games and
   // the API didn't confirm it, so this is a build that predates the parameter
   // and stripped it. Every row it sent is real, but feed games are mixed in and
-  // `total` counts them. Detection only, for the same reason as above -- the
+  // `total` counts them. Detection only -- the
   // rows we'd want gone already consumed slots in this server-built page.
   const [unfilteredCoverage, setUnfilteredCoverage] = useState(false);
 
@@ -270,11 +263,6 @@ function Games({ basePath }: { basePath: GamesBasePath }) {
       setError(null);
       try {
         const range = windowRange(win, tab);
-        // Upcoming only: Results wants finals, which have no stale bucket to
-        // trim. windowRange already floors Upcoming at the START of today so
-        // live games survive the date filter; upcomingOnly does the finer cut
-        // the date filter can't, scoped to scheduled rows alone.
-        const wantsUpcomingOnly = tab === 'upcoming';
         // The scope toggle is a SERVER filter: GET /events takes coverage, so
         // the narrowing happens before paging and `total` counts what the user
         // asked for. Under 'all' we send nothing -- that's the server default,
@@ -285,18 +273,11 @@ function Games({ basePath }: { basePath: GamesBasePath }) {
           sport: sport || undefined,
           state: stateCode || undefined,
           ...range,
-          upcomingOnly: wantsUpcomingOnly || undefined,
           coverage: wantsCoverage,
           limit: PAGE_SIZE,
           offset,
         });
         if (!current()) return;
-        // Only meaningful when we ASKED: on Results the key is legitimately
-        // absent and means nothing. Re-evaluated on every page, including Show
-        // more, so a mid-session rollout can only make the banner more accurate.
-        setUnfilteredUpcoming(
-          wantsUpcomingOnly && page.applied?.upcomingOnly !== true,
-        );
         // Compare the echoed VALUE, never `'coverage' in applied` -- see the
         // note on GamesPage. Under 'all' there's nothing to confirm.
         setUnfilteredCoverage(
@@ -528,21 +509,9 @@ function Games({ basePath }: { basePath: GamesBasePath }) {
         )}
       </div>
 
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
-      {/* Not an error -- the request succeeded and these rows are real -- but the
-          list is wider than the tab asked for, which is exactly what .notice is
-          for. Says what's actually wrong with the list rather than blaming the
-          data ("no games scheduled" would be a lie in the other direction). */}
-      {unfilteredUpcoming && !error && (
-        <div className="notice">
-          Showing every scheduled game, including ones whose start time has
-          already passed — this API build doesn&apos;t support the upcoming-only
-          filter, so games that were never closed out may appear here, sorted
-          first. Refresh once the API finishes deploying.
-        </div>
-      )}
-
+      {/* Not an error -- the rows are real -- but the list is wider than was asked for. */}
       {unfilteredCoverage && !error && (
         <div className="notice">
           Showing every game, not just SharpFoxx ones — this API build

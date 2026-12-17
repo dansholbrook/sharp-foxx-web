@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { loginHrefHere } from '../safe-next';
 import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
@@ -366,7 +367,7 @@ export default function ApplicantsPage() {
 
   // No token in memory (e.g. after a page refresh) -> back to login.
   useEffect(() => {
-    if (!token) router.replace('/login');
+    if (!token) router.replace(loginHrefHere());
   }, [token, router]);
 
   const load = useCallback(

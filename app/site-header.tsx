@@ -60,9 +60,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { isJoinLandingPath, useAuth } from './auth-context';
 import { AppNav } from './nav';
-import { isBrowsePage } from './public-paths';
+import { isBrowsePage, isPublicPage } from './public-paths';
 import { useSignupEnabled } from './signup-status';
-import { SignInLink } from './sign-in-link';
+import { EntryLink, SignInLink, SignUpLink } from './sign-in-link';
 import { WordmarkText } from './wordmark';
 
 // The ways in. Kept as a set of exact paths rather than a prefix test on purpose:
@@ -138,6 +138,22 @@ function LogIn({ pathname, className }: { pathname: string; className: string })
     : <SignInLink className={className}>Log in</SignInLink>;
 }
 
+function SignUp({ pathname, className }: { pathname: string; className: string }) {
+  return pathname === '/'
+    ? <Link href="/join" className={className}>Sign up</Link>
+    : <SignUpLink className={className}>Sign up</SignUpLink>;
+}
+
+// For app/not-found.tsx. SiteHeader picks by path and cannot know that a path leads
+// nowhere, so signed out it renders nothing there; this fills that gap and only that gap.
+export function NotFoundHeader() {
+  const pathname = usePathname();
+  const { token } = useAuth();
+  const signupOpen = useSignupEnabled() === true;
+  if (token || isPublicPage(pathname)) return null;
+  return <PublicBar pathname={pathname} signupOpen={signupOpen} />;
+}
+
 function PublicBar({ pathname, signupOpen }: { pathname: string; signupOpen: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -184,7 +200,7 @@ function PublicBar({ pathname, signupOpen }: { pathname: string; signupOpen: boo
         <nav className="site-bar__nav" aria-label="Main">{links('site-bar__link')}</nav>
         <div className="site-bar__auth">
           <LogIn pathname={pathname} className="site-bar__link site-bar__login" />
-          {signupOpen && <Link href="/join" className="site-bar__join">Sign up</Link>}
+          {signupOpen && <SignUp pathname={pathname} className="site-bar__join" />}
         </div>
         <button
           ref={menuButton}
@@ -214,7 +230,7 @@ function PublicBar({ pathname, signupOpen }: { pathname: string; signupOpen: boo
           <nav className="nav-sheet__links" aria-label="Main">
             {links('nav-sheet__link')}
             <LogIn pathname={pathname} className="nav-sheet__link" />
-            {signupOpen && <Link href="/join" className="nav-sheet__link">Sign up</Link>}
+            {signupOpen && <SignUp pathname={pathname} className="nav-sheet__link" />}
           </nav>
         </div>
       )}
@@ -249,18 +265,18 @@ export function SiteHeader() {
         {isLogin ? (
           <div className="login-header-links">
             {signupOpen && (
-              <Link href="/join" className="link-btn">
+              <EntryLink to="join" className="link-btn">
                 New here? Join free →
-              </Link>
+              </EntryLink>
             )}
             <Link href="/apply" className="link-btn">
               Apply to join
             </Link>
           </div>
         ) : (
-          <Link href="/login" className="link-btn">
+          <EntryLink to="login" className="link-btn">
             Sign in
-          </Link>
+          </EntryLink>
         )}
       </div>
     );

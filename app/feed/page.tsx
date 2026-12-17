@@ -2,6 +2,7 @@
 
 import { Children, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { loginHrefHere } from '../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../auth-context';
 import { useFollows } from '../follows-context';
@@ -27,6 +28,7 @@ import {
   followTargetId,
   followTargetName,
   isCoveredEvent,
+  isAwaitingFinal,
   isUpcomingEvent,
   points,
   etDateTime,
@@ -37,6 +39,7 @@ import {
   FollowSuggestion,
   FollowFeedEntry,
 } from '../api';
+import { fanError } from '../fan-error';
 
 // Format the timestamptz string the API returns, in ET; fall back to the raw
 // value if it somehow doesn't parse. Date-only for compact thumbnail metadata.
@@ -589,7 +592,7 @@ export default function FeedPage() {
   // No token in memory (e.g. after a page refresh) -> back to login.
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     let cancelled = false;
@@ -763,20 +766,19 @@ export default function FeedPage() {
   // not two); Results = finished games, which carry a replay videoUrl and open
   // the watch page on click.
   //
-  // WHY A GAME CAN BE IN NONE OF THESE THREE ROWS. isUpcomingEvent requires the
-  // kickoff to be in the future, so a game that was scheduled, tipped off, and
-  // never had a result filed falls out of Upcoming without landing in Results --
-  // it is not final, so there is nothing to show. That is deliberate: a stale
-  // 'scheduled' row is our housekeeping (nobody filed the result), and because
-  // the backend orders scheduled games soonest-first it used to sort to the TOP
-  // of this carousel -- a three-week-old game leading the row of games that have
-  // not happened yet. See THE RULE in api.ts; the correspondent still sees it,
-  // flagged, on /my-games.
+  // PAST ITS START WITH NO FINAL is its own row (isAwaitingFinal in api.ts), for a day:
+  // covered games, and Sidearm games, which have no live status and would otherwise
+  // vanish at tip-off. Other feeds are left out -- the API moves those to live itself.
+  // This is the one other row that shows tracked games, each with the "Scores" tag.
   //
   // The filter is also POSITIVE on 'scheduled' now. The old negative form
   // (`!== 'final' && !== 'live'`) let POSTPONED and CANCELED games through, so
   // this row was advertising games that had been called off.
   const liveEvents = visibleEvents.filter((ev) => ev.status === 'live');
+  const awaitingFinal = (events ?? []).filter(
+    (ev) => isAwaitingFinal(ev) && (isCoveredEvent(ev.source) || ev.source === 'sidearm')
+      && (sport === ALL || ev.sport === sport),
+  );
   const upcomingEvents = visibleEvents.filter(isUpcomingEvent);
   const resultEvents = visibleEvents.filter((ev) => ev.status === 'final');
   const visibleArticles = (articles ?? []).filter(
@@ -805,7 +807,7 @@ export default function FeedPage() {
       <h1 className="sr-only">Tonight&apos;s games</h1>
       <FeedIntro />
 
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {/* Two columns on desktop, one interleaved column on mobile. The .fmain /
           .frail wrappers are real elements at desktop (the rail is the sticky
@@ -861,6 +863,14 @@ export default function FeedPage() {
               <Row title="Live Now" className="fmain-live">
                 {liveEvents.map((ev) => (
                   <GameCard key={ev.id} event={ev} />
+                ))}
+              </Row>
+            )}
+
+            {!loading && awaitingFinal.length > 0 && (
+              <Row title="No final yet">
+                {awaitingFinal.map((ev) => (
+                  <GameCard key={ev.id} event={ev} variant={isCoveredEvent(ev.source) ? 'covered' : 'tracked'} />
                 ))}
               </Row>
             )}

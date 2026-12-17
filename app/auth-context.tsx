@@ -1,5 +1,6 @@
 'use client';
 
+import { markReplace } from './nav-trail';
 import {
   createContext,
   useContext,
@@ -9,6 +10,7 @@ import {
   ReactNode,
 } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { loginHrefHere, markLoggedOut } from './safe-next';
 import type { LoginResponse } from './api';
 import { setUnauthorizedHandler } from './api';
 import { isPublicPage } from './public-paths';
@@ -157,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             parsed.mustChangePassword &&
             !pathname.startsWith('/account/password')
           ) {
+            markReplace();
             router.replace('/account/password?first=1');
           }
         } else {
@@ -205,7 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         /* ignore */
       }
-      if (!stay) router.replace('/login');
+      if (!stay) router.replace(loginHrefHere());
     });
     return () => setUnauthorizedHandler(null);
   }, [router]);
@@ -240,6 +243,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
       logout: () => {
+        markLoggedOut(true);
         setToken(null);
         setUser(null);
         setMustChangePassword(false);

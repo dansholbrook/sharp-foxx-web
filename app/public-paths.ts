@@ -21,6 +21,7 @@ const BROWSE: RegExp[] = [
   /^\/teams\/[^/]+$/,
   /^\/schools\/[^/]+$/,
   /^\/rankings$/,
+  /^\/terms$/,
 ];
 
 // Ways in, and the pages around them. Logged-out by nature.
@@ -28,7 +29,6 @@ const ENTRY: RegExp[] = [
   /^\/login$/,
   /^\/join$/,
   /^\/apply$/,
-  /^\/terms$/,
   /^\/g\/[^/]+$/,
 ];
 
@@ -52,15 +52,24 @@ const NEW_LOOK: RegExp[] = [
   // The ways in: login, sign-up, and the page a scanned QR sign opens.
   /^\/login$/,
   /^\/join$/,
+  /^\/apply$/,
   /^\/g\/[^/]+$/,
+  /^\/terms$/,
   /^\/feed$/,
   /^\/arena$/,
   /^\/arena\/(oracle|trail|bingo|clash|call|scout)$/,
   /^\/arena\/scout\/[^/]+$/,
-  /^\/arena\/square-bingo\/[^/]+$/,
+  /^\/arena\/square-bingo(\/[^/]+)?$/,
   /^\/contests$/,
   /^\/contests\/[^/]+$/,
   /^\/leaderboard$/,
+  /^\/rankings$/,
+  /^\/discover$/,
+  /^\/profile$/,
+  /^\/picks$/,
+  /^\/search$/,
+  /^\/(teams|schools|players|conferences|athletes|articles)\/[^/]+$/,
+  /^\/account\/(notifications|password)$/,
 ];
 
 export function isNewLookPath(pathname: string | null): boolean {

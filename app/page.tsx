@@ -8,6 +8,7 @@
 // A SIGNED-IN VISITOR STILL LANDS WHERE THEY ALWAYS DID: landingFor(roles), the
 // same landing /login sends them to (/feed, or /nil for an athlete). Nothing renders
 // for them here in the meantime, so the page never flashes before the redirect.
+import { markReplace } from './nav-trail';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from './auth-context';
@@ -19,7 +20,7 @@ export default function HomePage() {
   const { token, user } = useAuth();
 
   useEffect(() => {
-    if (token) router.replace(landingFor(user?.roles ?? []));
+    if (token) { markReplace(); router.replace(landingFor(user?.roles ?? [])); }
   }, [token, user, router]);
 
   if (token) return null;

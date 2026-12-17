@@ -3,7 +3,8 @@
 // The front door: PUBLIC fan self-signup (/join). No auth gate -- like /apply
 // and the login page, it renders its own minimal branded shell and never bounces
 // an anonymous visitor to login. On success it AUTO-LOGS-IN off the signup
-// response (same payload shape as login) and lands the new fan on the feed.
+// response (same payload shape as login) and lands the new fan back where they were
+// (?next=), or on the feed.
 //
 // REFERRAL: a rep's link is /join?ref=CODE. When ref is present we show a subtle
 // "invited by a correspondent" note and carry the code silently into the signup;
@@ -11,9 +12,9 @@
 // a hand-typed code still attributes. Attribution is best-effort server-side -- a
 // bad code never blocks the signup.
 
+import { leaveEntryPage } from '../nav-trail';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import {
   signup,
   getAgeGateTerms,
@@ -27,6 +28,9 @@ import {
 import { useSignupEnabled } from '../signup-status';
 import { AgeGateField } from '../age-gate-field';
 import { useAuth } from '../auth-context';
+import { safeNext } from '../safe-next';
+import { EntryLink } from '../sign-in-link';
+import { fanError } from '../fan-error';
 
 // Client mirror of signupSchema so a fan gets instant feedback before the round
 // trip. Keyed by the same field names the server's zod flatten() returns, so a
@@ -133,9 +137,9 @@ function JoinForm() {
     try {
       const res = await signup(input);
       // Auto-login: establish the session exactly as the login page does, then
-      // land the new fan on the feed (viewer's home).
+      // land the new fan where they were headed (?next=, safe-next.ts), else the feed.
       setSession(res);
-      router.push('/feed');
+      leaveEntryPage(router, safeNext(params.get('next')) ?? '/feed');
     } catch (err) {
       if (err instanceof SignupValidationError) {
         const flat: Record<string, string> = {};
@@ -293,22 +297,22 @@ function JoinForm() {
             </button>
             <span className="join-signin-nudge">
               Already have an account?{' '}
-              <Link href="/login" className="apply-signin-link">
+              <EntryLink to="login" className="apply-signin-link">
                 Sign in
-              </Link>
+              </EntryLink>
             </span>
           </div>
 
           {generalError && (
             <div className="error rep-form-msg">
-              {generalError}
+              {fanError(generalError)}
               {isDuplicate && (
                 <>
                   {' '}
                   Try{' '}
-                  <Link href="/login" className="apply-signin-link">
+                  <EntryLink to="login" className="apply-signin-link">
                     signing in
-                  </Link>{' '}
+                  </EntryLink>{' '}
                   instead.
                 </>
               )}
@@ -351,9 +355,9 @@ function SignupClosed() {
       )}
       <section className="card game apply-card">
         <span className="game-kicker">Already a member?</span>
-        <Link href="/login" className="btn-inline apply-confirm__cta">
+        <EntryLink to="login" className="btn-inline apply-confirm__cta">
           Sign in
-        </Link>
+        </EntryLink>
       </section>
     </main>
   );

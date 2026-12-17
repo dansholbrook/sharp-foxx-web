@@ -31,6 +31,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { loginHrefHere } from '../safe-next';
 import Link from 'next/link';
 import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
@@ -50,6 +51,7 @@ import {
   TeamSearchResult,
   UpdatedInstitution,
 } from '../api';
+import { fanError } from '../fan-error';
 
 const PAGE_SIZE = 25;
 // The backend ignores a search under 2 chars (it would match most of the
@@ -300,7 +302,7 @@ function SchoolEditPanel({
         <p className="muted">Loading school…</p>
       ) : (
         <div className="discover-edit">
-          {error && <div className="error">{error}</div>}
+          {error && <div className="error">{fanError(error)}</div>}
 
           <div className="field field--wide">
             <label htmlFor="school-mascot">Mascot</label>
@@ -555,7 +557,7 @@ function Discover() {
   }, [query]);
 
   useEffect(() => {
-    if (!token) router.replace('/login');
+    if (!token) router.replace(loginHrefHere());
   }, [token, router]);
 
   // Resolve a URL-seeded conference id into its name, so an arriving link shows
@@ -580,7 +582,9 @@ function Discover() {
 
   // Mirror the live filters into the URL so the view is shareable and the back
   // button works. replace(), not push(): typing shouldn't build history.
+  // Not while signed out: this replace() would cancel the one to /login and leave a blank page.
   useEffect(() => {
+    if (!token) return;
     const qs = new URLSearchParams();
     if (tab !== 'schools') qs.set('tab', tab);
     if (query.trim()) qs.set('q', query.trim());
@@ -596,7 +600,7 @@ function Discover() {
     }
     const s = qs.toString();
     router.replace(s ? `/discover?${s}` : '/discover', { scroll: false });
-  }, [router, tab, query, stateCode, tier, activeOnly, roleDefault, sport, gender, conference]);
+  }, [token, router, tab, query, stateCode, tier, activeOnly, roleDefault, sport, gender, conference]);
 
   // The team-only filters are meaningless on the schools tab, and leaving them
   // set would silently narrow a later switch back. They're kept in state (so
@@ -1066,10 +1070,10 @@ function Discover() {
         )}
       </div>
 
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
       {/* A failed activation — kept separate from `error` so the row it came
           from stays on screen. */}
-      {actionError && <div className="error">{actionError}</div>}
+      {actionError && <div className="error">{fanError(actionError)}</div>}
 
       {/* Only blank the results when there's nothing to keep: a refiltered
           search dims the rows it already has instead of flashing them out and
