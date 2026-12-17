@@ -39,6 +39,7 @@ import {
   SQUARE_BINGO_PATTERN_LABELS,
   squareBingoPatternsKnown,
   squareBingoVoidLabel,
+  squareBingoWins,
   SquareBingoCard,
   SquareBingoCellResult,
   SquareBingoResolution,
@@ -286,6 +287,45 @@ function MiniMask({ mask }: { mask: number }) {
         />
       ))}
     </span>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// WHAT THE CARD WON — the first thing on a settled card (2026-12-16). A real card
+// completed a diagonal and four corners, and the page gave only its hit count; the fan
+// had to find the shapes. Nothing completed is said too, never left to be counted.
+// ---------------------------------------------------------------------------
+export function SquareWins({ card, resolution }: { card: SquareBingoCard; resolution: SquareBingoResolution }) {
+  if (!squareBingoPatternsKnown(card)) {
+    return (
+      <section className="sqb-wins">
+        <h2 className="sqb-wins__title">Your card has settled</h2>
+        <p className="sqb-wins__text">This version of the app can’t name the patterns on this card.</p>
+      </section>
+    );
+  }
+  const wins = squareBingoWins(card, resolution);
+  if (wins.length === 0) {
+    return (
+      <section className="sqb-wins">
+        <h2 className="sqb-wins__title">No bingo this time</h2>
+        <p className="sqb-wins__text">This card didn’t complete a line or any other pattern.</p>
+      </section>
+    );
+  }
+  return (
+    <section className="sqb-wins sqb-wins--won">
+      <h2 className="sqb-wins__title">{resolution.bingo ? 'Bingo!' : 'Pattern complete!'}</h2>
+      <p className="sqb-wins__text">Your card completed:</p>
+      <ul className="sqb-wins__list">
+        {wins.map((w) => (
+          <li key={w.key} className="sqb-wins__item">
+            <MiniMask mask={w.mask} />
+            {w.name}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -6,9 +6,8 @@
 // NOT /arena/bingo. That route is Sports Bingo, 75-ball number bingo, a
 // different game; this one's squares are sentences about a single game, settled
 // from its box score. The route mirrors the API's /arena/square-bingo/... and
-// keys on the event because a card is one per fan per game. There is no index
-// page: no "my cards" read exists, and this does not invent one. The way in is
-// the link block on the game page (games/[id]).
+// keys on the event because a card is one per fan per game. The ways in are
+// the link block on the game page (games/[id]) and the fan's own list, ../page.tsx.
 //
 // NOT INSIDE my-games/[eventId]. That page is the field rep's workspace, gated
 // to field_rep (AccessDenied / TrainingGate for anyone else); a fan can never
@@ -41,9 +40,11 @@
 // live. Same separation number bingo's rule 2 enforces, on its own condition.
 // ============================================================================
 
+import { BackLink } from '../../../back-link';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
+import { loginHrefHere } from '../../../safe-next';
 import { useAuth } from '../../../auth-context';
 import { AgeGateDeclinedError, useAgeGate } from '../../../age-gate';
 import { VerifyReminder } from './verify-reminder';
@@ -65,7 +66,8 @@ import {
   SquareBingoCard,
   SquareBingoResolution,
 } from '../../../api';
-import { exactSummary, SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns } from './square-card';
+import { exactSummary, SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns, SquareWins } from './square-card';
+import { fanError } from '../../../fan-error';
 
 // The library version whose words say what they grade ("7 or fewer", "(a tie counts)").
 // A card dealt under an earlier version keeps its old words ("fewer than 7") for good:
@@ -124,7 +126,7 @@ export default function SquareBingoPage() {
   // when there is a card AND the game is final.
   useEffect(() => {
     if (!token) {
-      router.replace('/login');
+      router.replace(loginHrefHere());
       return;
     }
     if (!allowed) return;
@@ -220,9 +222,7 @@ export default function SquareBingoPage() {
           (API docs/square-bingo/FINDINGS.md §21). Do not copy it as the pattern. */}
       <header className="sqb-head">
         <div className="sqb-head__row">
-          <Link href={`/games/${encodeURIComponent(eventId)}`} className="sqb-head__back" aria-label="Back to the game">
-            ←
-          </Link>
+          <BackLink fallbackHref={`/games/${encodeURIComponent(eventId)}`} fallbackLabel="the game" className="sqb-head__back">←</BackLink>
           <h1 className="sqb-head__title">Square Bingo</h1>
           {event && <span className="sqb-head__state">{headState(event)}</span>}
         </div>
@@ -236,7 +236,7 @@ export default function SquareBingoPage() {
       </header>
 
       {loading && <div className="card muted">Opening your card…</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{fanError(error)}</div>}
 
       {!loading && !error && event && phase && !card && (
         <section className="sqb-issue">
@@ -249,7 +249,7 @@ export default function SquareBingoPage() {
               <button type="button" className="sqb-issue__btn" onClick={onIssue} disabled={issuing}>
                 {issuing ? 'Dealing…' : 'Get my card'}
               </button>
-              {issueError && <p className="sqb-issue__error">{issueError}</p>}
+              {issueError && <p className="sqb-issue__error">{fanError(issueError)}</p>}
             </>
           )}
           {phase === 'pretip' && event.startTimeTba && (
@@ -267,7 +267,7 @@ export default function SquareBingoPage() {
               <button type="button" className="sqb-issue__btn" onClick={onIssue} disabled={issuing}>
                 {issuing ? 'Dealing…' : 'Get my card'}
               </button>
-              {issueError && <p className="sqb-issue__error">{issueError}</p>}
+              {issueError && <p className="sqb-issue__error">{fanError(issueError)}</p>}
             </>
           )}
           {phase !== 'pretip' && phase !== 'live' && (
@@ -322,6 +322,7 @@ export default function SquareBingoPage() {
               card is held; nothing settles unless the game is played.
             </p>
           )}
+          {phase === 'final' && resolution && <SquareWins card={card} resolution={resolution} />}
           {phase === 'final' && resolution && (
             <p className="sqb-band sqb-band--final">
               {resolution.hits} hit · {resolution.misses} missed
@@ -338,6 +339,9 @@ export default function SquareBingoPage() {
           <SquarePatterns card={card} resolution={resolution} phase={phase} />
           <SquareList card={card} resolution={resolution} phase={phase} />
 
+          <p className="sqb-fineprint">
+            <Link href="/arena/square-bingo">All my Square Bingo cards</Link>
+          </p>
           <p className="sqb-fineprint">
             Free play · points only · no cash value. Results come from the game’s
             final box score; tapping a square only shows it.
