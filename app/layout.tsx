@@ -11,9 +11,20 @@ import { Look } from './look';
 import { NavHistory } from './back-link';
 import { inter, playfair } from './fonts';
 
+// The home page's own headline and subline (home/home-page.tsx), not new copy.
+const DESCRIPTION = 'Play along with tonight’s games. Free bingo, pick’em and contests, built on real college box scores.';
+
+// A page that sets a title renders as "<page> · SharpFoxx"; one that does not is "SharpFoxx".
+// The Console's pages keep an admin title through their own layouts (admin-metadata.ts).
 export const metadata: Metadata = {
-  title: 'SharpFoxx — Admin',
-  description: 'Dev admin frontend for the SharpFoxx API',
+  title: { default: 'SharpFoxx', template: '%s · SharpFoxx' },
+  description: DESCRIPTION,
+  openGraph: {
+    title: { default: 'SharpFoxx', template: '%s · SharpFoxx' },
+    description: DESCRIPTION,
+    siteName: 'SharpFoxx',
+    type: 'website',
+  },
 };
 
 // Without this, mobile Safari/Chrome assume a ~980px desktop viewport and paint
