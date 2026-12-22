@@ -219,6 +219,8 @@ const NAV_ITEMS: NavItem[] = [
   // What the weekly Massey import found and did not apply. Admin only, like its routes.
   // nav.tsx puts its count on Console; /dashboard repeats it.
   { href: '/ratings-review', label: 'Ratings review', roles: ['admin'], group: 'console' },
+  // The hourly Sidearm settle job: games awaiting a result, refusals, and its health.
+  { href: '/results-review', label: 'Results review', roles: ['admin'], group: 'console' },
   { href: '/dashboard', label: 'Reports', roles: ['admin'], group: 'console' },
 ];
 
@@ -275,6 +277,7 @@ export function navLinksFor(roles: string[]): {
 const PAGE_ACCESS: Array<{ match: (path: string) => boolean; roles: Role[] }> = [
   { match: (p) => p === '/dashboard', roles: ['admin'] },
   { match: (p) => p === '/ratings-review', roles: ['admin'] },
+  { match: (p) => p === '/results-review', roles: ['admin'] },
   { match: (p) => p === '/field-reps', roles: ['admin', 'regional_manager'] },
   // Read-only advertiser directory -- same gate as Field Reps.
   { match: (p) => p === '/advertisers', roles: ['admin', 'regional_manager'] },

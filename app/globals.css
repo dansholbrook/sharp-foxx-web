@@ -25613,6 +25613,13 @@ html:has(> body > .sf-page) { background: var(--sf-ground); }
 .ratings-review__head h2 { margin: 0; }
 .ratings-review__scroll { position: relative; overflow-x: auto; }
 .ratings-review__alert { margin: 0 0 24px; }
+/* /results-review: one game awaiting a result, its final, and the PATCH body to enter. */
+.results-review__game { padding: 14px 0; border-top: 1px solid var(--border); }
+.results-review__title { margin: 0 0 6px; font-size: 1rem; }
+.results-review__title .ratings-review__sub { font-weight: 400; }
+.results-review__final { margin: 0 0 6px; font-weight: 600; }
+.results-review__body { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-size: .8125rem; background: rgba(var(--accent-rgb), .06); border-radius: 6px; }
+.results-review__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
 @media (max-width: 767px) {
   /* Each finding becomes a short stack: a four-column table hides the detail and the
      button off the right edge of a phone. */

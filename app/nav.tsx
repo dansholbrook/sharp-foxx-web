@@ -14,7 +14,7 @@ import { usePoints } from './points-context';
 import { NotificationBell } from './notifications-context';
 import { navLinksFor } from './roles';
 import {
-  getMasseyImportStatus, getNilReviewQueue, getReviewQueue, MASSEY_REVIEW_CHANGED, points,
+  getMasseyImportStatus, getNilReviewQueue, getReviewQueue, getSettleStatus, MASSEY_REVIEW_CHANGED, points, SETTLE_REVIEW_CHANGED,
 } from './api';
 import { WordmarkText } from './wordmark';
 
@@ -411,6 +411,28 @@ export function AppNav() {
     };
   }, [token, isAdmin, pathname]);
 
+  // The hourly Sidearm settle job (admin): games awaiting a result, refusals, and whether the
+  // job is running. Same rule as the ratings count: a failed read shows as "!".
+  const [results, setResults] = useState<number | 'failed'>(0);
+  useEffect(() => {
+    if (!token || !isAdmin) {
+      setResults(0);
+      return;
+    }
+    let cancelled = false;
+    const read = () => {
+      getSettleStatus(token)
+        .then((s) => { if (!cancelled) setResults(s.attention); })
+        .catch(() => { if (!cancelled) setResults('failed'); });
+    };
+    read();
+    window.addEventListener(SETTLE_REVIEW_CHANGED, read);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(SETTLE_REVIEW_CHANGED, read);
+    };
+  }, [token, isAdmin, pathname]);
+
   // The review/NIL count badges attach to the same two links wherever they are
   // rendered (inside Console, and flat in the mobile sheet), so factor the
   // decision out once.
@@ -421,6 +443,8 @@ export function AppNav() {
       return <span className="nav-badge">{nilReviewCount}</span>;
     if (href === '/ratings-review' && ratings !== 0)
       return <span className="nav-badge">{ratings === 'failed' ? '!' : ratings}</span>;
+    if (href === '/results-review' && results !== 0)
+      return <span className="nav-badge">{results === 'failed' ? '!' : results}</span>;
     return null;
   }
 
@@ -430,8 +454,9 @@ export function AppNav() {
   // queue they weren't already thinking about. The per-item badges stay inside,
   // so the trigger answers "is there anything?" and the menu answers "where".
   const consoleTotal =
-    (reviewCount ?? 0) + (nilReviewCount ?? 0) + (ratings === 'failed' ? 0 : ratings);
-  const consoleBadge = consoleTotal > 0 ? String(consoleTotal) : ratings === 'failed' ? '!' : null;
+    (reviewCount ?? 0) + (nilReviewCount ?? 0) + (ratings === 'failed' ? 0 : ratings) + (results === 'failed' ? 0 : results);
+  const consoleBadge =
+    consoleTotal > 0 ? String(consoleTotal) : ratings === 'failed' || results === 'failed' ? '!' : null;
 
   // No Console trigger for a role with nothing behind it — see navLinksFor.
   const consoleMenu =
@@ -442,7 +467,7 @@ export function AppNav() {
           consoleTotal > 0
             ? `Console, ${consoleTotal} awaiting review`
             : consoleBadge
-              ? 'Console, ratings check unavailable'
+              ? `Console, ${ratings === 'failed' && results === 'failed' ? 'ratings and results checks' : ratings === 'failed' ? 'ratings check' : 'results check'} unavailable`
               : 'Console'
         }
         triggerContent={

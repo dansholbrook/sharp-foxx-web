@@ -509,6 +509,8 @@ export interface UpdateEventResultInput {
   awayScore?: number;
   videoUrl?: string;
   status?: EventListItem['status'];
+  // Score by half (and overtime). Mirrors the API's reportResultSchema.
+  periodScores?: Array<{ period: number; home: number; away: number }>;
 }
 
 // The bare events row returned by PATCH /events/:id/result (`.returning()`) --
@@ -2175,6 +2177,74 @@ export const reviewMasseyItems = (token: string, ids: string[], reviewed: boolea
 // A failed import is a normal response whose outcome says so.
 export const runMasseyImport = (token: string) =>
   authPost<{ outcome: MasseyImportOutcome; detail: string }>('/rankings/massey/import', token, {});
+
+// ---- The hourly Sidearm settle job, admin only (/results-review, the Console count). ----
+// Mirrors sharp-foxx-api src/modules/sports-data/sidearm/sidearm-settle.service.ts.
+export interface SettleSource {
+  site: string;
+  url: string;
+  finalHome: number;
+  finalAway: number;
+  periods: Array<{ period: number; home: number; away: number }>;
+}
+export interface SettleItem {
+  id: string;
+  // awaiting_result: one school only; its box score is stored and patchBody is the result to enter.
+  // refused: a check failed. cannot_settle: a school that cannot be settled here (one row per school).
+  kind: 'awaiting_result' | 'refused' | 'cannot_settle';
+  title: string;
+  reason: string;
+  eventId: string | null;
+  eventIds: string[];
+  scheduledAt: string | null;
+  patchBody: { status: 'final'; homeScore: number; awayScore: number; periodScores: Array<{ period: number; home: number; away: number }> } | null;
+  sources: SettleSource[];
+  boxStored: boolean;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+}
+export type SettleRunOutcome = 'ok' | 'error' | 'skipped';
+export interface SettleStatus {
+  enabled: boolean;
+  // problems + items nobody has reviewed: the number on the badge.
+  attention: number;
+  problems: string[];
+  items: SettleItem[];
+  lastRun: {
+    startedAt: string;
+    finishedAt: string;
+    trigger: 'schedule' | 'admin';
+    outcome: SettleRunOutcome;
+    detail: string;
+    due: number;
+    written: number;
+    awaiting: number;
+    pending: number;
+    refusedNew: number;
+    refusedStanding: number;
+    cannotSettle: number;
+    requests: number;
+    requestFailures: number;
+  } | null;
+  lastOkRunAt: string | null;
+}
+// Fired on window by /results-review so the header re-reads its count.
+export const SETTLE_REVIEW_CHANGED = 'settle-review-changed';
+export const getSettleStatus = (token: string) =>
+  authGet<SettleStatus>('/sports-data/sidearm-settle/status', token);
+export const reviewSettleItems = (token: string, ids: string[], reviewed: boolean) =>
+  authPost<{ updated: number }>('/sports-data/sidearm-settle/review', token, { ids, reviewed });
+// "Enter this result": the API enters the result IT stored for this row, as the signed-in admin,
+// and answers 409 if the game already has a final or is no longer waiting. Nothing is sent but
+// the row's id.
+export const enterSettleResult = (token: string, itemId: string) =>
+  authPost<{ eventId: string; homeScore: number; awayScore: number }>(
+    `/sports-data/sidearm-settle/items/${encodeURIComponent(itemId)}/enter`, token, {});
+// A failed or skipped run is a normal response whose outcome says so.
+export const runSettleNow = (token: string) =>
+  authPost<{ outcome: SettleRunOutcome; detail: string }>('/sports-data/sidearm-settle/run', token, {});
 
 export const getEventLineMovement = (token: string, id: string) =>
   authGet<LineMovement>(`/events/${encodeURIComponent(id)}/line-movement`, token);
