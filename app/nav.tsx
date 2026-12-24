@@ -14,7 +14,8 @@ import { usePoints } from './points-context';
 import { NotificationBell } from './notifications-context';
 import { navLinksFor } from './roles';
 import {
-  getMasseyImportStatus, getNilReviewQueue, getReviewQueue, getSettleStatus, MASSEY_REVIEW_CHANGED, points, SETTLE_REVIEW_CHANGED,
+  getMasseyImportStatus, getNilReviewQueue, getReviewQueue, getSettleStatus,
+  getIngestStatus, MASSEY_REVIEW_CHANGED, points, SETTLE_REVIEW_CHANGED,
 } from './api';
 import { WordmarkText } from './wordmark';
 
@@ -420,9 +421,11 @@ export function AppNav() {
       return;
     }
     let cancelled = false;
+    // Both jobs report to the same page: the settle job's results and the schedule ingest's
+    // missing games (grouped by website). Either read failing shows as "!".
     const read = () => {
-      getSettleStatus(token)
-        .then((s) => { if (!cancelled) setResults(s.attention); })
+      Promise.all([getSettleStatus(token), getIngestStatus(token)])
+        .then(([s, i]) => { if (!cancelled) setResults(s.attention + i.attention); })
         .catch(() => { if (!cancelled) setResults('failed'); });
     };
     read();

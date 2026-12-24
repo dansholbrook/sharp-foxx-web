@@ -25646,3 +25646,12 @@ button.sqb-head__back { padding: 0; border: 0; background: none; font-family: in
 .row-gamelink { display: inline-block; margin: -10px 0 -10px 10px; padding: 10px 0; color: var(--accent); font-weight: 600; white-space: nowrap; }
 .oracle-hrow__matchup a, .call-head__game a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .pubhome-hero-sub a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- /results-review: games missing from our schedule (missing-games.tsx) ----------------- */
+.results-review__rows { margin: .4rem 0; padding-left: 1.1rem; }
+.results-review__rows li { margin: .25rem 0; }
+.results-review__rows .ratings-review__sub { display: block; }
+.results-review__picker { margin: .6rem 0; }
+.results-review__picker input { min-width: 16rem; }
+.results-review__mappings { padding-left: 1.1rem; }
+.results-review__mappings li { margin: .3rem 0; }

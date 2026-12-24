@@ -17,6 +17,10 @@
 //
 // "Mark reviewed" records that a person looked, and takes the row off the count. It enters
 // nothing and changes no game.
+//
+// Below the results: the daily schedule ingest's games missing from our schedule, grouped by the
+// opponent's website (missing-games.tsx; GET /sports-data/sidearm-ingest/status). Same review
+// list, same count on Console.
 
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -24,8 +28,12 @@ import { loginHrefHere } from '../safe-next';
 import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
+import { MissingGames } from './missing-games';
 import {
   etDateTime,
+  getIngestStatus,
+  IngestStatus,
+  runIngestNow,
   getSettleStatus,
   reviewSettleItems,
   runSettleNow,
@@ -54,11 +62,14 @@ export default function ResultsReviewPage() {
   const { token, user } = useAuth();
   const allowed = canAccess(user?.roles ?? [], pathname);
   const [status, setStatus] = useState<SettleStatus | null>(null);
+  const [ingest, setIngest] = useState<IngestStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async (t: string) => {
-    setStatus(await getSettleStatus(t));
+    const [s, i] = await Promise.all([getSettleStatus(t), getIngestStatus(t)]);
+    setStatus(s);
+    setIngest(i);
     // The header's count is a separate read; tell it to take another.
     window.dispatchEvent(new Event(SETTLE_REVIEW_CHANGED));
   }, []);
@@ -91,6 +102,7 @@ export default function ResultsReviewPage() {
   const mark = (items: SettleItem[], reviewed: boolean) =>
     act((t) => reviewSettleItems(t, items.map((i) => i.id), reviewed));
   const runNow = () => act((t) => runSettleNow(t));
+  const runIngest = () => act((t) => runIngestNow(t));
   const enter = (i: SettleItem) => {
     if (!i.eventId || !i.patchBody) return;
     const b = i.patchBody;
@@ -148,7 +160,7 @@ export default function ResultsReviewPage() {
             </button>
           </section>
 
-          {open.length === 0 && (
+          {open.length === 0 && (ingest?.items.filter((i) => !i.reviewedAt).length ?? 0) === 0 && (
             <div className="results-empty">
               <p className="results-empty__title">Nothing waiting on you</p>
               <p className="results-empty__hint">A game that needs you will show as a count on Console.</p>
@@ -220,6 +232,13 @@ export default function ResultsReviewPage() {
               <p className="muted">Reviewing enters nothing. A row comes back if what the job finds changes.</p>
               <ItemTable rows={done} busy={busy} onMark={(i) => mark([i], false)} />
             </details>
+          )}
+
+          {ingest && (
+            <MissingGames
+              status={ingest} token={token} busy={busy} act={act} runNow={runIngest}
+              mark={(ids, reviewed) => act((t) => reviewSettleItems(t, ids, reviewed))}
+            />
           )}
         </>
       )}

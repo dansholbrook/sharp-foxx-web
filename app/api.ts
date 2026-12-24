@@ -2246,6 +2246,90 @@ export const enterSettleResult = (token: string, itemId: string) =>
 export const runSettleNow = (token: string) =>
   authPost<{ outcome: SettleRunOutcome; detail: string }>('/sports-data/sidearm-settle/run', token, {});
 
+// ---- The daily Sidearm schedule ingest, admin only (/results-review, the Console count). ----
+// Mirrors sharp-foxx-api src/modules/sports-data/sidearm/sidearm-ingest.service.ts. Its rows are
+// on the same review list as the settle job's: "Mark reviewed" is reviewSettleItems.
+export type MissingEventReason =
+  | 'unmapped-opponent' | 'ambiguous-opponent' | 'opponent-conflict' | 'no-time-zone' | 'unparseable-row'
+  | 'played-not-in-database';
+export interface MissingEventItem {
+  id: string;
+  title: string;
+  reason: string;
+  site: string;                 // the schedule page's own site
+  sidearmGameId: string;
+  gameDate: string;             // YYYY-MM-DD, as printed
+  opponentPrinted: string;
+  opponentHost: string | null;  // the website the row links to; null for none, or a link to the page itself
+  upcoming: boolean;
+  evidence: {
+    reason: MissingEventReason;
+    school: string;
+    side: 'home' | 'away' | 'neutral';
+    pageUrl: string;
+    link: string | null;
+    logoAlt: string | null;
+    historySlug: string | null;
+    hostKnown: boolean;
+    candidates: Array<{ teamId: string; institution: string; state: string | null }>;
+    suggestions: string[];      // printed for a person; never applied
+  };
+  // Worked out at read time: a website or alias added since the last run shows here at once.
+  mappedTo: { institutionId: string; institution: string; by: 'sidearm-ref' | 'opponent-site' | 'alias' } | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+}
+export type IngestRunOutcome = 'ok' | 'error' | 'skipped';
+export interface IngestStatus {
+  enabled: boolean;
+  // problems + unreviewed groups (one per website, one per row with no website).
+  attention: number;
+  problems: string[];
+  items: MissingEventItem[];
+  schools: Array<{ site: string; label: string }>;
+  sites: Array<{ host: string; institutionId: string; institution: string; createdAt: string }>;
+  aliases: Array<{ site: string; printed: string; institutionId: string; institution: string; createdAt: string }>;
+  lastRun: {
+    startedAt: string;
+    finishedAt: string;
+    trigger: 'schedule' | 'admin';
+    outcome: IngestRunOutcome;
+    detail: string;
+    schools: number;
+    schoolFailures: number;
+    created: number;
+    updated: number;
+    unchanged: number;
+    listed: number;
+    requests: number;
+    requestFailures: number;
+  } | null;
+  lastOkRunAt: string | null;
+}
+export interface IngestSchoolOption {
+  id: string; name: string; shortName: string | null; city: string | null; state: string | null; tier: string;
+}
+export const getIngestStatus = (token: string) =>
+  authGet<IngestStatus>('/sports-data/sidearm-ingest/status', token);
+// A failed or skipped run is a normal response whose outcome says so.
+export const runIngestNow = (token: string) =>
+  authPost<{ outcome: IngestRunOutcome; detail: string }>('/sports-data/sidearm-ingest/run', token, {});
+export const searchIngestSchools = (token: string, q: string) =>
+  authGet<IngestSchoolOption[]>(`/sports-data/sidearm-ingest/schools?q=${encodeURIComponent(q)}`, token);
+// "This site belongs to…": one row fixes every game against that school, from the next run.
+// 409 if the website is already tied (remove that first), 400 if the school has no team here.
+export const addOpponentSite = (token: string, host: string, institutionId: string) =>
+  authPost<{ host: string; institution: string }>('/sports-data/sidearm-ingest/sites', token, { host, institutionId });
+export const removeOpponentSite = (token: string, host: string) =>
+  authDeleteJson<{ removed: number }>(`/sports-data/sidearm-ingest/sites/${encodeURIComponent(host)}`, token);
+// "Add this spelling": for a row with no usable link, on that page only.
+export const addOpponentAlias = (token: string, site: string, printed: string, institutionId: string) =>
+  authPost<{ site: string; printed: string; institution: string }>('/sports-data/sidearm-ingest/aliases', token, { site, printed, institutionId });
+export const removeOpponentAlias = (token: string, site: string, printed: string) =>
+  authPost<{ removed: number }>('/sports-data/sidearm-ingest/aliases/remove', token, { site, printed });
+
 export const getEventLineMovement = (token: string, id: string) =>
   authGet<LineMovement>(`/events/${encodeURIComponent(id)}/line-movement`, token);
 
