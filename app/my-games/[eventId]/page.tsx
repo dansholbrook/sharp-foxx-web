@@ -10,7 +10,7 @@ import { AccessDenied } from '../../nav';
 import { StatLinesPanel } from './stat-lines';
 import { canAccess } from '../../roles';
 import { useOwnRep, TrainingGate } from '../../training-gate';
-import { getMyAssignments, updateAssignment, generateArticle, getEventContent, getContentItem, updateContent, submitContent, publishContent, unpublishContent, getEventsByIds, updateEventResult, getMyAdOrders, getAdvertisers, getEventSponsorship, createSponsorship, deleteSponsorship, getLiveEvents, createLiveEvent, deleteLiveEvent, presignGamePhoto, uploadToPresignedUrl, confirmMedia, getGamePhotos, deleteMedia, getEventPredictions, createPrediction, lockPrediction, resolvePrediction, voidPrediction, getCallEvents, callWeekLabel, callListPhase, callStaffRoute, points, etDateTime, etDateKey, eventStatusLabel, etTime, CallListItem, Prediction, PredictionKind, MyAssignment, ContentItem, EventContentItem, UpdateEventResultInput, EventResult, AdOrder, Sponsorship, LiveEvent, LiveEventType, GamePhoto, teamLabel, startLabel } from '../../api';
+import { getMyAssignments, updateAssignment, generateArticle, getEventContent, getContentItem, updateContent, submitContent, publishContent, unpublishContent, getEventsByIds, updateEventResult, getMyAdOrders, getAdvertisers, getEventSponsorship, createSponsorship, deleteSponsorship, getLiveEvents, createLiveEvent, deleteLiveEvent, presignGamePhoto, uploadToPresignedUrl, confirmMedia, getGamePhotos, deleteMedia, getEventPredictions, createPrediction, lockPrediction, resolvePrediction, voidPrediction, getCallEvents, callWeekLabel, callListPhase, callStaffRoute, points, etDateTime, etDateKey, eventStatusLabel, etTime, etWallClockToIso, CallListItem, Prediction, PredictionKind, MyAssignment, ContentItem, EventContentItem, UpdateEventResultInput, EventResult, AdOrder, Sponsorship, LiveEvent, LiveEventType, GamePhoto, teamLabel, startLabel } from '../../api';
 
 const usd = (v: string) =>
   Number(v).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -266,12 +266,21 @@ function ConsolePredictions({
   // resolve against), so the kind is disabled with the reason shown rather than
   // offered and rejected.
   canAskWinner,
+  // The game's clock, for the closing-time rule below. status is the page's
+  // live one (it moves when the rep taps Go Live / End Game), not the stale
+  // copy on the assignment.
+  status,
+  scheduledAt,
+  startTimeTba,
 }: {
   token: string;
   eventId: string;
   homeLabel: string;
   awayLabel: string;
   canAskWinner: boolean;
+  status: string;
+  scheduledAt: string;
+  startTimeTba: boolean | null | undefined;
 }) {
   const [rows, setRows] = useState<Prediction[]>([]);
   const [question, setQuestion] = useState('');
@@ -279,6 +288,18 @@ function ConsolePredictions({
     canAskWinner ? 'winner' : 'yes_no',
   );
   const [line, setLine] = useState('');
+  // PICKS CLOSE AT, as two fields rather than one datetime-local: the date is
+  // prefilled with today in ET and the time is left empty, and a datetime-local
+  // cannot hold a date without a time. A date on its own is never sent.
+  const [closeDate, setCloseDate] = useState(() => etDateKey(new Date().toISOString()));
+  const [closeTime, setCloseTime] = useState('');
+  // Ticks so the field turns Required on its own when the game's start passes
+  // with the page open. open() still rechecks against the clock at the tap.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -319,11 +340,53 @@ function ConsolePredictions({
     (kind !== 'over_under' || lineValid) &&
     (kind !== 'winner' || canAskWinner);
 
+  // WHEN A CLOSING TIME IS REQUIRED -- the API's rule (pick-window.ts there),
+  // mirrored so the rep is told before the tap rather than after it. A question
+  // opened once the game is live or past its start is an in-game question and
+  // closes only at the time the rep sets. A game with no announced start has no
+  // tip-off to close at (its scheduledAt is a midnight date anchor), so it needs
+  // one too. Otherwise picks close at the start of the game on their own.
+  const closeRule = (at: number): 'started' | 'tba' | null => {
+    if (status === 'live') return 'started';
+    if (startTimeTba === true) return 'tba';
+    const start = Date.parse(scheduledAt);
+    return Number.isFinite(start) && start <= at ? 'started' : null;
+  };
+  const closeNeeded = closeRule(now);
+
   async function open() {
     if (!canOpen) return;
-    setBusy(true);
     setError(null);
     setNotice(null);
+
+    // Rechecked here, against the clock at the tap: the game may have started
+    // since the page last ticked.
+    const needed = closeRule(Date.now());
+    let locksAt: string | undefined;
+    if (closeTime) {
+      if (!closeDate) {
+        setError('Pick a date for the closing time.');
+        return;
+      }
+      const iso = etWallClockToIso(`${closeDate}T${closeTime}`);
+      if (!iso) {
+        setError('That closing time is not a valid date and time.');
+        return;
+      }
+      if (Date.parse(iso) <= Date.now()) {
+        setError('That closing time has already passed. Pick a later time.');
+        return;
+      }
+      locksAt = iso;
+    } else if (needed === 'started') {
+      setError('The game has started, so set a time when picks close.');
+      return;
+    } else if (needed === 'tba') {
+      setError('This game has no announced start time, so set a time when picks close.');
+      return;
+    }
+
+    setBusy(true);
     try {
       await createPrediction(token, {
         eventId,
@@ -335,9 +398,13 @@ function ConsolePredictions({
         // No stake sent: the column default (100) applies. v1 stake is FIXED per
         // question by design — every fan on a question risks the same amount —
         // so there's no field here to get wrong at 9pm in a gym.
+        // ET wall clock -> instant, the same crossing as the national form.
+        ...(locksAt ? { locksAt } : {}),
       });
       setQuestion('');
       setLine('');
+      setCloseTime('');
+      setCloseDate(etDateKey(new Date().toISOString()));
       // create returns the RAW row (no options distribution, no myPick), so the
       // board is re-read rather than spliced.
       await load();
@@ -485,6 +552,37 @@ function ConsolePredictions({
             />
           )}
         </div>
+        {/* ---- Picks close at (ET) ---- */}
+        <fieldset className="predict-console__close" disabled={busy}>
+          <legend className="predict-console__close-label">
+            Picks close at (ET)
+            {closeNeeded && <span className="predict-console__close-req"> · Required</span>}
+          </legend>
+          <div className="predict-console__close-fields">
+            <input
+              type="date"
+              className="predict-console__close-date"
+              aria-label="Picks close on (date, Eastern Time)"
+              value={closeDate}
+              onChange={(e) => setCloseDate(e.target.value)}
+            />
+            <input
+              type="time"
+              className="predict-console__close-time"
+              aria-label="Picks close at (time, Eastern Time)"
+              value={closeTime}
+              onChange={(e) => setCloseTime(e.target.value)}
+            />
+          </div>
+          <span className="predict-console__close-help">
+            {closeNeeded === 'started'
+              ? 'The game has started. Set when picks close.'
+              : closeNeeded === 'tba'
+                ? 'This game has no announced start time. Set when picks close.'
+                : 'Optional. Without a time, picks close when the game starts.'}
+          </span>
+        </fieldset>
+
         {/* Exactly what the fan will see, before it's live in front of them. */}
         <div className="predict-console__preview">
           <span className="predict-console__preview-label">Fans will pick</span>
@@ -2747,6 +2845,9 @@ function GameWorkspace({
                 <ConsolePredictions
                   token={token}
                   eventId={eventId}
+                  status={currentStatus}
+                  scheduledAt={assignment.event.scheduledAt}
+                  startTimeTba={assignment.event.startTimeTba}
                   homeLabel={
                     teamLabel(assignment.event.homeInstitution, assignment.event.homeTeam) ||
                     'Home'

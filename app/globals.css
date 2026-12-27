@@ -8527,6 +8527,56 @@ a.school-teamcard__conf:hover {
   flex-shrink: 0;
 }
 
+/* Picks close at (ET): a date and a time side by side, wrapping to two rows
+   on a narrow phone. A fieldset so one disabled= covers both inputs. */
+.predict-console__close {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.predict-console__close-label {
+  padding: 0;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.predict-console__close-req {
+  color: var(--accent);
+}
+
+.predict-console__close-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.predict-console__close-fields input {
+  margin: 0;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.predict-console__close-help {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* iOS Safari zooms the page into any focused input under 16px. Courtside, on
+   one thumb, that zoom is the difference between setting a time and losing it. */
+@media (max-width: 640px) {
+  .predict-console__close-fields input {
+    font-size: 16px;
+  }
+}
+
 /* Exactly what the fan will see, shown before it goes live in front of them
    — the labels are server-owned, so this mirrors the server's rules. */
 .predict-console__preview {
