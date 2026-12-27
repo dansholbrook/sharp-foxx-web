@@ -19,6 +19,8 @@ import { fanError } from '../fan-error';
 // The legacy dev login (a bare userId/UUID -> a minted token) still works and is
 // tucked behind a "Developer sign-in" toggle for test users not yet migrated to
 // a password. Dev logins carry no mustChangePassword, so it's treated as false.
+const SHOW_DEV_SIGNIN = process.env.NODE_ENV !== 'production';
+
 function LoginForm() {
   const router = useRouter();
   const { setSession } = useAuth();
@@ -127,7 +129,11 @@ function LoginForm() {
         </form>
       </section>
 
-      {/* Legacy UUID login for test users not yet migrated to a password. */}
+      {/* Legacy UUID login for test users not yet migrated to a password. Never in a
+          production build (2026-12-27): NODE_ENV is inlined at build time, so the
+          button is not in the shipped page at all. `next dev` still shows it. The API
+          refuses the legacy shape anyway unless ALLOW_DEV_LOGIN=true. */}
+      {SHOW_DEV_SIGNIN && (
       <div className="dev-signin">
         <button
           type="button"
@@ -159,6 +165,7 @@ function LoginForm() {
           </form>
         )}
       </div>
+      )}
     </main>
   );
 }

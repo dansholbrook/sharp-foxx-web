@@ -25705,3 +25705,134 @@ button.sqb-head__back { padding: 0; border: 0; background: none; font-family: in
 .results-review__picker input { min-width: 16rem; }
 .results-review__mappings { padding-left: 1.1rem; }
 .results-review__mappings li { margin: .3rem 0; }
+
+/* ---- Home: Find your school (app/home/school-finder.tsx). Hidden until the API serves
+   GET /school-lookup. 44px targets, 16px input text so iOS does not zoom on focus. ---- */
+.pubhome-finder-box { position: relative; max-width: 560px; margin-top: 16px; }
+.pubhome-finder-label { display: block; color: var(--sf-text-muted); font-size: 14px; margin-bottom: 6px; }
+.pubhome-finder-input {
+  width: 100%; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px;
+  color: var(--sf-text); background: var(--sf-card); border: 1px solid var(--sf-line);
+  border-radius: var(--sf-radius-control);
+}
+.pubhome-finder-input::placeholder { color: var(--sf-text-dim); }
+.pubhome-finder-input:focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 2px; }
+.pubhome-finder-menu {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20;
+  background: var(--sf-raised); border: 1px solid var(--sf-line); border-radius: var(--sf-radius-control);
+  max-height: 320px; overflow-y: auto;
+}
+.pubhome-finder-list { list-style: none; margin: 0; padding: 4px 0; }
+.pubhome-finder-option {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px;
+  min-height: 44px; padding: 10px 14px; cursor: pointer; color: var(--sf-text);
+}
+.pubhome-finder-option.is-active { background: var(--sf-card); box-shadow: inset 3px 0 0 var(--sf-blaze); }
+.pubhome-finder-option-name { font-weight: 600; }
+.pubhome-finder-option-place { color: var(--sf-text-muted); font-size: 14px; }
+.pubhome-finder-hint { margin: 0; padding: 12px 14px; color: var(--sf-text-muted); }
+.pubhome-finder-hint.is-error { color: var(--sf-text); }
+.pubhome-finder-result {
+  max-width: 560px; margin-top: 16px; padding: 16px; background: var(--sf-card);
+  border-radius: var(--sf-radius-card);
+}
+.pubhome-finder-school { margin: 0 0 12px; font-size: 18px; }
+.pubhome-finder-school-place { color: var(--sf-text-muted); font-weight: 400; font-size: 15px; }
+.pubhome-finder-teams { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
+.pubhome-finder-team { padding-top: 12px; border-top: 1px solid var(--sf-line); }
+.pubhome-finder-team-name { margin: 0 0 4px; font-size: 15px; color: var(--sf-text-muted); font-weight: 600; }
+.pubhome-finder-game { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.pubhome-finder-matchup { font-weight: 600; }
+.pubhome-finder-when { color: var(--sf-text-muted); }
+.pubhome-finder-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.pubhome-finder-actions .pubhome-inline-link, .pubhome-finder-result > .pubhome-inline-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ---- Home rebuild (2026-12-27, the "Play free bingo" mockup): hero + sample card,
+   bingo games, more to play today, scores. Appended at the END on purpose: these
+   override the earlier .pubhome rules at the same specificity. One column below
+   1024px with the card under the button; 375px wide is the floor that was checked. ---- */
+.pubhome .pubhome-section-title {
+  font-size: clamp(26px, 2.4vw, 34px); font-weight: 800; letter-spacing: -0.01em;
+  text-transform: none; color: var(--sf-text); line-height: 1.15;
+}
+.pubhome .pubhome-section-title--sm { font-size: clamp(22px, 1.9vw, 26px); }
+.pubhome-section { margin-top: calc(var(--sf-gap) * 1.5); }
+
+.pubhome-hero--bingo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.pubhome-hero--bingo .pubhome-hero-title { font-size: clamp(44px, 5.6vw, 84px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 900; }
+.pubhome-hero--bingo .pubhome-hero-sub { font-size: clamp(17px, 1.5vw, 21px); margin-top: 20px; }
+.pubhome-hero--bingo .pubhome-hero-ctas { margin-top: 28px; }
+.pubhome-hero--bingo .pubhome-btn-primary-lg { min-height: 56px; padding: 0 28px; font-size: 18px; }
+.pubhome-hero-fine { margin: 16px 0 0; color: var(--sf-text-muted); font-size: 15px; }
+
+/* The sample card: white sheet, pale cells, Blaze free square (navy text on Blaze). */
+.pubhome-card { margin: 0; background: #fff; color: var(--sf-ground); border-radius: 18px; padding: 16px 14px 12px; }
+.pubhome-card-grid { width: 100%; border-collapse: separate; border-spacing: 5px; table-layout: fixed; }
+.pubhome-card-letter { font-size: clamp(26px, 3vw, 40px); font-weight: 900; text-align: center; padding: 0 0 4px; color: var(--sf-ground); }
+.pubhome-card-cell {
+  background: #E8EDF4; border-radius: 8px; height: clamp(64px, 6.4vw, 104px); padding: 4px;
+  text-align: center; vertical-align: middle; font-size: clamp(11px, 1vw, 15px); font-weight: 500; line-height: 1.2;
+  /* No automatic hyphenation ("commits" split mid-word). A hyphen already in the
+     text ("double-double") still breaks; a word longer than its cell breaks only
+     as a last resort. */
+  overflow-wrap: break-word; hyphens: manual;
+}
+.pubhome-card-cell.is-free { background: var(--sf-blaze); color: var(--sf-ground); font-weight: 700; }
+.pubhome-card-caption { margin: 6px 4px 0; font-size: 13px; color: #4A5568; }
+
+/* Bingo games: two cards a row on desktop, name + time left, button right. */
+.pubhome-bingo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pubhome-bingo-game {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: var(--sf-card); border-radius: var(--sf-radius-card); padding: 20px 24px;
+}
+.pubhome-bingo-name { margin: 0; font-size: 19px; font-weight: 700; }
+.pubhome-bingo-when { margin: 4px 0 0; color: var(--sf-text-muted); }
+.pubhome-bingo-game .pubhome-btn-primary { min-height: 48px; padding: 0 22px; font-size: 16px; flex: none; }
+
+/* More to play today: three columns under a Blaze rule. */
+.pubhome-play-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+.pubhome-play-item { border-top: 3px solid var(--sf-blaze); padding-top: 24px; }
+.pubhome-play-name { margin: 0; font-size: 24px; font-weight: 800; }
+.pubhome-play-how { margin: 12px 0 0; color: var(--sf-text-muted); font-size: 17px; line-height: 1.5; }
+.pubhome-play-cta { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; font-size: 17px; }
+
+/* Scores: two columns of rows on desktop, matchup left, time or score right. */
+.pubhome-score-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 64px; }
+.pubhome-score-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 60px;
+  border-bottom: 1px solid var(--sf-line); color: var(--sf-text); text-decoration: none;
+}
+.pubhome-score-row:hover .pubhome-score-name { color: var(--sf-blaze-hover); }
+.pubhome-score-name { font-weight: 500; }
+.pubhome-score-when { color: var(--sf-text-muted); white-space: nowrap; }
+.pubhome-score-when.is-live { color: var(--sf-live); }
+
+.pubhome a:focus-visible, .pubhome-card-grid:focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 2px; }
+
+@media (max-width: 1023px) {
+  .pubhome-hero--bingo { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .pubhome-hero-card { max-width: 560px; }
+  .pubhome-bingo-grid, .pubhome-score-list { grid-template-columns: minmax(0, 1fr); }
+  .pubhome-play-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+}
+/* The staff-table phone rule (`main table { display: block; overflow-x: auto;
+   white-space: nowrap }`, under 767px) turned the card into a sideways scroller that
+   showed two columns. The card opts out here, as .boxscore__table does: it stays a
+   table, wraps its text, and fits five columns at 320px. Specificity 0,1,1 beats
+   the rule's 0,0,2, so this holds at every width. */
+main .pubhome-card-grid { display: table; overflow: visible; white-space: normal; max-width: none; width: 100%; }
+
+@media (max-width: 640px) {
+  .pubhome-bingo-game { flex-direction: column; align-items: flex-start; padding: 18px 20px; }
+  /* Closer to the screen edges on a phone (6px instead of the 16px gutter): at 320
+     wide that leaves ~52px of text per cell, enough for the longest words here
+     ("turnovers", "offensive") at 11px without breaking them. */
+  .pubhome-hero-card { margin: 0 calc(6px - var(--sf-gutter)); }
+  .pubhome-card { padding: 10px 3px 8px; border-radius: 12px; }
+  .pubhome-card-grid { border-spacing: 2px; }
+  .pubhome-card-letter { font-size: 26px; }
+  .pubhome-card-cell { height: auto; min-height: 60px; font-size: 11px; padding: 2px 1px; border-radius: 6px; letter-spacing: -0.005em; }
+  .pubhome-card-caption { margin: 6px 6px 0; }
+  .pubhome .pubhome-section-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+}

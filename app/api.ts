@@ -314,6 +314,11 @@ export interface EventListItem {
   // right now. A bare yes/no -- the question itself is a signed-in read. Drives the
   // gated "Sign in to play" strip and teaser; absent on a signed-in payload.
   hasOpenPicks?: boolean;
+  // ONLY on a logged-out response, and NOT DEPLOYED YET (home page spec,
+  // 2026-12-27): whether the game offers a Square Bingo card right now -- the API's
+  // cardWindow, 'open' before tip-off or 'halftime-open' -- and the card's league.
+  // null when it offers none; absent on an older build.
+  bingo?: { window: 'open' | 'halftime-open'; league: 'cbb' | 'nba' } | null;
   sport: 'basketball' | 'football' | 'baseball' | 'hockey' | 'soccer' | 'other';
   homeTeamId: string | null;
   awayTeamId: string | null;
@@ -2404,6 +2409,11 @@ export interface GameFilters {
   // do it over a server-paged response, because the rows it would drop already
   // consumed slots in the page (same trap as upcomingOnly above).
   coverage?: 'covered' | 'feed' | 'all';
+  // Only games that offer a Square Bingo card right now (pre-tip or halftime),
+  // soonest first. NOT DEPLOYED YET (home page spec, 2026-12-27): an older build
+  // strips it and answers with every game, which is why the caller must check
+  // applied.bingo before trusting the list.
+  bingo?: 'open';
   limit?: number;
   offset?: number;
 }
@@ -2423,7 +2433,7 @@ export interface GameFilters {
 // JSON.stringify, so an old build's response and a new build's are byte-
 // identical under a presence test and the skew sails through undetected.
 export interface GamesPage extends Page<EventListItem> {
-  applied?: { upcomingOnly?: boolean; coverage?: 'covered' | 'feed' | 'all' };
+  applied?: { upcomingOnly?: boolean; coverage?: 'covered' | 'feed' | 'all'; bingo?: 'open' };
 }
 
 // The paged schedule read behind /games -- same endpoint as getEvents, kept
@@ -2444,6 +2454,7 @@ export const getGames = (token: string | null, params: GameFilters = {}) => {
   // Same reasoning: 'all' is the server default, so sending it would only add
   // noise to a query string that means the same thing without it.
   if (params.coverage && params.coverage !== 'all') qs.set('coverage', params.coverage);
+  if (params.bingo) qs.set('bingo', params.bingo);
   if (params.limit !== undefined) qs.set('limit', String(params.limit));
   if (params.offset) qs.set('offset', String(params.offset));
   const s = qs.toString();
@@ -9762,4 +9773,66 @@ export async function getBingoFeed(hours = 24): Promise<BingoFeedResult> {
   const items = (body as { items?: unknown } | null)?.items;
   if (!Array.isArray(items)) throw new Error('square bingo feed: response has no items array');
   return { kind: 'items', items: items as BingoFeedItem[] };
+}
+
+// PUBLIC SCHOOL LOOKUP -- GET /school-lookup?q= (public, no token), for the home
+// page's "Find your school" box. One item per school (never a team row with no
+// school), its basketball teams, and each team's next game with whether it offers
+// a Square Bingo card right now (the API's cardWindow, so the button never 409s).
+// NOT DEPLOYED YET: the spec is with the API owner. THE SAME THREE STATES AS THE
+// FEED ABOVE: 'missing' on 404 (the box stays hidden), 'items', or thrown. A 429
+// comes back as 'limited' so the box can say so plainly.
+export interface SchoolLookupGame {
+  eventId: string;
+  scheduledAt: string;
+  startTimeTba: boolean;
+  status: 'scheduled' | 'live';
+  home: string;
+  away: string;
+  neutralSite: boolean;
+  bingo: 'open' | 'halftime-open' | null;
+}
+export interface SchoolLookupTeam {
+  teamId: string;
+  gender: 'mens' | 'womens';
+  nextGame: SchoolLookupGame | null;
+}
+export interface SchoolLookupItem {
+  id: string;
+  name: string;
+  city: string | null;
+  stateCode: string | null;
+  teams: SchoolLookupTeam[];
+}
+export type SchoolLookupResult =
+  | { kind: 'missing' }
+  | { kind: 'limited' }
+  | { kind: 'items'; items: SchoolLookupItem[] };
+
+// WHAT IS OPEN TODAY -- GET /arena/open-today (public, no token). NOT DEPLOYED YET
+// (home page spec, 2026-12-27). Yes/no per game, nothing else: no counts, no fan
+// data. 'missing' on 404, so the home page hides "More to play today".
+export interface OpenToday { pickem: boolean; oracle: boolean; trail: boolean }
+export type OpenTodayResult = { kind: 'missing' } | { kind: 'ok'; open: OpenToday };
+
+export async function getOpenToday(): Promise<OpenTodayResult> {
+  const res = await fetch(`${BASE}/arena/open-today`);
+  if (res.status === 404) return { kind: 'missing' };
+  if (!res.ok) throw await toError(res);
+  const b = (await res.json()) as Partial<OpenToday> | null;
+  if (!b || typeof b.pickem !== 'boolean' || typeof b.oracle !== 'boolean' || typeof b.trail !== 'boolean') {
+    throw new Error('open today: unexpected response');
+  }
+  return { kind: 'ok', open: { pickem: b.pickem, oracle: b.oracle, trail: b.trail } };
+}
+
+export async function lookupSchools(q: string, signal?: AbortSignal): Promise<SchoolLookupResult> {
+  const res = await fetch(`${BASE}/school-lookup?q=${encodeURIComponent(q)}&limit=8`, { signal });
+  if (res.status === 404) return { kind: 'missing' };
+  if (res.status === 429) return { kind: 'limited' };
+  if (!res.ok) throw await toError(res);
+  const body: unknown = await res.json();
+  const items = (body as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items)) throw new Error('school lookup: response has no items array');
+  return { kind: 'items', items: items as SchoolLookupItem[] };
 }

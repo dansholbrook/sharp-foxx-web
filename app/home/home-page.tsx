@@ -1,222 +1,172 @@
 'use client';
 
-// THE PUBLIC HOME (2026-12-16) -- the designed page at /, for logged-out visitors.
-// A signed-in visitor never sees it: app/page.tsx redirects them first.
+// THE PUBLIC HOME (rebuilt 2026-12-27 to the "Play free bingo" mockup) -- the page at
+// /, for logged-out visitors. A signed-in visitor never sees it: app/page.tsx
+// redirects them to their role's landing first. The site header (site-header.tsx)
+// and its menu are not drawn here and are unchanged.
 //
-// EVERY NUMBER AND NAME ON THIS PAGE COMES FROM THE API, and a section that has
-// nothing real to show shrinks to what it has, or to nothing. No sample values,
-// no placeholders, no invented counts. Specifically NOT here, because no data
-// exists for them: rankings next to team names (the NAIA parser strips them),
-// "N playing" counts, entry counts, countdowns, records, a game clock, and the
-// Square Bingo availability chip (its rule -- cardWindow in the API -- needs a
-// league and live-capture state that no public read carries).
+// EVERY GAME AND NAME ON THIS PAGE COMES FROM THE API. A section with nothing real to
+// show says so, or is hidden; nothing is made up. The one static block is the sample
+// card (sample-card.tsx), built from real library squares and labelled as a sample.
+// Copy rules: never say squares fill in live, never mention prizes.
 //
-// THE SECTIONS AND WHAT EACH READS:
-//   (The top bar is the site's one header, site-header.tsx -- not drawn here.)
-//   Hero           static copy
-//   TONIGHT        GET /events (public): today's ET slate, live first
-//   OPEN NOW       static cards for contests verified live on 2026-12-16; no reads,
-//                  because every contest read needs a session today
-//   JUST HAPPENED  GET /arena/square-bingo/feed?hours=24 (public). 404 until the
-//                  API ships it: renders NOTHING, no box, no gap
-//   Sign-up band   GET /auth/signup-status; hidden entirely when sign-up is off
-//   Footer         static links to pages that exist
+// THE SECTIONS, IN ORDER, AND WHAT EACH READS (all through home-data.ts):
+//   Hero + sample card   the bingo read below, for the headline and the button
+//   Find your school     GET /school-lookup (school-finder.tsx)
+//   Bingo games          GET /events?bingo=open
+//   More to play today   GET /arena/open-today
+//   Just happened        GET /arena/square-bingo/feed?hours=24 (deployed); hidden
+//                        when there are no winners, as before the rebuild
+//   Scores               GET /events, today ET, minus the games the bingo list shows
+//   Footer               static links, unchanged
+// The first three new reads are NOT DEPLOYED YET (API spec approved 2026-12-27, built
+// after the picks fix). Until they are: the bingo list, More to play today and Find
+// your school are hidden, the headline is the generic one, and "Get my free card"
+// goes to sign-up. On localhost, ?mock=<scenario> shows every state (home-mock.ts).
 //
-// Colours: one accent (Blaze) and one cyan (Spark) that means LIVE and nothing
-// else. Styles: the --sf-* tokens and .sf-page (look.tsx), plus the .pubhome section
-// at the end of globals.css.
+// Colours: the --sf-* tokens and .sf-page (look.tsx), plus the .pubhome section in
+// globals.css. Blaze is the one accent; Spark (--sf-live) means LIVE only.
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  BingoFeedItem,
-  EventListItem,
-  etDateKey,
-  etTime,
-  etWallClockToIso,
-  getBingoFeed,
-  getGames,
-  SQUARE_BINGO_PATTERN_LABELS,
-  isAwaitingFinal,
-  isUpcomingEvent,
-  startLabel,
-  teamLabel,
-} from '../api';
+import { BingoFeedItem, EventListItem, etTime, OpenToday, SQUARE_BINGO_PATTERN_LABELS, startLabel, teamLabel } from '../api';
 import { joinHref, loginHref } from '../safe-next';
 import { useSignupEnabled } from '../signup-status';
+import { SchoolFinder } from './school-finder';
+import { SampleCard } from './sample-card';
+import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay, scoresList } from './home-data';
 
-// How many game cards TONIGHT shows before handing off to /games.
-const TONIGHT_CARDS = 12;
+const BINGO_CARDS = 6;
+const SCORE_ROWS = 12;
 const FEED_HOURS = 24;
 const FEED_ITEMS = 8;
 
-// ---- hero -------------------------------------------------------------------
-function Hero({ signupOpen }: { signupOpen: boolean }) {
+type Load<T> = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ok'; value: T };
+
+function logDev(what: string, err: unknown) {
+  if (process.env.NODE_ENV !== 'production') console.error(`home: ${what}`, err);
+}
+
+function useHomeData(now: Date) {
+  const [bingo, setBingo] = useState<Load<BingoDay | null>>({ state: 'loading' });
+  const [open, setOpen] = useState<Load<OpenToday>>({ state: 'loading' });
+  const [today, setToday] = useState<Load<EventListItem[]>>({ state: 'loading' });
+  useEffect(() => {
+    let live = true;
+    homeSource().then((src) => {
+      src.bingoGames(now)
+        .then((r) => { if (live) setBingo(r.kind === 'missing' ? { state: 'missing' } : { state: 'ok', value: pickBingoDay(r.items, now) }); })
+        .catch((err) => { logDev('bingo games failed to load', err); if (live) setBingo({ state: 'error' }); });
+      src.openToday()
+        .then((r) => { if (live) setOpen(r.kind === 'missing' ? { state: 'missing' } : { state: 'ok', value: r.open }); })
+        .catch((err) => { logDev('open today failed to load', err); if (live) setOpen({ state: 'error' }); });
+      src.todayGames(now)
+        .then((items) => { if (live) setToday({ state: 'ok', value: items }); })
+        .catch((err) => { logDev('today\'s games failed to load', err); if (live) setToday({ state: 'error' }); });
+    });
+    return () => { live = false; };
+  }, [now]);
+  return { bingo, open, today };
+}
+
+function possessive(word: string): string {
+  return word === 'Today' || word === 'Tonight' ? `${word.toLowerCase()}’s` : `${word}’s`;
+}
+
+// ---- hero + sample card ---------------------------------------------------------
+function Hero({ day, now, signupOpen }: { day: BingoDay | null; now: Date; signupOpen: boolean }) {
+  const first = day?.games[0] ?? null;
+  const title = first && day ? `Play free bingo on ${possessive(dayWord(first, day.day, now))} game.` : 'Play free bingo on college basketball.';
+  // The next game that has bingo; with none known (reads missing, loading, failed or
+  // empty), sign-up -- or log in when sign-up is closed.
+  const href = first ? `/games/${first.id}` : signupOpen ? '/join' : '/login';
   return (
-    <section className="pubhome-hero" aria-labelledby="home-hero-title">
-      <h1 id="home-hero-title" className="pubhome-hero-title">Play along with tonight&rsquo;s games.</h1>
-      <p className="pubhome-hero-sub">
-        {/* Square Bingo is played from a game, so this opens the games that have it. */}
-        <Link href="/games?sport=basketball">Free bingo</Link>, pick&rsquo;em and contests, built on real college box scores.
-      </p>
-      {signupOpen && (
+    <section className="pubhome-hero pubhome-hero--bingo" aria-labelledby="home-hero-title">
+      <div className="pubhome-hero-copy">
+        <h1 id="home-hero-title" className="pubhome-hero-title">{title}</h1>
+        <p className="pubhome-hero-sub">Get your card before tip-off. Watch the game. After the final, see every square you hit.</p>
         <div className="pubhome-hero-ctas">
-          <Link href="/join" className="pubhome-btn-primary-lg">Sign up free</Link>
+          <Link href={href} className="pubhome-btn-primary-lg">Get my free card</Link>
         </div>
-      )}
+        <p className="pubhome-hero-fine">Free to play. You must be 18 or older.</p>
+      </div>
+      <div className="pubhome-hero-card">
+        <SampleCard />
+      </div>
     </section>
   );
 }
 
-// ---- TONIGHT ------------------------------------------------------------------
-// Today's ET slate, live first then soonest (the API's order). The window opens at
-// ET midnight -- or four hours ago, if that is earlier, so a late game still live
-// just after midnight stays on the page -- and closes at the end of today ET.
-function tonightWindow(now: Date): { dateFrom: string; dateTo: string; today: string } | null {
-  const today = etDateKey(now.toISOString());
-  const midnight = today ? etWallClockToIso(`${today}T00:00:00`) : null;
-  const end = today ? etWallClockToIso(`${today}T23:59:59`) : null;
-  if (!today || !midnight || !end) return null;
-  const fourHoursAgo = new Date(now.getTime() - 4 * 3600_000).toISOString();
-  return { dateFrom: fourHoursAgo < midnight ? fourHoursAgo : midnight, dateTo: end, today };
-}
-
-type Load<T> = { state: 'loading' } | { state: 'error' } | { state: 'ok'; value: T };
-
-function useTonight(): Load<EventListItem[]> {
-  const [load, setLoad] = useState<Load<EventListItem[]>>({ state: 'loading' });
-  useEffect(() => {
-    let live = true;
-    const now = new Date();
-    const win = tonightWindow(now);
-    if (!win) { setLoad({ state: 'error' }); return; }
-    getGames(null, { status: 'scheduled,live', dateFrom: win.dateFrom, dateTo: win.dateTo, limit: 100 })
-      .then((page) => {
-        if (!live) return;
-        // A game past its start with no final stays on tonight's list (isAwaitingFinal).
-        const items = page.items.filter((e) =>
-          e.status === 'live' || isUpcomingEvent(e) || isAwaitingFinal(e) ||
-          (e.startTimeTba && etDateKey(e.scheduledAt) === win.today));
-        setLoad({ state: 'ok', value: items });
-      })
-      .catch((err) => {
-        if (!live) return;
-        if (process.env.NODE_ENV !== 'production') console.error('home: tonight\'s games failed to load', err);
-        setLoad({ state: 'error' });
-      });
-    return () => { live = false; };
-  }, []);
-  return load;
-}
-
-// Only a LIVE game shows a score here, so the side ahead is in Spark (the design).
-function scoreClass(mine: number | null, theirs: number | null): string {
-  return mine !== null && theirs !== null && mine > theirs ? 'sf-score sf-score-lead' : 'sf-score';
-}
-
-function GameCard({ e }: { e: EventListItem }) {
-  const isLive = e.status === 'live';
-  const home = teamLabel(e.homeInstitution, e.homeTeam);
-  const away = teamLabel(e.awayInstitution, e.awayTeam);
-  const sep = e.neutralSite ? 'vs' : '@';
-  const showScore = isLive && e.homeScore !== null && e.awayScore !== null;
-  const when = `${isAwaitingFinal(e) ? 'No final yet · ' : ''}${startLabel(e.scheduledAt, e.startTimeTba, (iso) => etTime(iso, { zone: true }))}`;
+// ---- bingo games ------------------------------------------------------------------
+function BingoGames({ load, now }: { load: Load<BingoDay | null>; now: Date }) {
+  if (load.state === 'missing') return null;
+  const day = load.state === 'ok' ? load.value : null;
+  const first = day?.games[0] ?? null;
+  const title = first && day ? `${dayWord(first, day.day, now)}’s bingo games` : 'Bingo games';
   return (
-    <li className="sf-game-item">
-      <Link
-        href={`/games/${e.id}`}
-        className={isLive ? "sf-game-card sf-game-card-live" : "sf-game-card"}
-        aria-label={`${away} ${sep} ${home}, ${isLive ? 'live now' : when}`}
-      >
-        <div className="sf-game-status">
-          {isLive ? (
-            <span className="sf-live-tag"><span className="sf-live-dot" aria-hidden="true" />LIVE</span>
-          ) : (
-            <span className="sf-game-time">{when}</span>
-          )}
-        </div>
-        <div className="sf-teams">
-          <div className="sf-team-row">
-            <span className="sf-team-name">{away || 'Away team'}</span>
-            {showScore && <span className={scoreClass(e.awayScore, e.homeScore)}>{e.awayScore}</span>}
-          </div>
-          <div className="sf-team-row">
-            <span className="sf-team-name"><span className="sf-sep" aria-hidden="true">{sep} </span>{home || 'Home team'}</span>
-            {showScore && <span className={scoreClass(e.homeScore, e.awayScore)}>{e.homeScore}</span>}
-          </div>
-        </div>
-        {/* hasOpenPicks is real and public (a pick question is open on this game
-            right now). No Square Bingo chip: see the header. */}
-        {e.hasOpenPicks === true && (
-          <div className="sf-chips"><span className="sf-chip">Pick&rsquo;em open</span></div>
-        )}
-      </Link>
-    </li>
-  );
-}
-
-function Tonight() {
-  const load = useTonight();
-  return (
-    <section id="tonight" className="pubhome-section" aria-labelledby="home-tonight">
+    <section className="pubhome-section" aria-labelledby="home-bingo">
       <div className="pubhome-section-head">
-        <h2 id="home-tonight" className="pubhome-section-title">Tonight</h2>
-        <Link href="/games" className="pubhome-section-link">All games <span aria-hidden="true">→</span></Link>
+        <h2 id="home-bingo" className="pubhome-section-title">{title}</h2>
+        {load.state === 'ok' && <Link href="/games?sport=basketball" className="pubhome-section-link">All basketball games <span aria-hidden="true">→</span></Link>}
       </div>
-      {load.state === 'loading' && <p className="pubhome-muted" aria-live="polite">Loading tonight&rsquo;s games…</p>}
+      {load.state === 'loading' && <p className="pubhome-muted" aria-live="polite">Loading bingo games…</p>}
       {load.state === 'error' && (
-        <p className="pubhome-muted">Tonight&rsquo;s games couldn&rsquo;t be loaded. <Link href="/games" className="pubhome-inline-link">Browse all games</Link>.</p>
+        <p className="pubhome-muted">Bingo games couldn&rsquo;t be loaded. <Link href="/games?sport=basketball" className="pubhome-inline-link">Browse basketball games</Link>.</p>
       )}
-      {load.state === 'ok' && load.value.length === 0 && (
-        <p className="pubhome-muted">No games on the schedule tonight. <Link href="/games" className="pubhome-inline-link">Browse all games</Link>.</p>
+      {load.state === 'ok' && !day && (
+        <p className="pubhome-muted">No bingo games on the schedule this week. <Link href="/games?sport=basketball" className="pubhome-inline-link">Browse basketball games</Link>.</p>
       )}
-      {load.state === 'ok' && load.value.length > 0 && (
+      {day && (
         <>
-          <ul className="sf-game-grid">
-            {load.value.slice(0, TONIGHT_CARDS).map((e) => <GameCard key={e.id} e={e} />)}
+          <ul className="pubhome-bingo-grid">
+            {day.games.slice(0, BINGO_CARDS).map((e) => {
+              const name = `${teamLabel(e.awayInstitution, e.awayTeam) || 'Away team'} ${e.neutralSite ? 'vs' : 'at'} ${teamLabel(e.homeInstitution, e.homeTeam) || 'Home team'}`;
+              return (
+                <li key={e.id} className="pubhome-bingo-game">
+                  <div className="pubhome-bingo-text">
+                    <h3 className="pubhome-bingo-name">{name}</h3>
+                    <p className="pubhome-bingo-when">{bingoWhen(e, now)}</p>
+                  </div>
+                  <Link href={`/games/${e.id}`} className="pubhome-btn-primary" aria-label={`Get my card for ${name}`}>Get my card</Link>
+                </li>
+              );
+            })}
           </ul>
-          <Link href="/games" className="pubhome-more-link">See every game <span aria-hidden="true">→</span></Link>
+          {day.games.length > BINGO_CARDS && (
+            <Link href="/games?sport=basketball" className="pubhome-more-link">
+              {day.games.length - BINGO_CARDS} more bingo game{day.games.length - BINGO_CARDS === 1 ? '' : 's'} in all basketball games <span aria-hidden="true">→</span>
+            </Link>
+          )}
         </>
       )}
     </section>
   );
 }
 
-// ---- OPEN NOW -----------------------------------------------------------------
-// One card per contest VERIFIED LIVE against production (read-only) on 2026-12-16.
-// Checked: Pick'em (a nightly contest, "Tonight's Pick'em", opened by the API at
-// noon ET every day), Survivor (none open: all four ever run are final) and The
-// Oracle (no day scheduled since 2026-12-12). Only Pick'em has a card. When a
-// contest comes back, add its card here; when public contest reads exist, entry
-// counts and deadlines plug into these cards from the API -- never typed in.
-interface OpenContest { key: string; name: string; how: string; next: string }
-const OPEN_CONTESTS: OpenContest[] = [
-  {
-    key: 'pickem',
-    name: 'Tonight’s Pick’em',
-    how: 'Pick the winner of every game on tonight’s slate before it starts. Free to enter, scored in points; a new slate opens every day at noon ET.',
-    next: '/contests',
-  },
+// ---- more to play today -------------------------------------------------------------
+const GAMES: ReadonlyArray<{ key: keyof OpenToday; name: string; how: string; cta: string; path: string }> = [
+  { key: 'pickem', name: 'Pick’em', how: 'Pick the winner of every game tonight. A new slate opens each day at noon ET.', cta: 'Make my picks', path: '/contests' },
+  { key: 'oracle', name: 'Beat the Oracle', how: 'The Oracle picks one game a day. Agree or disagree, and see who was right.', cta: 'See today’s pick', path: '/arena/oracle' },
+  { key: 'trail', name: 'Foxx Trail', how: 'Pick one small-town game a day and collect pennants from across the map.', cta: 'Pick today’s stop', path: '/arena/trail' },
 ];
 
-function OpenNow({ signupOpen }: { signupOpen: boolean }) {
-  if (OPEN_CONTESTS.length === 0) return null;
+// Only games the API says are open. Hidden while loading, when the read is missing or
+// fails (logged in development), and when nothing is open: never a guess.
+function MoreToPlay({ load, signupOpen }: { load: Load<OpenToday>; signupOpen: boolean }) {
+  if (load.state !== 'ok') return null;
+  const open = GAMES.filter((g) => load.value[g.key]);
+  if (open.length === 0) return null;
   return (
-    <section className="pubhome-section" aria-labelledby="home-open-now">
+    <section className="pubhome-section" aria-labelledby="home-more">
       <div className="pubhome-section-head">
-        <h2 id="home-open-now" className="pubhome-section-title">Open now</h2>
+        <h2 id="home-more" className="pubhome-section-title">More to play today</h2>
       </div>
-      <ul className="pubhome-contest-grid">
-        {OPEN_CONTESTS.map((c) => (
-          <li key={c.key} className="pubhome-contest-card">
-            <h3 className="pubhome-contest-name">{c.name}</h3>
-            <p className="pubhome-contest-how">{c.how}</p>
-            <div className="pubhome-contest-ctas">
-              {signupOpen && <Link href={joinHref(c.next)} className="pubhome-btn-primary">Sign up to play</Link>}
-              <Link href={loginHref(c.next)} className={signupOpen ? "pubhome-btn-ghost" : "pubhome-btn-primary"}>
-                {signupOpen ? 'Log in' : 'Log in to play'}
-              </Link>
-            </div>
+      <ul className="pubhome-play-grid">
+        {open.map((g) => (
+          <li key={g.key} className="pubhome-play-item">
+            <h3 className="pubhome-play-name">{g.name}</h3>
+            <p className="pubhome-play-how">{g.how}</p>
+            <Link href={signupOpen ? joinHref(g.path) : loginHref(g.path)} className="pubhome-inline-link pubhome-play-cta">{g.cta}</Link>
           </li>
         ))}
       </ul>
@@ -224,11 +174,11 @@ function OpenNow({ signupOpen }: { signupOpen: boolean }) {
   );
 }
 
-// ---- JUST HAPPENED -------------------------------------------------------------
-// The Square Bingo feed. Renders NOTHING -- not a heading, not a box, not a gap --
-// while loading, when the endpoint 404s (not deployed yet: "no activity"), when
-// the list is empty, and when the read fails (logged in development, so a broken
-// feed and a quiet night can still be told apart).
+// ---- just happened -------------------------------------------------------------------
+// The Square Bingo winners feed, restored 2026-12-27 as it was before the rebuild.
+// Renders NOTHING -- not a heading, not a box, not a gap -- while loading, when the
+// endpoint 404s, when the list is empty, and when the read fails (logged in
+// development, so a broken feed and a quiet night can still be told apart).
 function relativeTime(iso: string, now: number): string {
   const mins = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
   if (mins < 1) return 'just now';
@@ -251,12 +201,10 @@ function JustHappened() {
   const [items, setItems] = useState<BingoFeedItem[] | null>(null);
   useEffect(() => {
     let live = true;
-    getBingoFeed(FEED_HOURS)
+    homeSource()
+      .then((src) => src.bingoFeed(FEED_HOURS))
       .then((r) => { if (live) setItems(r.kind === 'items' ? r.items : []); })
-      .catch((err) => {
-        if (process.env.NODE_ENV !== 'production') console.error('home: square bingo feed failed', err);
-        if (live) setItems([]);
-      });
+      .catch((err) => { logDev('square bingo feed failed', err); if (live) setItems([]); });
     return () => { live = false; };
   }, []);
   if (!items) return null;
@@ -290,18 +238,49 @@ function JustHappened() {
   );
 }
 
-// ---- sign-up band, footer -----------------------------------------------------
-function SignupBand({ signupOpen }: { signupOpen: boolean }) {
-  if (!signupOpen) return null;
+// ---- scores and other games -----------------------------------------------------------
+function scoreText(e: EventListItem): string {
+  const has = e.homeScore !== null && e.awayScore !== null;
+  if (e.status === 'live') return has ? `Live · ${e.awayScore}–${e.homeScore}` : 'Live';
+  if (e.status === 'final') return has ? `Final · ${e.awayScore}–${e.homeScore}` : 'Final';
+  return startLabel(e.scheduledAt, e.startTimeTba, (iso) => etTime(iso, { zone: true }));
+}
+
+function Scores({ today, bingo }: { today: Load<EventListItem[]>; bingo: Load<BingoDay | null> }) {
+  // Wait for the bingo list too, so a game never shows in both sections.
+  const loading = today.state === 'loading' || bingo.state === 'loading';
+  const shown = new Set(bingo.state === 'ok' && bingo.value ? bingo.value.games.slice(0, BINGO_CARDS).map((e) => e.id) : []);
+  const rows = !loading && today.state === 'ok' ? scoresList(today.value, shown) : [];
   return (
-    <section className="pubhome-band" aria-labelledby="home-signup">
-      <h2 id="home-signup" className="pubhome-band-title">It&rsquo;s free, and it takes a minute.</h2>
-      <p className="pubhome-band-sub">You must be 18 or older to play.</p>
-      <Link href="/join" className="pubhome-btn-primary-lg">Sign up free</Link>
+    <section className="pubhome-section" aria-labelledby="home-scores">
+      <div className="pubhome-section-head">
+        <h2 id="home-scores" className="pubhome-section-title pubhome-section-title--sm">Scores and other games</h2>
+        <Link href="/games" className="pubhome-section-link">All scores <span aria-hidden="true">→</span></Link>
+      </div>
+      {loading && <p className="pubhome-muted" aria-live="polite">Loading today&rsquo;s games…</p>}
+      {!loading && today.state === 'error' && (
+        <p className="pubhome-muted">Today&rsquo;s games couldn&rsquo;t be loaded. <Link href="/games" className="pubhome-inline-link">Browse all games</Link>.</p>
+      )}
+      {!loading && today.state === 'ok' && rows.length === 0 && <p className="pubhome-muted">No other games today.</p>}
+      {rows.length > 0 && (
+        <ul className="pubhome-score-list">
+          {rows.slice(0, SCORE_ROWS).map((e) => (
+            <li key={e.id}>
+              <Link href={`/games/${e.id}`} className="pubhome-score-row">
+                <span className="pubhome-score-name">
+                  {teamLabel(e.awayInstitution, e.awayTeam) || 'Away team'} {e.neutralSite ? 'vs' : 'at'} {teamLabel(e.homeInstitution, e.homeTeam) || 'Home team'}
+                </span>
+                <span className={e.status === 'live' ? 'pubhome-score-when is-live' : 'pubhome-score-when'}>{scoreText(e)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
 
+// ---- footer (unchanged links) ---------------------------------------------------------
 function Footer() {
   return (
     <footer className="pubhome-footer">
@@ -322,17 +301,20 @@ function Footer() {
 }
 
 export function HomePage() {
-  // null (unknown) and false both read as closed: no Sign up control until the
-  // API says yes (signup-status.ts).
+  // null (unknown) and false both read as closed (signup-status.ts).
   const signupOpen = useSignupEnabled() === true;
+  const [now] = useState(() => new Date());
+  const { bingo, open, today } = useHomeData(now);
   return (
     <div className="pubhome">
       <main className="pubhome-main">
-        <Hero signupOpen={signupOpen} />
-        <Tonight />
-        <OpenNow signupOpen={signupOpen} />
+        <Hero day={bingo.state === 'ok' ? bingo.value : null} now={now} signupOpen={signupOpen} />
+        {/* Renders nothing until the API serves GET /school-lookup. */}
+        <SchoolFinder />
+        <BingoGames load={bingo} now={now} />
+        <MoreToPlay load={open} signupOpen={signupOpen} />
         <JustHappened />
-        <SignupBand signupOpen={signupOpen} />
+        <Scores today={today} bingo={bingo} />
       </main>
       <Footer />
     </div>
