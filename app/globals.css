@@ -25836,3 +25836,22 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
   .pubhome-card-caption { margin: 6px 6px 0; }
   .pubhome .pubhome-section-head { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
+
+/* ---- Square Bingo fan card under 375px wide (2026-12-27): no word splits mid-word.
+   Below 375 only; 375 and up are untouched. Measured against the site's own Inter
+   files (all 91 short labels, college and NBA, corners and halftime squares): the
+   widest word is "teammates" ("Two teammates 18+ each"), 59.3px at 11px in a hit
+   cell's weight 600 -- wider than a 320px screen can give a fifth of its width at the
+   usual spacing. So, card only:
+     the card runs 4px from the screen edges (the page keeps its 12px; -8px here),
+     2px gaps and no side padding in a cell: 58.8px of text room per cell at 320;
+     11px text, -0.02em letter spacing;
+     a hit cell's label at weight 500, not 600 (the gold fill still marks the hit):
+       "teammates" 56.4px, about 2.4px to spare; at weight 400, 55.5px.
+   Below about 318px the widest words would break again. ---- */
+@media (max-width: 374px) {
+  .sqb-card { margin-left: -8px; margin-right: -8px; }
+  .sqb-grid { gap: 2px; }
+  .sqb-cell { padding: 6px 0; font-size: 11px; letter-spacing: -0.02em; }
+  .sqb-cell--hit { font-weight: 500; }
+}
