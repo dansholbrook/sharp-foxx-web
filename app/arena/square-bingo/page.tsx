@@ -46,14 +46,14 @@ export default function MySquareBingoCardsPage() {
   return (
     <main className="sqb-page">
       <BackLink fallbackHref="/arena" fallbackLabel="the Arena" />
-      <h1 className="sqb-mine__title">My Square Bingo cards</h1>
+      <h1 className="sqb-mine__title">My bingo cards</h1>
       {error && <div className="error">{fanError(error)}</div>}
       {!error && !list && <div className="card muted">Finding your cards…</div>}
       {list && list.items.length === 0 && (
         <section className="sqb-issue">
           <p className="sqb-issue__lead">
             You don’t have a card yet. Open a men’s basketball game before tip-off and tap
-            Square Bingo to get one, free.
+            Bingo to get one, free.
           </p>
           <Link href="/games?sport=basketball">Find a game →</Link>
         </section>

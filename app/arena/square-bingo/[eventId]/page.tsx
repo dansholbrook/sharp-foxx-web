@@ -223,7 +223,7 @@ export default function SquareBingoPage() {
       <header className="sqb-head">
         <div className="sqb-head__row">
           <BackLink fallbackHref={`/games/${encodeURIComponent(eventId)}`} fallbackLabel="the game" className="sqb-head__back">←</BackLink>
-          <h1 className="sqb-head__title">Square Bingo</h1>
+          <h1 className="sqb-head__title">Bingo</h1>
           {event && <span className="sqb-head__state">{headState(event)}</span>}
         </div>
         {event && (
@@ -340,7 +340,7 @@ export default function SquareBingoPage() {
           <SquareList card={card} resolution={resolution} phase={phase} />
 
           <p className="sqb-fineprint">
-            <Link href="/arena/square-bingo">All my Square Bingo cards</Link>
+            <Link href="/arena/square-bingo">All my bingo cards</Link>
           </p>
           <p className="sqb-fineprint">
             Free play · points only · no cash value. Results come from the game’s

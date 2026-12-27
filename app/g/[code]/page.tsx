@@ -97,7 +97,7 @@ function Matchup({ landing }: { landing: JoinLanding }) {
   const home = teamLabel(event.home.name, null) || 'Home';
   return (
     <header className="jl-matchup">
-      <p className="jl-school">{landing.school.name} · Square Bingo</p>
+      <p className="jl-school">{landing.school.name} · Bingo</p>
       <h1 className="jl-teams" aria-label={`${away} at ${home}`}>
         <span className="jl-team" style={teamStyle(event.away.color)}>{away}</span>
         <span className="jl-at">at</span>

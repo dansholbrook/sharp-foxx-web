@@ -27,7 +27,7 @@ export function SampleCard() {
   return (
     <figure className="pubhome-card">
       <table className="pubhome-card-grid">
-        <caption className="sr-only">Sample Square Bingo card, 5 by 5, centre square free</caption>
+        <caption className="sr-only">Sample bingo card, 5 by 5, centre square free</caption>
         <thead>
           <tr>{['B', 'I', 'N', 'G', 'O'].map((l) => <th key={l} scope="col" className="pubhome-card-letter">{l}</th>)}</tr>
         </thead>

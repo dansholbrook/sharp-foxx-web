@@ -551,7 +551,7 @@ export function SquaresBoard({ contest }: { contest: ContestDetail }) {
           every full board behind you was sold out, and exactly one is live. On
           mobile the pills wrap rather than scroll sideways. */}
       {grid.totalBoards > 1 || grid.currentBoardNumber != null ? (
-        <nav className="sqboards" aria-label="Squares boards">
+        <nav className="sqboards" aria-label="Score Squares boards">
           <ul className="sqboards__list">
             {grid.boards.map((b) => {
               const shown = b.boardNumber === board.boardNumber;

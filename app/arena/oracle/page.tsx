@@ -203,7 +203,7 @@ function HistoryStrip({ history }: { history: OracleHistory }) {
         <div className="results-empty">
           <p className="results-empty__title">No calls yet</p>
           <p className="results-empty__hint">
-            Ride or fade today&apos;s Oracle and this is where it lands.
+            Agree or disagree with today&apos;s Oracle and this is where it lands.
           </p>
         </div>
       </section>
@@ -223,7 +223,7 @@ function HistoryStrip({ history }: { history: OracleHistory }) {
           {fadeWins > 0 && (
             <span className="oracle-history__fades">
               {' · '}
-              {fadeWins} fade {fadeWins === 1 ? 'win' : 'wins'}
+              {fadeWins} {fadeWins === 1 ? 'win' : 'wins'} disagreeing
             </span>
           )}
         </span>
@@ -238,8 +238,10 @@ function HistoryStrip({ history }: { history: OracleHistory }) {
             <span className="oracle-hrow__date">{shortDate(item.date)}</span>
             <span
               className={`oracle-hrow__choice oracle-hrow__choice--${item.choice}`}
+              title={item.choice === 'fade' ? 'Disagreed' : 'Agreed'}
             >
-              {item.choice === 'fade' ? 'F' : 'R'}
+              <span aria-hidden="true">{item.choice === 'fade' ? 'D' : 'A'}</span>
+              <span className="sr-only">{item.choice === 'fade' ? 'Disagreed' : 'Agreed'}</span>
             </span>
             <span className="oracle-hrow__matchup">
               {item.eventId ? <Link href={`/games/${item.eventId}`}>{item.matchup}</Link> : item.matchup}
@@ -319,7 +321,7 @@ function Boards({
           <p className="results-empty__hint">
             {tab === 'weekly'
               ? 'The week resets Monday. Win today and the board is yours.'
-              : 'Fade the Oracle and be right. That is the only way onto this one.'}
+              : 'Disagree with the Oracle and be right. That is the only way onto this one.'}
           </p>
         </div>
       ) : (
@@ -350,7 +352,7 @@ function Boards({
                   ? points(entry.points)
                   : points(entry.fadeWins)}
                 <span className="points-lb__unit">
-                  {'points' in entry ? 'pts' : 'fades'}
+                  {'points' in entry ? 'pts' : 'wins'}
                 </span>
               </span>
             </li>
@@ -559,7 +561,7 @@ export default function OraclePage() {
               what it costs; the streak chip a few inches below makes the rest
               of the case by simply being a number that goes up. */}
           <p className="page-rules">
-            One call a day from the house engine. Ride with it or fade it —
+            One call a day from the house engine. Agree or disagree —
             free, once per day.
           </p>
         </div>
@@ -628,15 +630,15 @@ export default function OraclePage() {
           >
             <p>
               Each day the house engine calls one game and says how sure it is. You
-              either ride with the call or fade it. Riding pays the same every time.
-              Fading pays more the surer the engine was, because going against a
+              either agree with the call or disagree. Agreeing pays the same every time.
+              Disagreeing pays more the surer the engine was, because going against a
               confident call is the harder thing to get right.
             </p>
             <PaysList>
-              <Pays what="Ride with the engine and it&rsquo;s right" value="10" />
-              <Pays what="Fade it at 60% and you&rsquo;re right" value="15" />
-              <Pays what="Fade it at 75% and you&rsquo;re right" value="30" />
-              <Pays what="Fade it at 80% and you&rsquo;re right" value="40" />
+              <Pays what="Agree with the engine and it&rsquo;s right" value="10" />
+              <Pays what="Disagree at 60% and you&rsquo;re right" value="15" />
+              <Pays what="Disagree at 75% and you&rsquo;re right" value="30" />
+              <Pays what="Disagree at 80% and you&rsquo;re right" value="40" />
             </PaysList>
             <p>
               Get it wrong and you lose nothing. There is nothing to put up, so the

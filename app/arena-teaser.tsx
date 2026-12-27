@@ -124,12 +124,12 @@ function oracleTeaser(today: OracleToday | null, now: number): Teaser | null {
       lead: neverPlayed ? (
         <>
           The Oracle likes <strong>{day.oracle.team ?? day.matchup}</strong> at{' '}
-          {day.oracle.confidence}% — ride with it or fade it?
+          {day.oracle.confidence}% — agree or disagree?
         </>
       ) : (
         <>
           <strong>{day.oracle.team ?? day.matchup}</strong> ·{' '}
-          {day.oracle.confidence}% — ride or fade?
+          {day.oracle.confidence}% — agree or disagree?
         </>
       ),
       tail: arenaLockCountdown(day.locksAt, now),
@@ -146,7 +146,7 @@ function oracleTeaser(today: OracleToday | null, now: number): Teaser | null {
         mine.outcome === 'win' && mine.pointsAwarded !== null ? (
           <>
             <strong>+{points(mine.pointsAwarded)}</strong> ·{' '}
-            {mine.choice === 'fade' ? 'you beat the Oracle' : 'you rode it home'}
+            {mine.choice === 'fade' ? 'you beat the Oracle' : 'you and the Oracle got it right'}
           </>
         ) : mine.outcome === 'void' ? (
           <>Pushed — streaks safe</>
@@ -163,7 +163,7 @@ function oracleTeaser(today: OracleToday | null, now: number): Teaser | null {
       mark: '🔮',
       tone: 'riding',
       note: 'Locked in',
-      lead: <>You&apos;re {mine.choice === 'fade' ? 'fading' : 'riding'}</>,
+      lead: <>You {mine.choice === 'fade' ? 'disagree' : 'agree'}</>,
       tail: day.locked ? null : `locks ${lockClock(day.locksAt)}`,
     };
   }
@@ -377,7 +377,7 @@ function bingoTeaser(today: BingoToday | null): Teaser | null {
     );
     if (paid <= 0) return null;
     return {
-      kicker: 'Sports Bingo',
+      kicker: 'Nightly Draw',
     href: '/arena/bingo',
       mark: '🎱',
       tone: 'win',
@@ -395,7 +395,7 @@ function bingoTeaser(today: BingoToday | null): Teaser | null {
   // holds a card — the numbers are going up either way.
   if (night.called > 0) {
     return {
-      kicker: 'Sports Bingo',
+      kicker: 'Nightly Draw',
     href: '/arena/bingo',
       mark: '🎱',
       tone: 'riding',
@@ -425,7 +425,7 @@ function bingoTeaser(today: BingoToday | null): Teaser | null {
   // a lobby with their card already taken has no news in it until 7pm.
   if (claim.cardsHeld > 0) return null;
   return {
-    kicker: 'Sports Bingo',
+    kicker: 'Nightly Draw',
     href: '/arena/bingo',
     mark: '🎱',
     tone: 'riding',

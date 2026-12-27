@@ -108,7 +108,7 @@ export function MyCardsSection({ token, limit, whenEmpty = false }: { token: str
   return (
     <section className="points-history">
       <div className="feedpicks__head">
-        <h2 className="game-articles__head">Square Bingo cards</h2>
+        <h2 className="game-articles__head">Bingo cards</h2>
         {list.total > 0 && (
           <Link href="/arena/square-bingo" className="feedpicks__all">
             {list.total > shown.length ? `All ${list.total} cards →` : 'All your cards →'}
@@ -123,7 +123,7 @@ export function MyCardsSection({ token, limit, whenEmpty = false }: { token: str
         <div className="results-empty">
           <p className="results-empty__title">No cards yet</p>
           <p className="results-empty__hint">
-            Open a men’s basketball game before tip-off and tap Square Bingo to get one, free.{' '}
+            Open a men’s basketball game before tip-off and tap Bingo to get one, free.{' '}
             <Link href="/games?sport=basketball">Find a game</Link>.
           </p>
         </div>
@@ -170,7 +170,7 @@ export function SquareBingoEntry({ token, event }: { token: string | null; event
     return (
       <section className="sqb-entry sqb-entry--gated">
         <SignInLink className="sqb-entry__link">
-          <span className="sqb-entry__title">Square Bingo</span>
+          <span className="sqb-entry__title">Bingo</span>
           <span className="sqb-entry__sub">{before ? 'A free card for this game, before tip-off' : 'A card for this game'}</span>
           <span className="sqb-entry__action">Sign in to play →</span>
         </SignInLink>
@@ -189,7 +189,7 @@ export function SquareBingoEntry({ token, event }: { token: string | null; event
   return (
     <section className="sqb-entry">
       <Link href={squareBingoCardHref(id)} className={`sqb-entry__link${won ? ' sqb-entry__link--won' : ''}`}>
-        <span className="sqb-entry__title">Square Bingo</span>
+        <span className="sqb-entry__title">Bingo</span>
         <span className="sqb-entry__sub">{sub}</span>
       </Link>
     </section>

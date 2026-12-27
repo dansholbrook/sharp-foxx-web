@@ -754,7 +754,7 @@ function CardRailRow({ card }: { card: SquareBingoCardListItem }) {
       {won && <span className="feedpicks-badge">Won</span>}
       <span className="feedpicks-card__q">{card.away} at {card.home}</span>
       <span className="feedpicks-card__mine">
-        Square Bingo: <strong>{text}</strong>
+        Bingo: <strong>{text}</strong>
       </span>
       <span className="feedpicks-card__foot">
         {card.status === 'live' ? <LiveBadge /> : <span className="feedpicks-card__when">{cardWhen(card)}</span>}

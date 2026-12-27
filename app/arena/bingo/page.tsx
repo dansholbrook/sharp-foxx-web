@@ -360,7 +360,7 @@ export default function BingoPage() {
 
       <div className="page-head">
         <div>
-          <h1 className="row-title page-head__title">Sports Bingo</h1>
+          <h1 className="row-title page-head__title">Nightly Draw</h1>
           {/* THE CADENCE ONLY. The fairness line that used to close this
               sentence ("your free card faces exactly the same numbers as
               anyone else's") is not gone — it's in the lobby terms further

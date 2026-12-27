@@ -83,7 +83,7 @@ function sideName(team: string | null, side: OracleSide): string {
 }
 
 // ---------------------------------------------------------------------------
-// ONE OFFER — "Ride it → win 10". The same body renders inside a button while
+// ONE OFFER — "Agree → win 10". The same body renders inside a button while
 // the day is pickable and inside a static line once it isn't, so a locked or
 // covered card says exactly what the pickable one said.
 //
@@ -108,8 +108,11 @@ function OfferBody({ act, pay }: { act: string; pay: number }) {
 
 // The button's spoken label. The arrow is decoration; a screen reader gets the
 // sentence it stands for, and the same suppression rule at 0.
-function offerLabel(act: string, pay: number): string {
-  return pay > 0 ? `${act} to win ${points(pay)} points` : act;
+// `side` names the team the choice backs, which the visible word leaves to the
+// headline above ("The Oracle likes …").
+function offerLabel(act: string, side: string, pay: number): string {
+  const said = `${act} (${side})`;
+  return pay > 0 ? `${said} to win ${points(pay)} points` : said;
 }
 
 // ---------------------------------------------------------------------------
@@ -131,10 +134,10 @@ function SplitBar({ split }: { split: OracleDay['split'] }) {
     <div className="oracle-split">
       <div className="oracle-split__labels">
         <span className="oracle-split__label oracle-split__label--ride">
-          <strong>{points(split.ride)}</strong> riding
+          <strong>{points(split.ride)}</strong> agree
         </span>
         <span className="oracle-split__label oracle-split__label--fade">
-          <strong>{points(split.fade)}</strong> fading
+          <strong>{points(split.fade)}</strong> disagree
         </span>
       </div>
       <div
@@ -143,7 +146,7 @@ function SplitBar({ split }: { split: OracleDay['split'] }) {
         aria-label={
           total === 0
             ? 'Nobody has made a call yet'
-            : `${split.ride} riding, ${split.fade} fading`
+            : `${split.ride} agree, ${split.fade} disagree`
         }
       >
         <div
@@ -262,8 +265,9 @@ export function TodayCard({
     day.fadeTeam,
     day.oracle.side === 'home' ? 'away' : 'home',
   );
-  const rideAct = 'Ride it';
-  const fadeAct = `Back ${fadeName}`;
+  // Fans see Agree and Disagree (2026-12-27). 'ride' and 'fade' remain the code names.
+  const rideAct = 'Agree';
+  const fadeAct = 'Disagree';
   // The read-only reading of the offers: a fan who arrived after kickoff, or a
   // correspondent covering the game. Only sides that actually promise something
   // survive here — with no button under it, an offer of nothing is just noise.
@@ -309,7 +313,7 @@ export function TodayCard({
             className={`oracle-offer oracle-offer--ride${
               picking === 'ride' ? ' oracle-offer--picking' : ''
             }`}
-            aria-label={offerLabel(rideAct, day.payouts.ride)}
+            aria-label={offerLabel(rideAct, rideName, day.payouts.ride)}
             disabled={picking !== null}
             onClick={() => onPick('ride')}
           >
@@ -320,7 +324,7 @@ export function TodayCard({
             className={`oracle-offer oracle-offer--fade${
               picking === 'fade' ? ' oracle-offer--picking' : ''
             }`}
-            aria-label={offerLabel(fadeAct, day.payouts.fade)}
+            aria-label={offerLabel(fadeAct, fadeName, day.payouts.fade)}
             disabled={picking !== null}
             onClick={() => onPick('fade')}
           >

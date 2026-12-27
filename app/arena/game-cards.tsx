@@ -200,7 +200,7 @@ function OracleState({ day }: { day: NonNullable<OracleToday['day']> }) {
           {mine.pointsAwarded !== null && (
             <strong className="arena-tile__pts">+{points(mine.pointsAwarded)}</strong>
           )}
-          {mine.choice === 'fade' ? 'you beat the Oracle' : 'you rode it home'}
+          {mine.choice === 'fade' ? 'you beat the Oracle' : 'you and the Oracle got it right'}
         </p>
       );
     }
@@ -217,7 +217,7 @@ function OracleState({ day }: { day: NonNullable<OracleToday['day']> }) {
   if (mine) {
     return (
       <p className={`arena-tile__state arena-tile__state--${mine.choice}`}>
-        You&apos;re {mine.choice === 'fade' ? 'FADING' : 'RIDING'}
+        You {mine.choice === 'fade' ? 'disagree' : 'agree'}
         {!day.locked && day.locksAt && (
           <span className="arena-tile__when"> · locks {lockClock(day.locksAt)}</span>
         )}
@@ -241,7 +241,7 @@ function OracleState({ day }: { day: NonNullable<OracleToday['day']> }) {
     <p className="arena-tile__state arena-tile__state--open">
       The Oracle takes{' '}
       <strong>{day.oracle.team ?? day.matchup}</strong> ·{' '}
-      {day.oracle.confidence}% — ride or fade?
+      {day.oracle.confidence}% — agree or disagree?
       <span className="arena-tile__when">
         {' · '}
         {arenaLockCountdown(day.locksAt)}
@@ -660,7 +660,7 @@ export function BingoGameCard({
           <span className="arena-tile__glyph arena-tile__glyph--sub">🦊</span>
         </>
       }
-      name="Sports Bingo"
+      name="Nightly Draw"
       tagline="Fifty-six numbers a night, called off tonight's slate"
     >
       {loading && <TilePlaceholder text="Opening the hall…" />}
@@ -702,7 +702,7 @@ export function SquareBingoGameCard({
       href="/arena/square-bingo"
       tone="bingo"
       mark={<span className="arena-tile__glyph">🏀</span>}
-      name="Square Bingo"
+      name="Bingo"
       tagline="One free card per game, filled by what happens in it"
     >
       {loading && <TilePlaceholder text="Finding your cards…" />}

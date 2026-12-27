@@ -4920,7 +4920,7 @@ export function contestTypeLabel(type: ContestType): string {
     case 'survivor':
       return 'Survivor';
     case 'squares':
-      return 'Squares';
+      return 'Score Squares';
     case 'parlay_board':
       // "Parlay" rather than "Parlay board": this label is a BADGE (lobby card,
       // feed rail, my-contests row) where the short word reads better, and the
@@ -4940,11 +4940,11 @@ export function contestCost(entryCost: number): string {
 
 // A squares contest is FREE to enter -- the SQUARE is the buy -- so where a
 // pick'em card shows its entry cost, a squares card shows the per-square price
-// off config.squareCost ("25 pts/square"). Falls back to "Squares" if the cost
+// off config.squareCost ("25 pts/square"). Falls back to "Score Squares" if the cost
 // key is missing on an older/odd row.
 export function squaresPerSquareLabel(config: ContestConfig): string {
   const c = config.squareCost;
-  return typeof c === 'number' && c > 0 ? `${points(c)} pts/square` : 'Squares';
+  return typeof c === 'number' && c > 0 ? `${points(c)} pts/square` : 'Score Squares';
 }
 // THE VERB->LABEL SWITCH THAT USED TO LIVE HERE IS GONE (2026-08-14).
 //
@@ -6199,7 +6199,7 @@ export function oracleBadgeMeta(key: string): {
       return {
         icon: '🏆',
         name: 'Oracle Slayer',
-        hint: '10 career fade wins — you beat the house on purpose',
+        hint: '10 career wins disagreeing with the Oracle — you beat the house on purpose',
       };
     case 'oracle_streak_10':
       return { icon: '🔮', name: 'Ten Straight', hint: '10-win streak' };
@@ -6226,12 +6226,13 @@ export function oracleLockCountdown(locksAt: string, now: number = Date.now()): 
   return `Locks in ${Math.round(hrs / 24)}d`;
 }
 
-// "You're FADING the Oracle" / "You're RIDING with the Oracle" — the locked-in
-// state the buttons become.
+// "You disagree with the Oracle" / "You agree with the Oracle" — the locked-in
+// state the buttons become. Fans see Agree and Disagree (2026-12-27); 'ride' and
+// 'fade' stay the API's code names for the two sides.
 export function oracleChoiceLabel(choice: OracleChoice): string {
   return choice === 'fade'
-    ? "You're FADING the Oracle"
-    : "You're RIDING with the Oracle";
+    ? 'You disagree with the Oracle'
+    : 'You agree with the Oracle';
 }
 
 // The graded reveal, in the fan's own terms. FOUR readings, not two, because a
@@ -6264,8 +6265,8 @@ export function oracleOutcomeCopy(
           sub: 'You took the other side and the other side landed.',
         }
       : {
-          headline: 'You rode it home.',
-          sub: 'The Oracle called it and you were right there with it.',
+          headline: 'You and the Oracle got it right.',
+          sub: 'The Oracle called it and you agreed.',
         };
   }
   return choice === 'fade'
@@ -6275,7 +6276,7 @@ export function oracleOutcomeCopy(
       }
     : {
         headline: 'The Oracle missed this one.',
-        sub: 'You rode with it and it went the other way. Tomorrow is a fresh call.',
+        sub: 'You agreed with it and it went the other way. Tomorrow is a fresh call.',
       };
 }
 
