@@ -553,6 +553,22 @@ export function PredictionsSection({
     fetchRows,
   });
 
+  // Arriving at #predictions (the Play page's Who Wins?, via /play/who-wins): the
+  // board renders only after its read, too late for the browser's own jump to the
+  // anchor, so scroll to it once, the first time it has rows. scroll-margin-top in
+  // globals.css keeps its heading clear of the top edge.
+  const sectionRef = useRef<HTMLElement>(null);
+  const scrolledToBoard = useRef(false);
+  const hasRows = !!rows && rows.length > 0;
+  useEffect(() => {
+    if (!hasRows || scrolledToBoard.current) return;
+    if (window.location.hash !== '#predictions') return;
+    scrolledToBoard.current = true;
+    sectionRef.current?.scrollIntoView({ block: 'start' });
+    // Keyboard users carry on from the board, not from the top of the page.
+    sectionRef.current?.focus({ preventScroll: true });
+  }, [hasRows]);
+
   // Ride the game page's live cadence (see POLL_MS). Only while live: a
   // scheduled or final game's board doesn't move on its own. This is the one
   // thing that stays here rather than in the hook — a national question moves on
@@ -584,7 +600,7 @@ export function PredictionsSection({
   const covering = entryRefusal(rows[0].entry, 'GET /events/:eventId/predictions');
 
   return (
-    <section className="predict-section">
+    <section className="predict-section" id="predictions" ref={sectionRef} tabIndex={-1}>
       <div className="predict-section__head">
         <h2 className="predict-section__title">Predictions</h2>
         <Link

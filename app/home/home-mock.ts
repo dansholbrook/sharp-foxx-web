@@ -19,12 +19,30 @@
 //              other scenario has no winners, so that section stays hidden
 //   loading    every read hangs
 //   error      every read fails
+// The Play page (http://localhost:3001/play?mock=<scenario>, signed in or out) reads the
+// same scenarios -- the bingo list and open-today -- and adds:
+//   (tonight)      everything open; Pick'em and Score Squares go to the contests lobby
+//   ids            as tonight, with contest ids: those two go straight to a contest
+//   some-open      bingo tonight and Pick'em only: no "More to play today"
+//   more-only      no bingo, Pick'em closed: Tonight is hidden, the other four show
+//   bingo-only     bingo tonight, every flag false: Tonight is bingo alone
+//   pickem-only    no bingo, only Pick'em open
+//   later          bingo on a later day, everything open: "Tonight" with Pick'em, and
+//                  bingo names its day
+//   later-pickem   bingo two days out, only Pick'em and the Oracle open
+//   empty          nothing open anywhere: "Nothing is open to play right now"
+//   flags-missing  open-today not deployed: bingo only, nothing guessed
+//   flags-error    open-today fails: the same
+//   bingo-missing  the bingo filter not deployed: Pick'em and the More section only
+//   missing        neither deployed (production today): "can't be shown right now"
+//   loading, error
+// /play/who-wins?mock=one | none | error shows the Who Wins? landing's states.
 // In the school box (every scenario except missing/loading/error), type:
 //   st, thomas  four St. Thomases in four states
 //   zzz         no matches
 //   error       a failed search;   limit   the rate-limit message
 //   anything else filters the short list below.
-import type { BingoFeedItem, EventListItem, SchoolLookupItem, SchoolLookupResult } from '../api';
+import type { BingoFeedItem, EventListItem, OpenToday, SchoolLookupItem, SchoolLookupResult } from '../api';
 import { etDateKey, etWallClockToIso } from '../api';
 import type { HomeSource } from './home-data';
 
@@ -119,7 +137,9 @@ function schools(q: string): Promise<SchoolLookupResult> {
   return wait({ kind: 'items', items: SCHOOLS.filter((s) => s.name.toLowerCase().includes(t)) });
 }
 
-const ALL_OPEN = { pickem: true, oracle: true, trail: true };
+const CLOSED: OpenToday = { pickem: false, oracle: false, squares: false, predictions: false, bingo: false, pickemContestId: null, squaresContestId: null };
+const ALL_OPEN: OpenToday = { ...CLOSED, pickem: true, oracle: true, squares: true, predictions: true, bingo: true };
+const flags = (open: OpenToday) => () => wait({ kind: 'ok' as const, open });
 
 function winners(): BingoFeedItem[] {
   const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
@@ -141,7 +161,7 @@ export function mockSource(scenario: string): HomeSource {
   const ok = (items: EventListItem[]) => () => wait({ kind: 'ok' as const, items });
   const base: HomeSource = {
     bingoGames: ok([...T, ...N]),
-    openToday: () => wait({ kind: 'ok', open: ALL_OPEN }),
+    openToday: flags(ALL_OPEN),
     todayGames: () => wait([...S, ...T, ...N]),
     schools,
     bingoFeed: () => wait({ kind: 'items' as const, items: [] }),
@@ -162,10 +182,28 @@ export function mockSource(scenario: string): HomeSource {
     case 'winners':
       return { ...base, bingoFeed: () => wait({ kind: 'items' as const, items: winners() }) };
     case 'some-open':
-      return { ...base, openToday: () => wait({ kind: 'ok', open: { pickem: true, oracle: false, trail: false } }) };
+      return { ...base, openToday: flags({ ...CLOSED, pickem: true }) };
     case 'empty':
       return { ...base, bingoGames: ok([]),
-        openToday: () => wait({ kind: 'ok', open: { pickem: false, oracle: false, trail: false } }), todayGames: () => wait([]) };
+        openToday: flags(CLOSED), todayGames: () => wait([]) };
+    // ---- Play page states (/play?mock=...) ----
+    case 'ids':
+      return { ...base, openToday: flags({ ...ALL_OPEN,
+        pickemContestId: 'c0000000-0000-4000-8000-000000000001', squaresContestId: 'c0000000-0000-4000-8000-000000000002' }) };
+    case 'more-only':
+      return { ...base, bingoGames: ok([]), openToday: flags({ ...ALL_OPEN, pickem: false }) };
+    case 'bingo-only':
+      return { ...base, openToday: flags(CLOSED) };
+    case 'pickem-only':
+      return { ...base, bingoGames: ok([]), openToday: flags({ ...CLOSED, pickem: true }) };
+    case 'later-pickem':
+      return { ...base, bingoGames: ok([game('Drake', 'Bradley', at(2, '19:00'), cbb)]), openToday: flags({ ...CLOSED, pickem: true, oracle: true }) };
+    case 'flags-missing':
+      return { ...base, openToday: () => wait({ kind: 'missing' as const }) };
+    case 'flags-error':
+      return { ...base, openToday: () => fail('open today') };
+    case 'bingo-missing':
+      return { ...base, bingoGames: () => wait({ kind: 'missing' as const }) };
     case 'missing':
       return { ...base, bingoGames: () => wait({ kind: 'missing' }), openToday: () => wait({ kind: 'missing' }),
         todayGames: () => wait(S), schools: () => wait({ kind: 'missing' }), bingoFeed: () => wait({ kind: 'missing' as const }) };

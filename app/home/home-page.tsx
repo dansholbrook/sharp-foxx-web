@@ -35,6 +35,7 @@ import { useSignupEnabled } from '../signup-status';
 import { SchoolFinder } from './school-finder';
 import { SampleCard } from './sample-card';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay, scoresList } from './home-data';
+import { gamePath } from '../play/play-links';
 
 const BINGO_CARDS = 6;
 const SCORE_ROWS = 12;
@@ -144,10 +145,12 @@ function BingoGames({ load, now }: { load: Load<BingoDay | null>; now: Date }) {
 }
 
 // ---- more to play today -------------------------------------------------------------
-const GAMES: ReadonlyArray<{ key: keyof OpenToday; name: string; how: string; cta: string; path: string }> = [
-  { key: 'pickem', name: 'Pick’em', how: 'Pick the winner of every game tonight. A new slate opens each day at noon ET.', cta: 'Make my picks', path: '/contests' },
-  { key: 'oracle', name: 'Beat the Oracle', how: 'The Oracle picks one game a day. Agree or disagree, and see who was right.', cta: 'See today’s pick', path: '/arena/oracle' },
-  { key: 'trail', name: 'Foxx Trail', how: 'Pick one small-town game a day and collect pennants from across the map.', cta: 'Pick today’s stop', path: '/arena/trail' },
+// Pick'em and Score Squares go straight to the open contest when open-today names it,
+// else to the contests lobby (play/play-links.ts).
+const GAMES: ReadonlyArray<{ key: 'pickem' | 'oracle' | 'squares'; name: string; how: string; cta: string }> = [
+  { key: 'pickem', name: 'Pick’em', how: 'Pick the winner of every game tonight. A new slate opens each day at noon ET.', cta: 'Make my picks' },
+  { key: 'oracle', name: 'Beat the Oracle', how: 'The Oracle picks one game a day. Agree or disagree, and see who was right.', cta: 'See today’s pick' },
+  { key: 'squares', name: 'Score Squares', how: 'Claim a square on tonight’s game for 25 points. New fans start with 1,000.', cta: 'Pick my square' },
 ];
 
 // Only games the API says are open. Hidden while loading, when the read is missing or
@@ -160,15 +163,19 @@ function MoreToPlay({ load, signupOpen }: { load: Load<OpenToday>; signupOpen: b
     <section className="pubhome-section" aria-labelledby="home-more">
       <div className="pubhome-section-head">
         <h2 id="home-more" className="pubhome-section-title">More to play today</h2>
+        <Link href="/play" className="pubhome-section-link">Everything you can play <span aria-hidden="true">→</span></Link>
       </div>
       <ul className="pubhome-play-grid">
-        {open.map((g) => (
-          <li key={g.key} className="pubhome-play-item">
-            <h3 className="pubhome-play-name">{g.name}</h3>
-            <p className="pubhome-play-how">{g.how}</p>
-            <Link href={signupOpen ? joinHref(g.path) : loginHref(g.path)} className="pubhome-inline-link pubhome-play-cta">{g.cta}</Link>
-          </li>
-        ))}
+        {open.map((g) => {
+          const path = gamePath(g.key, load.value);
+          return (
+            <li key={g.key} className="pubhome-play-item">
+              <h3 className="pubhome-play-name">{g.name}</h3>
+              <p className="pubhome-play-how">{g.how}</p>
+              <Link href={signupOpen ? joinHref(path) : loginHref(path)} className="pubhome-inline-link pubhome-play-cta">{g.cta}</Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -289,7 +296,7 @@ function Footer() {
           Sharp<span className="wordmark__foxx">Foxx</span>
         </Link>
         <nav className="pubhome-footer-nav" aria-label="Footer">
-          <Link href="/games" className="pubhome-footer-link">Games</Link>
+          <Link href="/games" className="pubhome-footer-link">Scores</Link>
           <Link href="/rankings" className="pubhome-footer-link">Rankings</Link>
           <Link href="/login" className="pubhome-footer-link">Log in</Link>
           <Link href="/terms" className="pubhome-footer-link">Terms</Link>

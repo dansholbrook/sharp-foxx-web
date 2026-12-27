@@ -47,6 +47,19 @@ const NAV_ITEMS: NavItem[] = [
     roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
     group: 'section',
   },
+  // PLAY: ONE link in place of Contests and Arena (2026-12-27), straight after Feed. /play gathers what is
+  // open today -- Square Bingo, Pick'em, Beat the Oracle, Score Squares, Who Wins?,
+  // Nightly Draw -- and hides what isn't. /contests and /arena still work for old links
+  // and notifications; the menu marks Play as current on them (isNavCurrent). Every
+  // role, as Contests and Arena were: the backend's fan routes carry no @Roles and
+  // staff play along. Call, Scout Book, Foxx Trail and Bureau Clash are reachable by
+  // direct link only, on purpose.
+  {
+    href: '/play',
+    label: 'Play',
+    roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
+    group: 'section',
+  },
   // The college map (2k schools / 25.8k teams), open to everyone: a fan browses
   // for their school, staff plan territory over the rows we don't cover yet.
   // Sits next to Feed because it's the other "look around" surface -- both are
@@ -61,14 +74,15 @@ const NAV_ITEMS: NavItem[] = [
   // it's the "what can I watch tonight?" surface. Sits between Discover (browse
   // the map) and My games (the games you work), which is the honest reading of
   // it: another fan browse, one row above its staff-only namesake.
+  // Scores (2026-12-27; was "Games"): the schedule and results at /games.
   {
     href: '/games',
-    label: 'Games',
+    label: 'Scores',
     roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
     group: 'section',
   },
   // Rankings: Massey's men's college basketball team ratings, by association.
-  // A sports browse surface, so it sits beside Games -- NOT beside Leaderboard,
+  // A sports browse surface, so it sits beside Scores -- NOT beside Leaderboard,
   // which is fan POINTS. The two are different things that share a word for
   // "ordered list"; do not merge them. Every role, matching the backend's
   // GET /rankings/massey/cb (all authenticated roles). THIS NAV ITEM IS THE
@@ -76,31 +90,6 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/rankings',
     label: 'Rankings',
-    roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
-    group: 'section',
-  },
-  // Contests: browse open pick'em contests, enter, fill a pick sheet, follow the
-  // leaderboard. A play surface, so it carries a nav LINK for every role (unlike
-  // /picks + /leaderboard, whose pages are open to all but whose links are
-  // fan-only) — staff play too, and the backend puts no @Roles on the fan
-  // contest routes. Sits next to Games, the other browse-and-play surface.
-  {
-    href: '/contests',
-    label: 'Contests',
-    roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
-    group: 'section',
-  },
-  // The Arena: the free daily games — Beat the Oracle, the Foxx Trail, and
-  // whatever lands next. ONE nav item, and the hub at /arena is where a fan
-  // chooses; a link per game would grow the nav every time the Arena does, and
-  // would bury the category itself. Every role, same as Contests and for the
-  // same reason — the backend's fan routes carry no @Roles because the Arena is
-  // the free front door to the product, and staff play along. Sits directly
-  // after Contests: both are play surfaces, but this one is the DAILY one, so
-  // it leads the pair a fan opens out of habit.
-  {
-    href: '/arena',
-    label: 'Arena',
     roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
     group: 'section',
   },
@@ -239,6 +228,16 @@ export function landingFor(roles: string[]): string {
     if (roles.includes(role)) return href;
   }
   return '/feed';
+}
+
+// Is this menu link the page being shown? Exact match, except Play, which also covers
+// the pages it gathers: /play/*, every /contests page, and every /arena page but the
+// Call's (its desk is a staff Console page, and the fan side isn't open yet).
+const PLAY_PAGES = /^\/(play|contests)(\/|$)|^\/arena(\/(?!call(\/|$))|$)/;
+export function isNavCurrent(href: string, pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (href === '/play') return PLAY_PAGES.test(pathname);
+  return pathname === href;
 }
 
 export interface NavLink {

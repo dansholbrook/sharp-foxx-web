@@ -12,7 +12,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from './auth-context';
 import { usePoints } from './points-context';
 import { NotificationBell } from './notifications-context';
-import { navLinksFor } from './roles';
+import { isNavCurrent, navLinksFor } from './roles';
 import {
   getMasseyImportStatus, getNilReviewQueue, getReviewQueue, getSettleStatus,
   getIngestStatus, MASSEY_REVIEW_CHANGED, points, SETTLE_REVIEW_CHANGED,
@@ -535,7 +535,7 @@ export function AppNav() {
       <div className="nav-desk">
         <div className="nav-links nav-links--desktop">
           {sections.map((l) => (
-            <Link key={l.href} href={l.href} className="link-btn" aria-current={pathname === l.href ? 'page' : undefined}>
+            <Link key={l.href} href={l.href} className="link-btn" aria-current={isNavCurrent(l.href, pathname) ? 'page' : undefined}>
               {l.label}
             </Link>
           ))}
@@ -592,7 +592,7 @@ export function AppNav() {
 
           <nav className="nav-sheet__links">
             {sections.map((l) => (
-              <Link key={l.href} href={l.href} className="nav-sheet__link">
+              <Link key={l.href} href={l.href} className="nav-sheet__link" aria-current={isNavCurrent(l.href, pathname) ? 'page' : undefined}>
                 <span>{l.label}</span>
               </Link>
             ))}

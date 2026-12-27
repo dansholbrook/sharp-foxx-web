@@ -22,6 +22,7 @@ const BROWSE: RegExp[] = [
   /^\/schools\/[^/]+$/,
   /^\/rankings$/,
   /^\/terms$/,
+  /^\/play$/,            // Play (play/play-page.tsx), open to visitors since 2026-12-27
 ];
 
 // Ways in, and the pages around them. Logged-out by nature.
@@ -55,6 +56,7 @@ const NEW_LOOK: RegExp[] = [
   /^\/apply$/,
   /^\/g\/[^/]+$/,
   /^\/terms$/,
+  /^\/play(\/who-wins)?$/,
   /^\/feed$/,
   /^\/arena$/,
   /^\/arena\/(oracle|trail|bingo|clash|call|scout)$/,

@@ -9811,20 +9811,48 @@ export type SchoolLookupResult =
   | { kind: 'items'; items: SchoolLookupItem[] };
 
 // WHAT IS OPEN TODAY -- GET /arena/open-today (public, no token). NOT DEPLOYED YET
-// (home page spec, 2026-12-27). Yes/no per game, nothing else: no counts, no fan
-// data. 'missing' on 404, so the home page hides "More to play today".
-export interface OpenToday { pickem: boolean; oracle: boolean; trail: boolean }
+// (home page API spec, revised 2026-12-27). One yes/no per game -- can a fan act on it
+// right now -- plus the id of the contest to send Pick'em and Score Squares straight to
+// (squares: the open board that closes soonest). No counts, no fan data. 'missing' on
+// 404, so the home and Play pages hide what they would have shown. A body without all
+// five flags the pages read is an error, never a guess. trail is still sent by the API
+// for older builds of this page and is not read any more.
+export interface OpenToday {
+  pickem: boolean;
+  oracle: boolean;
+  squares: boolean;
+  predictions: boolean;
+  bingo: boolean;            // number-draw Bingo, shown to fans as Nightly Draw
+  pickemContestId: string | null;
+  squaresContestId: string | null;
+}
 export type OpenTodayResult = { kind: 'missing' } | { kind: 'ok'; open: OpenToday };
+
+const OPEN_TODAY_FLAGS = ['pickem', 'oracle', 'squares', 'predictions', 'bingo'] as const;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// An id only counts beside its flag: a contest id on a game that is not open is dropped.
+function openTodayId(flag: boolean, v: unknown): string | null {
+  return flag && typeof v === 'string' && UUID_RE.test(v) ? v : null;
+}
 
 export async function getOpenToday(): Promise<OpenTodayResult> {
   const res = await fetch(`${BASE}/arena/open-today`);
   if (res.status === 404) return { kind: 'missing' };
   if (!res.ok) throw await toError(res);
-  const b = (await res.json()) as Partial<OpenToday> | null;
-  if (!b || typeof b.pickem !== 'boolean' || typeof b.oracle !== 'boolean' || typeof b.trail !== 'boolean') {
+  const b = (await res.json()) as Record<string, unknown> | null;
+  if (!b || OPEN_TODAY_FLAGS.some((k) => typeof b[k] !== 'boolean')) {
     throw new Error('open today: unexpected response');
   }
-  return { kind: 'ok', open: { pickem: b.pickem, oracle: b.oracle, trail: b.trail } };
+  const flag = (k: (typeof OPEN_TODAY_FLAGS)[number]) => b[k] as boolean;
+  return {
+    kind: 'ok',
+    open: {
+      pickem: flag('pickem'), oracle: flag('oracle'), squares: flag('squares'),
+      predictions: flag('predictions'), bingo: flag('bingo'),
+      pickemContestId: openTodayId(flag('pickem'), b.pickemContestId),
+      squaresContestId: openTodayId(flag('squares'), b.squaresContestId),
+    },
+  };
 }
 
 export async function lookupSchools(q: string, signal?: AbortSignal): Promise<SchoolLookupResult> {

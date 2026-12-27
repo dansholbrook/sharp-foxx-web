@@ -61,6 +61,7 @@ import Link from 'next/link';
 import { isJoinLandingPath, useAuth } from './auth-context';
 import { AppNav } from './nav';
 import { isBrowsePage, isPublicPage } from './public-paths';
+import { isNavCurrent } from './roles';
 import { useSignupEnabled } from './signup-status';
 import { EntryLink, SignInLink, SignUpLink } from './sign-in-link';
 import { WordmarkText } from './wordmark';
@@ -121,13 +122,13 @@ function SearchBar() {
   );
 }
 
-// ---- THE LOGGED-OUT BAR. Contests and Arena need a session: their pages send a
-// logged-out visitor to /login and bring them back after (safe-next.ts). ----
+// ---- THE LOGGED-OUT BAR. Play (2026-12-27) replaces Contests and Arena and is open
+// to visitors; each game's button on it goes through sign-up and on to the game
+// (play/play-links.ts). Games is shown as Scores. ----
 const PUBLIC_NAV = [
-  { href: '/games', label: 'Games' },
+  { href: '/play', label: 'Play' },
+  { href: '/games', label: 'Scores' },
   { href: '/rankings', label: 'Rankings' },
-  { href: '/contests', label: 'Contests' },
-  { href: '/arena', label: 'Arena' },
 ];
 
 // Log in, and back to this page after -- except from home, which a signed-in visitor
@@ -185,7 +186,7 @@ function PublicBar({ pathname, signupOpen }: { pathname: string; signupOpen: boo
         key={l.href}
         href={l.href}
         className={className}
-        aria-current={pathname === l.href ? 'page' : undefined}
+        aria-current={isNavCurrent(l.href, pathname) ? 'page' : undefined}
         // Tapping the page you are on changes no pathname, so close here too.
         onClick={() => setMenuOpen(false)}
       >

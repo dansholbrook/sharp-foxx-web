@@ -25855,3 +25855,86 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
   .sqb-cell { padding: 6px 0; font-size: 11px; letter-spacing: -0.02em; }
   .sqb-cell--hit { font-weight: 500; }
 }
+
+/* ---- THE PLAY PAGE (2026-12-27, play/play-page.tsx) and /play/who-wins. Built on the
+   home page's .pubhome classes; only what is new is here. Appended at the end so it
+   wins over the .pubhome rules it shares specificity with (source order decides).
+   Phone rules checked: `main { padding }` and `main table` (767px) do not reach it --
+   .pubhome-main outranks the bare element and the page has no table -- and the gold
+   serif h1-h3 are reset by `.pubhome :where(h1, h2, h3)`. ---- */
+.play-head { padding-top: var(--sf-gap); }
+.play-title { margin: 0; font-size: clamp(36px, 4.4vw, 64px); line-height: 1.04; font-weight: 900; letter-spacing: -0.03em; }
+
+/* Tonight: bingo, wider, with Pick'em beside it, both the same height on desktop;
+   one column when either is alone. */
+.play-tonight { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.play-tonight--one { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.play-panel { background: var(--sf-card); border-radius: var(--sf-radius-card); padding: 24px; min-width: 0; display: flex; flex-direction: column; }
+.play-panel-name { margin: 0; font-size: 26px; font-weight: 800; }
+.play-panel-how { margin: 10px 0 0; color: var(--sf-text-muted); font-size: 17px; line-height: 1.5; }
+.play-panel-cta { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 12px; }
+/* Pick'em's button sits at the foot of its panel when the panel is stretched. */
+.play-panel--pickem .play-panel-cta { margin-top: auto; padding-top: 20px; }
+.play-panel .pubhome-btn-primary-lg, .play-btn-outline { min-height: 52px; padding: 0 22px; font-size: 17px; }
+.play-btn-outline { font-weight: 700; }
+
+/* Bingo: the white sheet of the home page's sample card (.pubhome-card), navy text. */
+.play-panel--bingo { background: #fff; color: var(--sf-ground); border-radius: 18px; }
+.play-panel--bingo .play-panel-how { color: #4A5568; }
+.play-bingo-body { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.play-bingo-copy { min-width: 0; }
+
+/* The small BINGO grid: decoration (aria-hidden), the sample card's pale cells and
+   Blaze free square in miniature. A grid of spans, not a table, so the phone rule
+   `main table` can never reach it. */
+.play-mini { flex: none; display: grid; grid-template-columns: repeat(5, 26px); gap: 3px; }
+.play-mini-letter { text-align: center; font-size: 15px; font-weight: 900; color: var(--sf-ground); line-height: 1.2; }
+.play-mini-cell { height: 26px; border-radius: 5px; background: #E8EDF4; display: flex; align-items: center; justify-content: center; font-size: 6px; font-weight: 800; letter-spacing: 0.02em; }
+.play-mini-cell.is-free { background: var(--sf-blaze); color: var(--sf-ground); }
+
+/* The bingo games: each row is the link to that game's card. Names wrap; the time
+   wraps under the name before anything is cut. */
+.play-bingo-list { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid #E2E8F0; }
+.play-bingo-game {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 16px; row-gap: 2px;
+  min-height: 56px; padding: 10px 0; border-bottom: 1px solid #E2E8F0;
+  color: var(--sf-ground); text-decoration: none;
+}
+.play-bingo-name { font-weight: 600; overflow-wrap: anywhere; }
+.play-bingo-when { color: #4A5568; white-space: nowrap; }
+.play-bingo-game:hover { color: var(--sf-ground); text-decoration: none; }
+.play-bingo-game:hover .play-bingo-name { text-decoration: underline; }
+/* Navy, not Blaze: small Blaze text on white is too faint to read. */
+.play-bingo-more { display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; margin-top: 8px; color: var(--sf-ground); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.play-bingo-more:hover { color: var(--sf-ground); }
+.play-panel--bingo a:focus-visible { outline: 2px solid var(--sf-ground); outline-offset: 2px; }
+
+/* More to play today: four across on a wide screen, two on a tablet, one on a phone. */
+.play-more-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+.play-more-grid .pubhome-play-cta { gap: 0.3em; }
+
+/* Nothing open, and the Who Wins? landing's messages. */
+.play-closed { max-width: 640px; }
+.play-closed-title { margin: 0; font-size: clamp(22px, 2vw, 28px); font-weight: 800; line-height: 1.2; }
+.play-closed-text { margin-top: 8px; font-size: 17px; line-height: 1.5; }
+.play .error { margin: 0 0 8px; }
+
+@media (max-width: 1023px) {
+  .play-tonight { grid-template-columns: minmax(0, 1fr); }
+  .play-tonight--one { max-width: none; }
+  .play-more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .play-mini { display: none; }
+}
+@media (max-width: 640px) {
+  .play-more-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .play-panel { padding: 20px 16px; }
+  .play-panel-cta .pubhome-btn-primary-lg, .play-panel-cta .play-btn-outline { width: 100%; }
+}
+
+/* A game's predictions board when a fan arrives at #predictions (Who Wins?): a little
+   room above its heading, and no focus ring on the section itself, which takes focus
+   only so the keyboard carries on from it (predictions.tsx). */
+.predict-section { scroll-margin-top: 16px; }
+.predict-section:focus { outline: none; }
