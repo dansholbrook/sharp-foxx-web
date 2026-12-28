@@ -13,7 +13,9 @@
 //   - matching schools, one per school, with city and state so the St. Thomases
 //     can be told apart (the API never returns a team row with no school);
 //   - for the picked school, each basketball team, labelled Men's or Women's, its
-//     next game (or "No upcoming games"), a "Get my card" button only when the API
+//     next game (or "No upcoming games"; for a women's team, "Women's games aren't on
+//     SharpFoxx yet", because no women's feed is on, so "no upcoming games" would be a
+//     wrong fact about the team), a "Get my card" button only when the API
 //     says that game offers a Square Bingo card now, and a link to the team page.
 //
 // KEYBOARD: the ARIA 1.2 combobox pattern. Down/Up move through the list, Enter
@@ -63,7 +65,7 @@ function TeamRow({ t }: { t: SchoolLookupTeam }) {
           <span className="pubhome-finder-when">{gameWhen(g)}</span>
         </p>
       ) : (
-        <p className="pubhome-muted">No upcoming games.</p>
+        <p className="pubhome-muted">{t.gender === 'womens' ? 'Women’s games aren’t on SharpFoxx yet.' : 'No upcoming games.'}</p>
       )}
       <div className="pubhome-finder-actions">
         {g && g.bingo && (
