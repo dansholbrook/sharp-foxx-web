@@ -58,6 +58,7 @@ import {
   getSquareBingoPoints,
   getSquareBingoResolution,
   squareBingoPoints,
+  squareBingoFourCorners,
   hasKickedOff,
   issueSquareBingoCard,
   squareBingoUnresolvableLabel,
@@ -70,6 +71,7 @@ import {
   SquareBingoResolution,
 } from '../../../api';
 import { beforeCardLine, cardPointsLine } from '../../../square-bingo-points';
+import { cornerWords, fourCornersLine, liveBandText, resultsSource } from '../../../square-bingo-four-corners';
 import { exactSummary, SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns, SquareWins } from './square-card';
 import { fanError } from '../../../fan-error';
 
@@ -230,6 +232,8 @@ export default function SquareBingoPage() {
   const phase = event ? phaseOf(event, resolution) : null;
   const points = card ? squareBingoPoints(card.points) : null;
   const pointsLine = cardPointsLine(points);
+  const fourCorners = card ? squareBingoFourCorners(card.fourCorners) : null;
+  const fcLine = fourCornersLine(fourCorners);
   const beforeLine = beforeCardLine(beforePoints);
 
   return (
@@ -305,8 +309,7 @@ export default function SquareBingoPage() {
           <VerifyReminder token={token} verification={event.verification} />
           {phase === 'live' && (
             <p className="sqb-band sqb-band--live">
-              The game is on. Live tracking isn’t built yet, so squares don’t light up
-              during play — your card settles from the final box score.
+              {liveBandText(fourCorners)}
             </p>
           )}
           {/* How a square counts, shown while the fan checks it against the scoreboard --
@@ -353,6 +356,28 @@ export default function SquareBingoPage() {
               {pointsLine.text}
             </p>
           )}
+          {/* FOUR CORNERS AT HALFTIME (square-bingo-four-corners.ts): its rule, then at the
+              break each corner's result in words. Shown whatever the phase: a halftime
+              decision stands at the final. */}
+          {fcLine && fourCorners && (
+            <div className={`sqb-band sqb-band--fc sqb-band--fc-${fcLine.tone}`} role="status">
+              <p>{fcLine.text}</p>
+              {fourCorners.status !== 'waiting' && fourCorners.status !== 'cannot-win' && (
+                <ul className="sqb-fc__list">
+                  {fourCorners.corners.map((c) => {
+                    const cell = card.cells[c.index];
+                    return (
+                      <li key={c.index} className={`sqb-fc__item sqb-fc__item--${c.result ?? 'waiting'}${c.counted ? ' sqb-fc__item--counted' : ''}`}>
+                        <span className="sqb-fc__name">{cell && !cell.free ? cell.short : c.squareId}</span>
+                        <span className="sqb-fc__state">{cornerWords(c)}</span>
+                        {c.result === 'unchecked' && c.whyNotChecked && <span className="sqb-fc__why">{c.whyNotChecked}</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
           {phase === 'final' && resolution && <SquareWins card={card} resolution={resolution} />}
           {phase === 'final' && resolution && (
             <p className="sqb-band sqb-band--final">
@@ -377,7 +402,7 @@ export default function SquareBingoPage() {
             {points && points.state !== 'not_eligible'
               ? 'Free play. Winning cards earn points (no cash value). '
               : 'Free play · points only · no cash value. '}
-            Results come from the game’s final box score; tapping a square only shows it.
+            {resultsSource(fourCorners)} Tapping a square only shows it.
           </p>
         </>
       )}

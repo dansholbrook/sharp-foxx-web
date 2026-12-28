@@ -8348,6 +8348,67 @@ export interface SquareBingoCard {
   // build from before points (2026-12-28) does not send it. Read it through
   // squareBingoPoints(), never directly, so a missing or malformed block is just null.
   points?: unknown;
+  // FOUR CORNERS AT HALFTIME (API square-bingo-four-corners.service.ts, 2026-12-29). When
+  // this card's Four Corners is decided: 'final' (an end-of-game pattern, every older card),
+  // 'halftime' (decided at the break, its own points) or 'none' (dealt after tip-off: it
+  // cannot win Four Corners). OPTIONAL: older API builds send neither. Read fourCorners
+  // through squareBingoFourCorners(), never directly.
+  fourCornersRule?: SquareBingoFourCornersRule;
+  fourCorners?: unknown;
+}
+
+// ---- Four Corners at halftime (API 2026-12-29) --------------------------------------
+// All four corners by halftime wins the server's winPoints (50), separate from a full-game
+// bingo. One corner the server could not check counts for the fan, and the card says so;
+// two or more, or any miss, and it does not win. Decided once, never taken back.
+export type SquareBingoFourCornersRule = 'final' | 'halftime' | 'none';
+export type SquareBingoFourCornersStatus = 'cannot-win' | 'waiting' | 'won' | 'not-won';
+export interface SquareBingoFourCornersCorner {
+  index: number;
+  squareId: string;
+  threshold: number;
+  result: 'hit' | 'miss' | 'unchecked' | null; // null = not decided yet
+  counted: boolean; // the one unchecked corner counted for the fan
+  whyNotChecked: string | null; // the server's sentence, shown as written
+}
+export interface SquareBingoFourCorners {
+  rule: 'halftime' | 'none';
+  status: SquareBingoFourCornersStatus;
+  winPoints: number;
+  corners: SquareBingoFourCornersCorner[];
+  unchecked: number;
+  points: { state: 'paid' | 'over_limit' | 'off' | 'none'; amount: number | null } | null;
+  decidedAt: string | null;
+}
+const FC_STATUSES: readonly string[] = ['cannot-win', 'waiting', 'won', 'not-won'];
+const FC_RESULTS: readonly unknown[] = ['hit', 'miss', 'unchecked', null];
+const FC_POINTS: readonly string[] = ['paid', 'over_limit', 'off', 'none'];
+export function squareBingoFourCorners(raw: unknown): SquareBingoFourCorners | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const f = raw as Record<string, unknown>;
+  const whole = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+  if (f.rule !== 'halftime' && f.rule !== 'none') return null;
+  if (typeof f.status !== 'string' || !FC_STATUSES.includes(f.status) || !whole(f.winPoints) || !whole(f.unchecked)) return null;
+  if (!Array.isArray(f.corners)) return null;
+  const corners: SquareBingoFourCornersCorner[] = [];
+  for (const c of f.corners as Record<string, unknown>[]) {
+    if (!c || !whole(c.index) || typeof c.squareId !== 'string' || !whole(c.threshold) || !FC_RESULTS.includes(c.result)) return null;
+    corners.push({
+      index: c.index as number, squareId: c.squareId, threshold: c.threshold as number,
+      result: c.result as SquareBingoFourCornersCorner['result'], counted: c.counted === true,
+      whyNotChecked: typeof c.whyNotChecked === 'string' ? c.whyNotChecked : null,
+    });
+  }
+  let points: SquareBingoFourCorners['points'] = null;
+  if (f.points && typeof f.points === 'object') {
+    const p = f.points as Record<string, unknown>;
+    if (typeof p.state !== 'string' || !FC_POINTS.includes(p.state)) return null;
+    points = { state: p.state as 'paid', amount: whole(p.amount) ? (p.amount as number) : null };
+  }
+  return {
+    rule: f.rule, status: f.status as SquareBingoFourCornersStatus, winPoints: f.winPoints as number, corners,
+    unchecked: f.unchecked as number, points, decidedAt: typeof f.decidedAt === 'string' ? f.decidedAt : null,
+  };
 }
 
 // ---- Square Bingo points (API 2026-12-28) ------------------------------------------
@@ -8400,7 +8461,9 @@ export type SquareBingoVoidReason =
   | 'players-unpublished'
   | 'score-only-team-row'
   | 'periods-incomplete'
-  | 'minutes-unreconciled';
+  | 'minutes-unreconciled'
+  | 'halftime-only'
+  | 'not-checked';
 
 export type SquareBingoUnresolvable =
   | 'not-final'
@@ -8572,6 +8635,10 @@ export function squareBingoVoidLabel(reason: string): string {
       return 'The half-by-half scores are incomplete.';
     case 'minutes-unreconciled':
       return 'A team’s player minutes don’t add up, so minutes can’t be trusted.';
+    case 'halftime-only':
+      return 'This corner is decided at halftime, and it wasn’t decided.';
+    case 'not-checked':
+      return 'This corner couldn’t be checked at halftime.';
     default:
       return 'This square could not be judged.';
   }

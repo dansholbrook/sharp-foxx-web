@@ -40,11 +40,13 @@ import {
   squareBingoPatternsKnown,
   squareBingoVoidLabel,
   squareBingoWins,
+  squareBingoFourCorners,
   SquareBingoCard,
   SquareBingoCellResult,
   SquareBingoResolution,
   SquareBingoSquareCell,
 } from '../../../api';
+import { cornerMark, cornerWords, fourCornersLegendNote, resultsSource } from '../../../square-bingo-four-corners';
 
 // What the page knows about the game, as the card must render it.
 //   pretip   before tip-off: nothing to show but the squares
@@ -151,6 +153,11 @@ export function SquareCard({
 }) {
   const settled = phase === 'final' ? resolution : null;
   const online = cellsOnCompletedLines(card, settled);
+  // FOUR CORNERS AT HALFTIME: a decided corner shows its halftime result from the break on
+  // -- the server's, never worked out here. At the final the resolution carries the same
+  // result for the cell, so the badge stays and the cell takes the usual daub.
+  const fc = squareBingoFourCorners(card.fourCorners);
+  const fcCorner = new Map((fc?.corners ?? []).filter((c) => c.result !== null).map((c) => [c.index, c]));
 
   return (
     <div className="sqb-grid" role="group" aria-label="Your square bingo card">
@@ -163,6 +170,7 @@ export function SquareCard({
           );
         }
         const r = resultOf(settled, cell.index);
+        const fcc = fcCorner.get(cell.index);
         const cls = [
           'sqb-cell',
           r ? `sqb-cell--${r.result}` : '',
@@ -170,10 +178,12 @@ export function SquareCard({
           online.has(cell.index) ? 'sqb-cell--online' : '',
           cell.corner ? 'sqb-cell--corner' : '',
           selected === cell.index ? 'sqb-cell--selected' : '',
+          fcc && !r ? `sqb-cell--fc-${fcc.result}` : '',
+          fcc?.counted ? 'sqb-cell--fc-counted' : '',
         ]
           .filter(Boolean)
           .join(' ');
-        const state = r ? resultWords(r, card.pushesFill, cell.exactFill) : phaseWords(phase);
+        const state = r ? resultWords(r, card.pushesFill, cell.exactFill) : fcc ? `Four Corners: ${cornerWords(fcc)}.` : phaseWords(phase);
         return (
           <button
             key={cell.index}
@@ -184,6 +194,7 @@ export function SquareCard({
             onClick={() => onSelect(selected === cell.index ? null : cell.index)}
           >
             <span className="sqb-cell__label">{cell.short}</span>
+            {fcc && cornerMark(fcc) && <span className="sqb-cell__fc" aria-hidden="true">{cornerMark(fcc)}</span>}
             {/* THE LIVE SLOT, DRAWN EMPTY ON PURPOSE. Mid-game this is where a
                 cell will show progress toward its threshold and a provisional or
                 confirmed daub (sharp-foxx-api docs/square-bingo/FINDINGS.md §19). Nothing feeds
@@ -212,22 +223,30 @@ export function SquareDetail({
   selected: number | null;
 }) {
   const cell = selected === null ? null : card.cells[selected];
+  const fc = squareBingoFourCorners(card.fourCorners);
   if (!cell || cell.free) {
     return (
       <p className="sqb-detail sqb-detail--empty">
-        Tap a square to read it in full. Tapping only shows a square — results come
-        from the game’s box score after the final.
+        Tap a square to read it in full. Tapping only shows a square. {resultsSource(fc)}
       </p>
     );
   }
   const r = resultOf(phase === 'final' ? resolution : null, cell.index);
+  // A Four Corners corner on a halftime card: its halftime state, never "settles after the final".
+  const fcc = fc?.rule === 'halftime' ? fc.corners.find((c) => c.index === cell.index) ?? null : null;
   return (
     <section className="sqb-detail" aria-live="polite">
       <p className="sqb-detail__text">{cell.text}</p>
       <p className={`sqb-detail__state${r ? ` sqb-detail__state--${r.result}` : ''}`}>
-        {r ? resultWords(r, card.pushesFill, cell.exactFill) : phaseWords(phase)}
+        {r ? resultWords(r, card.pushesFill, cell.exactFill) : fcc ? cornerWords(fcc) : phaseWords(phase)}
       </p>
-      {cell.corner && (
+      {fcc ? (
+        <p className="sqb-detail__meta">
+          Four Corners square: decided at the halftime horn from the first-half stats, and final then.
+          {fcc.whyNotChecked ? ` ${fcc.whyNotChecked}` : ''}
+          {fcc.counted ? ' It couldn’t be checked, so it counts for you (one per card).' : ''}
+        </p>
+      ) : cell.corner && (
         <p className="sqb-detail__meta">
           {cell.corner === 'stand-in' ? 'Corner square (a stand-in)' : 'Corner square'}
         </p>
@@ -249,6 +268,8 @@ export function SquareList({
   phase: SquareCardPhase;
 }) {
   const squares = card.cells.filter((c): c is SquareBingoSquareCell => !c.free);
+  const fc = squareBingoFourCorners(card.fourCorners);
+  const fcAt = (i: number) => (fc?.rule === 'halftime' ? fc.corners.find((c) => c.index === i && c.result !== null) ?? null : null);
   return (
     <details className="sqb-list">
       <summary className="sqb-list__toggle">Show all 24 squares</summary>
@@ -263,7 +284,8 @@ export function SquareList({
                 Row {row}, square {col}
               </span>
               <span className="sqb-list__text">{cell.text}</span>
-              {r && <span className="sqb-list__state">{resultWords(r, card.pushesFill, cell.exactFill)}</span>}
+              {r ? <span className="sqb-list__state">{resultWords(r, card.pushesFill, cell.exactFill)}</span>
+                : fcAt(cell.index) && <span className="sqb-list__state">Four Corners: {cornerWords(fcAt(cell.index)!)}</span>}
             </li>
           );
         })}
@@ -350,11 +372,16 @@ export function SquarePatterns({
     );
   }
   const settled = phase === 'final' ? resolution : null;
+  const fc = squareBingoFourCorners(card.fourCorners);
+  const fcNote = fourCornersLegendNote(fc);
   return (
     <section className="sqb-patterns">
       <ul className="sqb-patterns__list">
         {Object.entries(card.patternMasks).map(([key, masks]) => {
-          const won = settled?.patterns[key] === true;
+          // Four Corners on a halftime card is the halftime game, won from the fourCorners block;
+          // on a post-tip card it can't be won. Either way not the full-game pattern.
+          const fcKey = key === 'four_corners' && fcNote !== null;
+          const won = fcKey ? fc?.status === 'won' : settled?.patterns[key] === true;
           // Straight Line has twelve instances; its diagram shows one and says so.
           const many = masks.length > 1;
           return (
@@ -363,6 +390,7 @@ export function SquarePatterns({
               <span className="sqb-pattern__name">
                 {SQUARE_BINGO_PATTERN_LABELS[key]}
                 {many && <span className="sqb-pattern__note">any of {masks.length}</span>}
+                {fcKey && <span className="sqb-pattern__note">{fcNote}</span>}
               </span>
               {won && <span className="sqb-pattern__won">won</span>}
             </li>
