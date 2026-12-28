@@ -24,18 +24,22 @@
 // your school are hidden, the headline is the generic one, and "Get my free card"
 // goes to sign-up. On localhost, ?mock=<scenario> shows every state (home-mock.ts).
 //
+// WHERE THE BUTTONS GO: the same helper as the Play page (play/play-links.ts). A bingo
+// button goes to that game's card screen, through /join?next=... when logged out (the
+// join page offers "Sign in" with the same next while sign-up is closed). The hero's
+// button, before any bingo game is known, goes to /join.
+//
 // Colours: the --sf-* tokens and .sf-page (look.tsx), plus the .pubhome section in
 // globals.css. Blaze is the one accent; Spark (--sf-live) means LIVE only.
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BingoFeedItem, EventListItem, etTime, OpenToday, SQUARE_BINGO_PATTERN_LABELS, startLabel, teamLabel } from '../api';
-import { joinHref, loginHref } from '../safe-next';
-import { useSignupEnabled } from '../signup-status';
+import { useAuth } from '../auth-context';
 import { SchoolFinder } from './school-finder';
 import { SampleCard } from './sample-card';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay, scoresList } from './home-data';
-import { gamePath } from '../play/play-links';
+import { bingoCardHref, gamePath, playHref } from '../play/play-links';
 
 const BINGO_CARDS = 6;
 const SCORE_ROWS = 12;
@@ -75,12 +79,12 @@ function possessive(word: string): string {
 }
 
 // ---- hero + sample card ---------------------------------------------------------
-function Hero({ day, now, signupOpen }: { day: BingoDay | null; now: Date; signupOpen: boolean }) {
+function Hero({ day, now, signedIn }: { day: BingoDay | null; now: Date; signedIn: boolean }) {
   const first = day?.games[0] ?? null;
   const title = first && day ? `Play free bingo on ${possessive(dayWord(first, day.day, now))} game.` : 'Play free bingo on college basketball.';
-  // The next game that has bingo; with none known (reads missing, loading, failed or
-  // empty), sign-up -- or log in when sign-up is closed.
-  const href = first ? `/games/${first.id}` : signupOpen ? '/join' : '/login';
+  // The next game that has bingo: its card. With none known (loading, missing, failed
+  // or empty): /join, which offers "Sign in" too while sign-up is closed.
+  const href = first ? bingoCardHref(first.id, signedIn) : signedIn ? '/play' : '/join';
   return (
     <section className="pubhome-hero pubhome-hero--bingo" aria-labelledby="home-hero-title">
       <div className="pubhome-hero-copy">
@@ -99,7 +103,7 @@ function Hero({ day, now, signupOpen }: { day: BingoDay | null; now: Date; signu
 }
 
 // ---- bingo games ------------------------------------------------------------------
-function BingoGames({ load, now }: { load: Load<BingoDay | null>; now: Date }) {
+function BingoGames({ load, now, signedIn }: { load: Load<BingoDay | null>; now: Date; signedIn: boolean }) {
   if (load.state === 'missing') return null;
   const day = load.state === 'ok' ? load.value : null;
   const first = day?.games[0] ?? null;
@@ -128,7 +132,7 @@ function BingoGames({ load, now }: { load: Load<BingoDay | null>; now: Date }) {
                     <h3 className="pubhome-bingo-name">{name}</h3>
                     <p className="pubhome-bingo-when">{bingoWhen(e, now)}</p>
                   </div>
-                  <Link href={`/games/${e.id}`} className="pubhome-btn-primary" aria-label={`Get my card for ${name}`}>Get my card</Link>
+                  <Link href={bingoCardHref(e.id, signedIn)} className="pubhome-btn-primary" aria-label={`Get my card for ${name}`}>Get my card</Link>
                 </li>
               );
             })}
@@ -155,7 +159,7 @@ const GAMES: ReadonlyArray<{ key: 'pickem' | 'oracle' | 'squares'; name: string;
 
 // Only games the API says are open. Hidden while loading, when the read is missing or
 // fails (logged in development), and when nothing is open: never a guess.
-function MoreToPlay({ load, signupOpen }: { load: Load<OpenToday>; signupOpen: boolean }) {
+function MoreToPlay({ load, signedIn }: { load: Load<OpenToday>; signedIn: boolean }) {
   if (load.state !== 'ok') return null;
   const open = GAMES.filter((g) => load.value[g.key]);
   if (open.length === 0) return null;
@@ -172,7 +176,7 @@ function MoreToPlay({ load, signupOpen }: { load: Load<OpenToday>; signupOpen: b
             <li key={g.key} className="pubhome-play-item">
               <h3 className="pubhome-play-name">{g.name}</h3>
               <p className="pubhome-play-how">{g.how}</p>
-              <Link href={signupOpen ? joinHref(path) : loginHref(path)} className="pubhome-inline-link pubhome-play-cta">{g.cta}</Link>
+              <Link href={playHref(path, signedIn)} className="pubhome-inline-link pubhome-play-cta">{g.cta}</Link>
             </li>
           );
         })}
@@ -308,18 +312,20 @@ function Footer() {
 }
 
 export function HomePage() {
-  // null (unknown) and false both read as closed (signup-status.ts).
-  const signupOpen = useSignupEnabled() === true;
+  // A signed-in visitor is normally redirected before this page draws (app/page.tsx);
+  // the buttons still follow the session, as on the Play page.
+  const { token } = useAuth();
+  const signedIn = !!token;
   const [now] = useState(() => new Date());
   const { bingo, open, today } = useHomeData(now);
   return (
     <div className="pubhome">
       <main className="pubhome-main">
-        <Hero day={bingo.state === 'ok' ? bingo.value : null} now={now} signupOpen={signupOpen} />
+        <Hero day={bingo.state === 'ok' ? bingo.value : null} now={now} signedIn={signedIn} />
         {/* Renders nothing until the API serves GET /school-lookup. */}
         <SchoolFinder />
-        <BingoGames load={bingo} now={now} />
-        <MoreToPlay load={open} signupOpen={signupOpen} />
+        <BingoGames load={bingo} now={now} signedIn={signedIn} />
+        <MoreToPlay load={open} signedIn={signedIn} />
         <JustHappened />
         <Scores today={today} bingo={bingo} />
       </main>

@@ -25938,3 +25938,26 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
    only so the keyboard carries on from it (predictions.tsx). */
 .predict-section { scroll-margin-top: 16px; }
 .predict-section:focus { outline: none; }
+
+/* ---- .sqb-entry--gated — LOGGED OUT, the game page's bingo box (2026-12-28): the
+   title and line on the left, one clear "Get my free card" button on the right (to
+   /join, then the card -- play/play-links.ts). Below 480px the button takes the full
+   width under the text. Appended here so it follows .sf-page .sqb-entry above. */
+.sqb-entry--gated {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title cta" "sub cta";
+  align-items: center;
+  gap: 4px 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--sf-radius-card, 10px);
+  background: var(--panel);
+}
+.sqb-entry--gated .sqb-entry__title { grid-area: title; }
+.sqb-entry--gated .sqb-entry__sub { grid-area: sub; }
+.sqb-entry--gated .sqb-entry__cta { grid-area: cta; min-height: 48px; padding: 0 22px; font-size: 16px; }
+@media (max-width: 480px) {
+  .sqb-entry--gated { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "sub" "cta"; }
+  .sqb-entry--gated .sqb-entry__cta { width: 100%; margin-top: 8px; }
+}

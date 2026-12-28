@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { SignInLink } from './sign-in-link';
+import { bingoCardHref, bingoCardPath } from './play/play-links';
 import {
   etDateTime,
   eventStatusLabel,
@@ -22,7 +22,7 @@ import {
   SquareBingoCardListItem,
 } from './api';
 
-export const squareBingoCardHref = (eventId: string) => `/arena/square-bingo/${encodeURIComponent(eventId)}`;
+export const squareBingoCardHref = bingoCardPath;
 
 // What the fan came to find out: did it win, or what is it waiting for.
 export function cardOutcome(
@@ -169,11 +169,12 @@ export function SquareBingoEntry({ token, event }: { token: string | null; event
     if (!open) return null;
     return (
       <section className="sqb-entry sqb-entry--gated">
-        <SignInLink className="sqb-entry__link">
-          <span className="sqb-entry__title">Bingo</span>
-          <span className="sqb-entry__sub">{before ? 'A free card for this game, before tip-off' : 'A card for this game'}</span>
-          <span className="sqb-entry__action">Sign in to play →</span>
-        </SignInLink>
+        <span className="sqb-entry__title">Bingo</span>
+        <span className="sqb-entry__sub">{before ? 'A free card for this game, before tip-off' : 'A card for this game'}</span>
+        {/* The home page's and Play page's destination (play/play-links.ts): /join, then the card. */}
+        <Link href={bingoCardHref(id, false)} className="pubhome-btn-primary sqb-entry__cta" aria-label="Get my free card for this game">
+          Get my free card
+        </Link>
       </section>
     );
   }

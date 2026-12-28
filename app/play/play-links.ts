@@ -11,11 +11,14 @@
 //                  a question open, scrolled to its board (play/who-wins/page.tsx)
 //   Nightly Draw   /arena/bingo, tonight's draw and the card button
 //
-// Signed out, the button goes through sign-up (or log in, when sign-up is closed) and
-// on to the same path afterwards (safe-next.ts). Signed in, it goes straight there.
+// Signed out, the button goes to /join?next=<path> (safe-next.ts): the sign-up form, or,
+// while sign-up is closed, the page's "Sign in" link, which carries the same next. Either
+// way the visitor lands on the game afterwards. Signed in, it goes straight there.
+// ONE RULE FOR EVERY PAGE: the home page and the Play page both call playHref /
+// bingoCardHref, so a button cannot go somewhere different on one of them (2026-12-28,
+// when the home page's bingo buttons still went to the game page).
 import type { OpenToday } from '../api';
-import { joinHref, loginHref } from '../safe-next';
-import { squareBingoCardHref } from '../square-bingo-mine';
+import { joinHref } from '../safe-next';
 
 export type GameKey = 'pickem' | 'oracle' | 'squares' | 'predictions' | 'bingo';
 
@@ -34,11 +37,14 @@ export function gamePath(key: GameKey, open: OpenToday): string {
   }
 }
 
-export const bingoCardPath = squareBingoCardHref;
+// The card screen for a game. square-bingo-mine.tsx re-exports it as squareBingoCardHref.
+export const bingoCardPath = (eventId: string) => `/arena/square-bingo/${encodeURIComponent(eventId)}`;
 
-// signupOpen: true, false, or null while unknown. Null reads as closed, the convention
-// in signup-status.ts, so the button goes to log in rather than to a closed sign-up.
-export function playHref(path: string, signedIn: boolean, signupOpen: boolean | null): string {
-  if (signedIn) return path;
-  return signupOpen === true ? joinHref(path) : loginHref(path);
+export function playHref(path: string, signedIn: boolean): string {
+  return signedIn ? path : joinHref(path);
+}
+
+// The Bingo card for a game: the card screen, through /join when signed out.
+export function bingoCardHref(eventId: string, signedIn: boolean): string {
+  return playHref(bingoCardPath(eventId), signedIn);
 }

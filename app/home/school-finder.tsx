@@ -24,6 +24,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { etDateTime, SchoolLookupItem, SchoolLookupTeam } from '../api';
+import { useAuth } from '../auth-context';
+import { bingoCardHref } from '../play/play-links';
 import { homeSource } from './home-data';
 
 const MIN_QUERY = 2;
@@ -51,6 +53,7 @@ function gameWhen(g: NonNullable<SchoolLookupTeam['nextGame']>): string {
 function TeamRow({ t }: { t: SchoolLookupTeam }) {
   const label = t.gender === 'womens' ? 'Women’s basketball' : 'Men’s basketball';
   const g = t.nextGame;
+  const { token } = useAuth();
   return (
     <li className="pubhome-finder-team">
       <h4 className="pubhome-finder-team-name">{label}</h4>
@@ -64,7 +67,7 @@ function TeamRow({ t }: { t: SchoolLookupTeam }) {
       )}
       <div className="pubhome-finder-actions">
         {g && g.bingo && (
-          <Link href={`/games/${g.eventId}`} className="pubhome-btn-primary">Get my card</Link>
+          <Link href={bingoCardHref(g.eventId, !!token)} className="pubhome-btn-primary">Get my card</Link>
         )}
         <Link href={`/teams/${t.teamId}`} className="pubhome-inline-link">{label} team page</Link>
       </div>

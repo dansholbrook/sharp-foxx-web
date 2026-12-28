@@ -28,7 +28,6 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { etDateKey, EventListItem, OpenToday, teamLabel } from '../api';
 import { useAuth } from '../auth-context';
-import { useSignupEnabled } from '../signup-status';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay } from '../home/home-data';
 import { bingoCardPath, GameKey, gamePath, playHref } from './play-links';
 
@@ -222,10 +221,9 @@ function CantShow({ loading }: { loading: boolean }) {
 
 export function PlayPage() {
   const { token } = useAuth();
-  const signupOpen = useSignupEnabled();
   const [now] = useState(() => new Date());
   const { bingo, open } = usePlayData(now);
-  const href = (path: string) => playHref(path, !!token, signupOpen);
+  const href = (path: string) => playHref(path, !!token);
 
   const day = bingo.state === 'ok' ? bingo.value : null;
   const flags = open.state === 'ok' ? open.value : null;
