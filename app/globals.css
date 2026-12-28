@@ -25961,3 +25961,12 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
   .sqb-entry--gated { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "sub" "cta"; }
   .sqb-entry--gated .sqb-entry__cta { width: 100%; margin-top: 8px; }
 }
+
+/* ---- Square Bingo points (2026-12-28): the card's points line, the line before a card,
+   and the tag on a card-list row (square-bingo-points.ts). Blaze for a paid win, the
+   plain band otherwise; never Spark, which means LIVE. */
+.sqb-band--points { font-weight: 600; }
+.sqb-band--points-won { border-color: var(--accent); color: var(--accent); }
+.sqb-issue__points { margin: -4px 0 12px; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.sqb-mine__points { font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+.sqb-mine--won .sqb-mine__points { color: var(--accent); }

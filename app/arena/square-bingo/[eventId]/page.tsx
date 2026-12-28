@@ -55,7 +55,9 @@ import {
   eventStatusLabel,
   getEventWithVerification,
   getMySquareBingoCard,
+  getSquareBingoPoints,
   getSquareBingoResolution,
+  squareBingoPoints,
   hasKickedOff,
   issueSquareBingoCard,
   squareBingoUnresolvableLabel,
@@ -64,8 +66,10 @@ import {
   EventDetail,
   EventWithVerification,
   SquareBingoCard,
+  SquareBingoPoints,
   SquareBingoResolution,
 } from '../../../api';
+import { beforeCardLine, cardPointsLine } from '../../../square-bingo-points';
 import { exactSummary, SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns, SquareWins } from './square-card';
 import { fanError } from '../../../fan-error';
 
@@ -112,6 +116,9 @@ export default function SquareBingoPage() {
   const [issueError, setIssueError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  // Points for "Get my card", read only while the fan holds no card. null = nothing to
+  // say (an API from before points answers 404, which reads as null).
+  const [beforePoints, setBeforePoints] = useState<SquareBingoPoints | null>(null);
 
   const loadResolution = useCallback(
     async (c: SquareBingoCard) => {
@@ -138,6 +145,10 @@ export default function SquareBingoPage() {
         if (cancelled) return;
         setEvent(ev);
         setCard(mine);
+        if (!mine) {
+          // Best-effort and not awaited: the page never waits on, or fails for, points.
+          void getSquareBingoPoints(token, eventId).then((p) => { if (!cancelled) setBeforePoints(p); }, () => {});
+        }
         if (mine && ev.status === 'final') {
           const r = await getSquareBingoResolution(token, mine.id);
           if (!cancelled) setResolution(r.resolution);
@@ -163,7 +174,12 @@ export default function SquareBingoPage() {
       void getEventWithVerification(token, eventId)
         .then(async (ev) => {
           setEvent(ev);
-          if (ev.status === 'final' && card) await loadResolution(card);
+          if (ev.status === 'final' && card) {
+            await loadResolution(card);
+            // The card again, for its points decision, made when the final was recorded.
+            const fresh = await getMySquareBingoCard(token, eventId);
+            if (fresh) setCard(fresh);
+          }
         })
         .catch(() => {
           // A missed poll is not an error state: the next tick tries again.
@@ -197,6 +213,8 @@ export default function SquareBingoPage() {
     setChecking(true);
     try {
       await loadResolution(card);
+      const fresh = token ? await getMySquareBingoCard(token, eventId) : null;
+      if (fresh) setCard(fresh);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not check the card');
     } finally {
@@ -210,6 +228,9 @@ export default function SquareBingoPage() {
   const home = event ? teamLabel(event.homeInstitution, event.homeTeam) || 'Home' : '';
   const away = event ? teamLabel(event.awayInstitution, event.awayTeam) || 'Away' : '';
   const phase = event ? phaseOf(event, resolution) : null;
+  const points = card ? squareBingoPoints(card.points) : null;
+  const pointsLine = cardPointsLine(points);
+  const beforeLine = beforeCardLine(beforePoints);
 
   return (
     <main className="sqb-page">
@@ -246,6 +267,7 @@ export default function SquareBingoPage() {
                 Twenty-four squares about this game. Fill a line, the corners, an X or
                 the Foxx Trail when the final box score comes in.
               </p>
+              {beforeLine && <p className="sqb-issue__points">{beforeLine}</p>}
               <button type="button" className="sqb-issue__btn" onClick={onIssue} disabled={issuing}>
                 {issuing ? 'Dealing…' : 'Get my card'}
               </button>
@@ -264,6 +286,7 @@ export default function SquareBingoPage() {
                 Cards open again at halftime, until the second half starts. A halftime card
                 holds only squares that are still in play.
               </p>
+              {beforeLine && <p className="sqb-issue__points">{beforeLine}</p>}
               <button type="button" className="sqb-issue__btn" onClick={onIssue} disabled={issuing}>
                 {issuing ? 'Dealing…' : 'Get my card'}
               </button>
@@ -322,6 +345,14 @@ export default function SquareBingoPage() {
               card is held; nothing settles unless the game is played.
             </p>
           )}
+          {/* The points decision, from the API's points block (square-bingo-points.ts).
+              Shown whatever the phase: a paid card whose bingo was corrected away has
+              no wins to show, and this line is what explains it. */}
+          {pointsLine && (
+            <p className={`sqb-band sqb-band--points${pointsLine.tone === 'won' ? ' sqb-band--points-won' : ''}`} role="status">
+              {pointsLine.text}
+            </p>
+          )}
           {phase === 'final' && resolution && <SquareWins card={card} resolution={resolution} />}
           {phase === 'final' && resolution && (
             <p className="sqb-band sqb-band--final">
@@ -343,8 +374,10 @@ export default function SquareBingoPage() {
             <Link href="/arena/square-bingo">All my bingo cards</Link>
           </p>
           <p className="sqb-fineprint">
-            Free play · points only · no cash value. Results come from the game’s
-            final box score; tapping a square only shows it.
+            {points && points.state !== 'not_eligible'
+              ? 'Free play. Winning cards earn points (no cash value). '
+              : 'Free play · points only · no cash value. '}
+            Results come from the game’s final box score; tapping a square only shows it.
           </p>
         </>
       )}

@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { bingoCardHref, bingoCardPath } from './play/play-links';
+import { cardPointsTag } from './square-bingo-points';
 import {
   etDateTime,
   eventStatusLabel,
@@ -20,6 +21,7 @@ import {
   EventDetail,
   SquareBingoCardList,
   SquareBingoCardListItem,
+  squareBingoPoints,
 } from './api';
 
 export const squareBingoCardHref = bingoCardPath;
@@ -53,12 +55,15 @@ export function cardWhen(c: SquareBingoCardListItem): string {
 
 export function SquareBingoCardRow({ c }: { c: SquareBingoCardListItem }) {
   const { text, won } = cardOutcome(c);
+  // "+100 points" or "No points (daily limit)" once decided; nothing from an API before points.
+  const tag = cardPointsTag(squareBingoPoints(c.points));
   return (
     <li>
       <Link href={squareBingoCardHref(c.eventId)} className={`sqb-mine${won ? ' sqb-mine--won' : ''}`}>
         <span className="sqb-mine__teams">{c.away} at {c.home}</span>
         <span className="sqb-mine__when">{cardWhen(c)}</span>
         <span className="sqb-mine__outcome">{text}</span>
+        {tag && <span className="sqb-mine__points">{tag}</span>}
       </Link>
     </li>
   );

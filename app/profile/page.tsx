@@ -439,6 +439,16 @@ function ArenaSection({
 // rather than absorbing it. This is the MONEY (what moved, which way, when);
 // the pick list is the CALLS (the question, the side taken, what's still live).
 // ---------------------------------------------------------------------------
+// The note under a ledger row, minus any repeat of the label: nothing when it IS the
+// label, and only the specific part when it is the label plus a bracketed detail. A
+// Bingo win is labelled "Bingo card won" and noted "Bingo card won (Dec 29)": the row
+// then reads the label, its rule, and "Dec 29".
+function ledgerNote(e: PointEvent): string | null {
+  if (!e.note || e.note === e.reason.label) return null;
+  const m = e.note.startsWith(`${e.reason.label} (`) && e.note.endsWith(')') ? e.note.slice(e.reason.label.length + 2, -1).trim() : null;
+  return m || e.note;
+}
+
 function ActivitySection({ token }: { token: string }) {
   const [events, setEvents] = useState<PointEvent[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -530,8 +540,8 @@ function ActivitySection({ token }: { token: string }) {
                   {e.reason.detail && (
                     <span className="ledger-row__why">{e.reason.detail}</span>
                   )}
-                  {e.note && e.note !== e.reason.label && (
-                    <span className="ledger-row__note">{e.note}</span>
+                  {ledgerNote(e) && (
+                    <span className="ledger-row__note">{ledgerNote(e)}</span>
                   )}
                 </div>
                 <div className="ledger-row__side">

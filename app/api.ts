@@ -8344,6 +8344,40 @@ export interface SquareBingoCard {
   // The screen does not render it: it is a measurement fact (Drew counts and excludes
   // relaxed cards), not something a fan acts on.
   dealRelaxations: SquareBingoDealRelaxation[];
+  // The card's points (API square-bingo-points.service.ts CardPoints). OPTIONAL: an API
+  // build from before points (2026-12-28) does not send it. Read it through
+  // squareBingoPoints(), never directly, so a missing or malformed block is just null.
+  points?: unknown;
+}
+
+// ---- Square Bingo points (API 2026-12-28) ------------------------------------------
+// 100 points per winning card (the amount is the server's), at most dailyLimit paid
+// cards per fan per ET game date, never taken back. Each card is decided once, at its
+// first win: 'paid' or 'over_limit'. 'not_eligible' never pays (the card predates
+// points, or points were off when it won); 'unpaid' is not decided yet.
+export type SquareBingoPointsState = 'not_eligible' | 'unpaid' | 'paid' | 'over_limit';
+export interface SquareBingoPoints {
+  state: SquareBingoPointsState;
+  amount: number;          // paid: what it paid; unpaid: what a win would pay now (0 = points off); else 0
+  gameDate: string;        // YYYY-MM-DD, the ET date the daily limit counts on
+  paidOnDate: number;      // this fan's paid cards on gameDate
+  dailyLimit: number;
+  resultChanged: boolean;  // paid, then a correction took the bingo away: the fan keeps the points
+}
+const POINTS_STATES: readonly string[] = ['not_eligible', 'unpaid', 'paid', 'over_limit'];
+// The points block, or null when it is absent (an older API) or not the expected shape.
+// A page that gets null shows exactly what it showed before points existed.
+export function squareBingoPoints(raw: unknown): SquareBingoPoints | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const p = raw as Record<string, unknown>;
+  const whole = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+  if (typeof p.state !== 'string' || !POINTS_STATES.includes(p.state)) return null;
+  if (!whole(p.amount) || !whole(p.paidOnDate) || !whole(p.dailyLimit) || (p.dailyLimit as number) < 1) return null;
+  if (typeof p.gameDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(p.gameDate)) return null;
+  return {
+    state: p.state as SquareBingoPointsState, amount: p.amount as number, gameDate: p.gameDate,
+    paidOnDate: p.paidOnDate as number, dailyLimit: p.dailyLimit as number, resultChanged: p.resultChanged === true,
+  };
 }
 
 // Mirrors generate-card.ts DealRelaxation.
@@ -8426,6 +8460,13 @@ export const issueSquareBingoCard = (token: string, eventId: string) =>
 export const getMySquareBingoCard = (token: string, eventId: string) =>
   authGetOrNull<SquareBingoCard>(squareBingoEventPath(eventId), token);
 
+// The caller's points for this game's date, card or not, for "Get my card": what a win
+// pays and how many of the day's paid cards are used. null on a 404 (an API from before
+// points, or no such event) and on a malformed answer: the page then says nothing about
+// points, as it did before.
+export const getSquareBingoPoints = async (token: string, eventId: string): Promise<SquareBingoPoints | null> =>
+  squareBingoPoints(await authGetOrNull<unknown>(`/arena/square-bingo/events/${encodeURIComponent(eventId)}/points`, token));
+
 // One of the caller's own cards. result is null until the game is final.
 export interface SquareBingoCardListItem {
   cardId: string;
@@ -8441,6 +8482,7 @@ export interface SquareBingoCardListItem {
   patternsVersion: string;
   patternMasks: SquareBingoCard['patternMasks'];
   settledAt?: string | null; // when its latest outcome was recorded; null until there is one
+  points?: unknown;          // read through squareBingoPoints(); absent from an API before points
   result:
     | (Pick<SquareBingoResolution, 'status' | 'bingo' | 'lines' | 'patterns'> & { unresolvable: string | null })
     | null;
