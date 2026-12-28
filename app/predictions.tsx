@@ -602,7 +602,7 @@ export function PredictionsSection({
   return (
     <section className="predict-section" id="predictions" ref={sectionRef} tabIndex={-1}>
       <div className="predict-section__head">
-        <h2 className="predict-section__title">Predictions</h2>
+        <h2 className="predict-section__title">Who Wins?</h2>
         <Link
           href={`/leaderboard?eventId=${encodeURIComponent(eventId)}`}
           className="predict-section__link"

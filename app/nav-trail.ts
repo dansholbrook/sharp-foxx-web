@@ -33,7 +33,7 @@ export function arriveAt(pathname: string): void {
 }
 
 // Leaving /login, /join or the first-password page for `dest`. When the page behind IS the
-// destination ("Sign in to play" on a game), step back to it; otherwise take this entry's
+// destination ("Join free to play" on a game), step back to it; otherwise take this entry's
 // place. Either way the login page is not left behind for a back button to land on.
 export function leaveEntryPage(router: { back(): void; replace(href: string): void }, dest: string): void {
   if (trail[trail.length - 2] === dest.split(/[?#]/)[0]) { router.back(); return; }

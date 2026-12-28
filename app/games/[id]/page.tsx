@@ -46,7 +46,7 @@ import { GameLine } from '../../game-line';
 import { BoxScoreSection } from '../../box-score';
 import { FormSection, HeadToHeadSection, InjuriesSection, seasonCoversGame, TeamStatsSection, VsCloseSection } from '../../matchup';
 import { useWatchLiveGameEarn } from '../../earn-hooks';
-import { SignInLink } from '../../sign-in-link';
+import { SignUpLink } from '../../sign-in-link';
 import { fanError } from '../../fan-error';
 
 // ---------------------------------------------------------------------------
@@ -724,20 +724,22 @@ const TAKEOVER_COOLDOWN_MS = 60_000;
 // what a logged-out page has is the event's bare `hasOpenPicks`, and the teaser
 // renders ONLY when it is true -- the same rule the board follows ("a game with no
 // questions shows NOTHING"). It shows no question, no count and no card. No
-// Leaderboard link: that page needs a session. Sign-in returns here. ----
+// Leaderboard link: that page needs a session. Its name is the Play page's: Who Wins?
+// THE WAY IN IS /join, not /login (2026-12-28): a logged-out visitor is most likely
+// new, and /join offers "Sign in" too. ?next= brings them back to this game. ----
 function PredictionsTeaser({ hasOpenPicks }: { hasOpenPicks: boolean | undefined }) {
   if (hasOpenPicks !== true) return null;
   return (
     <section className="predict-section predict-section--gated">
       <div className="predict-section__head">
-        <h2 className="predict-section__title">Predictions</h2>
+        <h2 className="predict-section__title">Who Wins?</h2>
       </div>
       <p className="predict-section__standfirst">
         Pick with points. No money, ever — just bragging rights.
       </p>
-      <SignInLink className="btn-inline predict-section__action">
-        Sign in to play
-      </SignInLink>
+      <SignUpLink className="btn-inline predict-section__action">
+        Join free to play
+      </SignUpLink>
     </section>
   );
 }

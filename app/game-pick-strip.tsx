@@ -52,7 +52,7 @@
 import { useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { usePickBoard } from './predictions';
-import { SignInLink } from './sign-in-link';
+import { SignUpLink } from './sign-in-link';
 import { getQuestionsForEvents, points, EventQuestion } from './api';
 import { fanError } from './fan-error';
 
@@ -200,14 +200,15 @@ function StripOption({
 // ONLY ON A GAME WHOSE `hasOpenPicks` IS TRUE: the API's bare yes/no that the game
 // has a question open right now (sharp-foxx-api events/public-view.ts). A row
 // without it -- absent, or false -- gets nothing, exactly like a signed-in row with
-// no question. Sign-in returns the visitor to this page (sign-in-link.tsx). ----
+// no question. The way in is /join (which offers "Sign in" too), and ?next= returns
+// the visitor to this page (sign-in-link.tsx), as on the game page's Who Wins?. ----
 function GatedPickStrip() {
   return (
     <div className="gamepick gamepick--gated">
       <span className="gamepick__foot muted">Picks</span>
-      <SignInLink className="gamepick__foot gamepick__foot--link">
-        Sign in to play →
-      </SignInLink>
+      <SignUpLink className="gamepick__foot gamepick__foot--link">
+        Join free to play →
+      </SignUpLink>
     </div>
   );
 }

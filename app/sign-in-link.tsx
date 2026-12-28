@@ -1,8 +1,9 @@
 'use client';
 
 // A link to /login that brings the visitor BACK here afterwards (/login?next=...;
-// safe-next.ts decides what "here" may be). Used by every gated "Sign in to play"
-// and by the logged-out header's Sign in.
+// safe-next.ts decides what "here" may be). Used by the logged-out header's Log in.
+// SignUpLink is the same to /join: the gated "Join free to play" on a game and in the
+// game list use it, because /join offers "Sign in" too.
 //
 // THE HREF CARRIES THE PATH; THE CLICK CARRIES THE QUERY TOO. The rendered href is
 // built from the pathname so it is right without JavaScript and identical on server

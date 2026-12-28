@@ -312,7 +312,7 @@ export interface EventListItem {
   coverage?: 'covered' | 'feed';
   // ONLY on a logged-out response: true when the game has a pick question open
   // right now. A bare yes/no -- the question itself is a signed-in read. Drives the
-  // gated "Sign in to play" strip and teaser; absent on a signed-in payload.
+  // gated "Join free to play" strip and teaser; absent on a signed-in payload.
   hasOpenPicks?: boolean;
   // ONLY on a logged-out response, and NOT DEPLOYED YET (home page spec,
   // 2026-12-27): whether the game offers a Square Bingo card right now -- the API's
