@@ -233,7 +233,7 @@ export default function SquareBingoPage() {
   const points = card ? squareBingoPoints(card.points) : null;
   const pointsLine = cardPointsLine(points);
   const fourCorners = card ? squareBingoFourCorners(card.fourCorners) : null;
-  const fcLine = fourCornersLine(fourCorners);
+  const fcLine = fourCornersLine(fourCorners, event ? { home, away } : undefined);
   const beforeLine = beforeCardLine(beforePoints);
 
   return (

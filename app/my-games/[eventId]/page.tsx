@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
 import { StatLinesPanel } from './stat-lines';
+import { HalftimeConfirmLink } from './halftime-link';
 import { canAccess } from '../../roles';
 import { useOwnRep, TrainingGate } from '../../training-gate';
 import { getMyAssignments, updateAssignment, generateArticle, getEventContent, getContentItem, updateContent, submitContent, publishContent, unpublishContent, getEventsByIds, updateEventResult, getMyAdOrders, getAdvertisers, getEventSponsorship, createSponsorship, deleteSponsorship, getLiveEvents, createLiveEvent, deleteLiveEvent, presignGamePhoto, uploadToPresignedUrl, confirmMedia, getGamePhotos, deleteMedia, getEventPredictions, createPrediction, lockPrediction, resolvePrediction, voidPrediction, getCallEvents, callWeekLabel, callListPhase, callStaffRoute, points, etDateTime, etDateKey, eventStatusLabel, etTime, etWallClockToIso, CallListItem, Prediction, PredictionKind, MyAssignment, ContentItem, EventContentItem, UpdateEventResultInput, EventResult, AdOrder, Sponsorship, LiveEvent, LiveEventType, GamePhoto, teamLabel, startLabel } from '../../api';
@@ -742,6 +743,7 @@ function LiveConsole({
   onEndGame,
   label,
   panels,
+  notice,
 }: {
   token: string;
   eventId: string;
@@ -778,6 +780,9 @@ function LiveConsole({
   // the controls that write it, to buy a layout the console expresses here.
   label: React.ReactNode;
   panels: ConsolePanel[];
+  // One short call to action between the label row and the working area (today: the
+  // halftime confirmer's button on a Sidearm game). Self-hiding: an empty slot takes no room.
+  notice?: React.ReactNode;
 }) {
   // null means NOBODY HAS SCORED THIS GAME YET -- it is not zero. Defaulting it
   // to 0 would render a 0 - 0 board that End Game would then publish as a real
@@ -1037,6 +1042,7 @@ function LiveConsole({
         </span>
         {label}
       </div>
+      {notice && <div className="cdash__notice">{notice}</div>}
 
       {/* ---- ROW 2: THE WORKING AREA ---------------------------------------
           A -- SCORE & SCORING: the board and the two ways to move it.
@@ -2727,6 +2733,7 @@ function GameWorkspace({
             View public page →
           </Link>
         </div>
+        <HalftimeConfirmLink token={token} eventId={eventId} />
       </header>
   );
 
@@ -2760,6 +2767,7 @@ function GameWorkspace({
           }
           canEndGame={canFileResult}
           onEndGame={endGame}
+          notice={<HalftimeConfirmLink token={token} eventId={eventId} />}
           // ---- THE LABEL. One line, body scale, and that is the whole
           // brief: a correspondent knows which game they are at. This is
           // identification, not an announcement. ----

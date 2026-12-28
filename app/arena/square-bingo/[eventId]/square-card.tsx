@@ -242,7 +242,9 @@ export function SquareDetail({
       </p>
       {fcc ? (
         <p className="sqb-detail__meta">
-          Four Corners square: decided at the halftime horn from the first-half stats, and final then.
+          {fc?.kind === 'naia'
+            ? 'Four Corners square: decided by the halftime score, confirmed at the gym or, if nobody does, from the official box score after the game.'
+            : 'Four Corners square: decided at the halftime horn from the first-half stats, and final then.'}
           {fcc.whyNotChecked ? ` ${fcc.whyNotChecked}` : ''}
           {fcc.counted ? ' It couldn’t be checked, so it counts for you (one per card).' : ''}
         </p>

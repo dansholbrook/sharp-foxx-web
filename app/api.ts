@@ -8373,6 +8373,11 @@ export interface SquareBingoFourCornersCorner {
 }
 export interface SquareBingoFourCorners {
   rule: 'halftime' | 'none';
+  // 'naia': Drew's score-only corners on a Sidearm game (API 2026-12-28, step 2).
+  kind: 'drawn' | 'naia';
+  // How the halftime result was fixed; null until settled.
+  settledBy: 'live' | 'confirmed' | 'posted' | null;
+  halfScore: { home: number; away: number } | null;
   status: SquareBingoFourCornersStatus;
   winPoints: number;
   corners: SquareBingoFourCornersCorner[];
@@ -8405,11 +8410,42 @@ export function squareBingoFourCorners(raw: unknown): SquareBingoFourCorners | n
     if (typeof p.state !== 'string' || !FC_POINTS.includes(p.state)) return null;
     points = { state: p.state as 'paid', amount: whole(p.amount) ? (p.amount as number) : null };
   }
+  const hs = f.halfScore as Record<string, unknown> | null | undefined;
   return {
     rule: f.rule, status: f.status as SquareBingoFourCornersStatus, winPoints: f.winPoints as number, corners,
+    kind: f.kind === 'naia' ? 'naia' : 'drawn',
+    settledBy: f.settledBy === 'live' || f.settledBy === 'confirmed' || f.settledBy === 'posted' ? f.settledBy : null,
+    halfScore: hs && whole(hs.home) && whole(hs.away) ? { home: hs.home as number, away: hs.away as number } : null,
     unchecked: f.unchecked as number, points, decidedAt: typeof f.decidedAt === 'string' ? f.decidedAt : null,
   };
 }
+
+// ---- The gym confirmer (API 2026-12-28, step 2) ----------------------------------
+// The halftime score of a Sidearm (NAIA) game, for its Four Corners. Admin or the field rep
+// assigned to the game (403 otherwise); 422 for a game that settles from the live feed.
+// Mirrors sharp-foxx-api square-bingo-halftime-confirm.service.ts HalftimeConfirmView.
+export interface HalftimeScore { home: number; away: number }
+export type HalftimeConfirmState = 'enter' | 'fixable' | 'paying' | 'waiting' | 'final';
+export type HalftimeConfirmOutcome = 'accepted' | 'fixed' | 'unchanged' | 'feed_mismatch' | 'closed';
+export interface HalftimeConfirmView {
+  eventId: string;
+  home: string;
+  away: string;
+  status: string;
+  state: HalftimeConfirmState;
+  current: (HalftimeScore & { by: string; at: string }) | null;
+  fixUntil: string | null;
+  feed: (HalftimeScore & { source: 'live-feed' | 'courtside' }) | null;
+  settled: { home: number | null; away: number | null; by: 'confirmed' | 'posted' | 'live'; at: string } | null;
+  cards: number;            // Four Corners cards on this game
+  settledCards: number;     // of those, how many are decided
+  // Entries refused because a live score disagreed: saved and shown, never paid from.
+  refused: { home: number; away: number; feed: HalftimeScore | null; byName: string; at: string }[];
+}
+export const getSquareBingoHalftime = (token: string, eventId: string) =>
+  authGet<HalftimeConfirmView>(`/arena/square-bingo/events/${encodeURIComponent(eventId)}/halftime`, token);
+export const confirmSquareBingoHalftime = (token: string, eventId: string, score: HalftimeScore) =>
+  authPost<{ outcome: HalftimeConfirmOutcome; view: HalftimeConfirmView }>(`/arena/square-bingo/events/${encodeURIComponent(eventId)}/halftime`, token, score);
 
 // ---- Square Bingo points (API 2026-12-28) ------------------------------------------
 // 100 points per winning card (the amount is the server's), at most dailyLimit paid
