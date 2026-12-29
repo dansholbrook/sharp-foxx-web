@@ -24570,12 +24570,6 @@ main .rankings__table { display: table; overflow: visible; max-width: none; }
   text-transform: uppercase;
 }
 
-.sqb-patterns__version {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 0.72rem;
-}
-
 /* A 5x5 diagram, 30px: a reference, never a competitor to the card. */
 .sqb-mini {
   display: grid;
@@ -26053,3 +26047,6 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 .cdash__notice { padding: 0 0 8px; }
 .cdash__notice:empty { display: none; }
 .cdash__notice .ws-halftime-link { margin-top: 0; }
+
+/* The tray's "Show older" (notifications-context.tsx): the next page of older rows, at the foot. */
+.notif-older { display: block; width: 100%; margin: 8px 0 4px; }

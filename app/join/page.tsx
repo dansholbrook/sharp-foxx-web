@@ -168,16 +168,31 @@ function JoinForm() {
     // disabled through the redirect rather than flashing it back to idle.
   }
 
+  const forBingo = (safeNext(params.get('next')) ?? '').startsWith('/arena/square-bingo/');
+
   return (
     <main className="apply-page join-page">
       <div className="masthead">
         <span className="masthead-kicker">Join free</span>
-        <h1 className="masthead-title">Get closer to the game</h1>
-        <p className="masthead-standfirst">
-          SharpFoxx covers the local games the big networks skip — live, with a
-          correspondent on the ground. Create a free account to follow your teams,
-          make picks, and play the contests.
-        </p>
+        {/* Sent here by "Get my card" (?next=/arena/square-bingo/...): say what they came for. */}
+        {forBingo ? (
+          <>
+            <h1 className="masthead-title">Get your free bingo card</h1>
+            <p className="masthead-standfirst">
+              Create a free account and your card is one tap away. Watch the game, then see
+              every square you hit after the final.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="masthead-title">Get closer to the game</h1>
+            <p className="masthead-standfirst">
+              SharpFoxx covers the local games the big networks skip — live, with a
+              correspondent on the ground. Create a free account to follow your teams,
+              make picks, and play the contests.
+            </p>
+          </>
+        )}
       </div>
 
       {refFromUrl && (

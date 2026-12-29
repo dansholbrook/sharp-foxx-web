@@ -208,7 +208,9 @@ function Standing({
         )}
         <span className="points-hero__caption">
           {skillRank === null ? (
-            'No wins yet'
+            // Wins here are picks, contests and Arena calls (SKILL_ACTION_TYPES); a bingo
+            // card's points are in Lifetime earned. Said, so a bingo winner isn't told "no wins".
+            'No pick wins yet. Bingo points are in Lifetime earned.'
           ) : (
             <>
               {wonMedal && <span aria-hidden="true">{wonMedal} </span>}

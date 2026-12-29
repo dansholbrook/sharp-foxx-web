@@ -71,7 +71,11 @@ function TeamRow({ t }: { t: SchoolLookupTeam }) {
         {g && g.bingo && (
           <Link href={bingoCardHref(g.eventId, !!token)} className="pubhome-btn-primary">Get my card</Link>
         )}
-        <Link href={`/teams/${t.teamId}`} className="pubhome-inline-link">{label} team page</Link>
+        {/* Not for a women's team with no game: its page is empty ("Nothing here yet"), a dead
+            end right after "Women's games aren't on SharpFoxx yet." (2026-12-28 walkthrough). */}
+        {(g || t.gender !== 'womens') && (
+          <Link href={`/teams/${t.teamId}`} className="pubhome-inline-link">{label} team page</Link>
+        )}
       </div>
     </li>
   );

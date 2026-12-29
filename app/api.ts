@@ -8901,6 +8901,8 @@ export interface NotificationList {
   // The server's fixed page size, stated rather than inferred so the tray never
   // has to guess whether it is looking at a truncated list.
   limit: number;
+  // Older rows exist past this page: ask again with beforeId = the last item's id.
+  hasMore: boolean;
 }
 
 export interface MarkAllReadResult {
@@ -8933,11 +8935,13 @@ export interface NotificationPreferences {
 // things you have already seen.
 export function getNotifications(
   token: string,
-  opts: { audience?: NotificationAudience; unreadOnly?: boolean } = {},
+  // beforeId: the next page of OLDER rows, after the row with this id (the last one held).
+  opts: { audience?: NotificationAudience; unreadOnly?: boolean; beforeId?: string } = {},
 ): Promise<NotificationList> {
   const qs = new URLSearchParams();
   if (opts.audience) qs.set('audience', opts.audience);
   if (opts.unreadOnly) qs.set('unreadOnly', 'true');
+  if (opts.beforeId) qs.set('beforeId', opts.beforeId);
   const q = qs.toString();
   return authGet<NotificationList>(`/notifications${q ? `?${q}` : ''}`, token);
 }

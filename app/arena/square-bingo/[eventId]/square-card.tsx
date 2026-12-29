@@ -367,9 +367,8 @@ export function SquarePatterns({
     // right — they are the card's own — but which shapes pay is not known here.
     return (
       <p className="sqb-patterns sqb-patterns--unknown">
-        This card uses pattern set <code>{card.patternsVersion}</code>, which this
-        version of the app doesn’t recognise, so its patterns aren’t shown. Your
-        squares above are unaffected.
+        This page can’t show your card’s patterns yet. Refresh the page to load the
+        latest version. Your squares above are unaffected.
       </p>
     );
   }
@@ -399,9 +398,8 @@ export function SquarePatterns({
           );
         })}
       </ul>
-      <p className="sqb-patterns__version">
-        Pattern set {card.patternsVersion} — the set this card was issued under.
-      </p>
+      {/* The pattern set this card was issued under (card.patternsVersion) is stored and returned,
+          and judges the card forever, but a fan has no use for the label: not shown (2026-12-28). */}
     </section>
   );
 }

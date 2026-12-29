@@ -117,6 +117,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [filter, setFilter] = useState<NotificationAudience | null>(null);
   const [items, setItems] = useState<NotificationItem[] | null>(null);
   const [limit, setLimit] = useState<number | null>(null);
+  // Older rows past what the tray holds (GET /notifications ?beforeId), and a load of them in flight.
+  const [hasMore, setHasMore] = useState(false);
+  const [olderLoading, setOlderLoading] = useState(false);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
 
@@ -237,6 +240,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         setItems(res.items);
         setUnread(res.unread);
         setLimit(res.limit);
+        setHasMore(res.hasMore);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -347,6 +351,26 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   // The response's `unread` is the server's own post-write figure, so the badge
   // moves from it rather than from a refetch.
   // -------------------------------------------------------------------------
+  // "Show older": the next page after the last row held, appended (a row already held is not
+  // added twice). Same filter as the rows above it.
+  const loadOlder = useCallback(async () => {
+    if (!token || !items || items.length === 0 || olderLoading) return;
+    setOlderLoading(true);
+    try {
+      const res = await getNotifications(token, { audience: filter ?? undefined, beforeId: items[items.length - 1].id });
+      setItems((prev) => {
+        const have = new Set((prev ?? []).map((i) => i.id));
+        return [...(prev ?? []), ...res.items.filter((i) => !have.has(i.id))];
+      });
+      setUnread(res.unread);
+      setHasMore(res.hasMore);
+    } catch (err: unknown) {
+      setListError(err instanceof Error ? err.message : 'Failed to load older notifications');
+    } finally {
+      setOlderLoading(false);
+    }
+  }, [token, items, filter, olderLoading]);
+
   const markAllRead = useCallback(async () => {
     if (!token || !items || items.length === 0) return;
     const before = items[0].createdAt;
@@ -393,6 +417,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         items={items}
         unread={unread}
         limit={limit}
+        hasMore={hasMore}
+        olderLoading={olderLoading}
+        onOlder={loadOlder}
         filter={filter}
         loading={listLoading}
         error={listError}
@@ -512,6 +539,11 @@ function kickerFor(item: NotificationItem): string {
   // band. The title carries the specific.
   if (item.type.startsWith('pickem_')) return 'Contests';
   if (item.type === 'streak_jeopardy') return 'Your streak';
+  // Square Bingo's wins, Four Corners and result changes; then two more games that used to
+  // fall through to the house name (2026-12-28).
+  if (item.type.startsWith('square_bingo_')) return 'Square Bingo';
+  if (item.type.startsWith('scout_')) return 'Scout Book';
+  if (item.type.startsWith('clash_')) return 'Bureau Clash';
   return 'SharpFoxx';
 }
 
@@ -563,6 +595,9 @@ function NotificationTray({
   items,
   unread,
   limit,
+  hasMore,
+  olderLoading,
+  onOlder,
   filter,
   loading,
   error,
@@ -575,6 +610,9 @@ function NotificationTray({
   items: NotificationItem[] | null;
   unread: NotificationUnread | null;
   limit: number | null;
+  hasMore: boolean;
+  olderLoading: boolean;
+  onOlder: () => void;
   filter: NotificationAudience | null;
   loading: boolean;
   error: string | null;
@@ -617,20 +655,21 @@ function NotificationTray({
   // Gated on items !== null so a first open with a non-zero badge and no rows
   // YET doesn't briefly claim a disagreement that is only a load in flight.
   // --------------------------------------------------------------------------
+  // Older rows load from "Show older" at the foot of the list; the note says the count covers them.
   const disagrees = items !== null && unread !== null && unread.total > rows.length;
-  const truncated = limit !== null && rows.length >= limit;
+  const truncated = hasMore;
   const note = !disagrees
     ? null
     : truncated
-      ? `Showing your last ${limit} — your badge counts all ${unread.total} unread.`
-      : `Filtered — your badge counts all ${unread.total} unread.`;
+      ? `Showing your latest ${rows.length}. Your badge counts all ${unread.total} unread.`
+      : `Filtered. Your badge counts all ${unread.total} unread.`;
 
   const footer =
     canMarkAll || note ? (
       <>
         {canMarkAll && (
           <button type="button" className="btn-ghost" onClick={onMarkAll}>
-            Mark all read
+            Mark all as read
           </button>
         )}
         {note && <p className="notif-foot__note">{note}</p>}
@@ -731,6 +770,11 @@ function NotificationTray({
               ))}
             </section>
           ))}
+          {hasMore && (
+            <button type="button" className="btn-ghost notif-older" onClick={onOlder} disabled={olderLoading}>
+              {olderLoading ? 'Loading…' : 'Show older'}
+            </button>
+          )}
         </div>
       )}
     </SlideOver>
