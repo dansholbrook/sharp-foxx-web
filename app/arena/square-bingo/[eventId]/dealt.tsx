@@ -18,19 +18,25 @@
 //                         offers a free game instead. No open question: straight to
 //                         "Keep playing".
 //   "Keep playing"        the other games open right now (GET /arena/open-today), one
-//                         row each: drawing, name, the cost line, an orange link.
+//                         row each: drawing, name, the cost line, an orange link. Games
+//                         the fan already played today are left out (2026-12-29), and
+//                         with nothing left the section is not shown.
+//   Today's games         the fan's checklist for today (play/today-checklist.tsx), read
+//                         again after a pick here so Who Wins? turns to Played.
 // The stake comes from the question (server-owned); the balance from the points chip's
 // context. Nothing here is a guess: no question, no pick box.
+// THE PICK ITSELF is play/who-wins-pick.tsx (2026-12-29), shared with the game page's
+// "Play this game": one copy of the charge rules described above.
 // ============================================================================
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  etDateKey, etDateTime, getEventPredictions, getOpenToday, makePick, OpenToday, Prediction,
+  etDateKey, etDateTime, getEventPredictions, getOpenToday, OpenToday, Prediction,
 } from '../../../api';
-import { fanError } from '../../../fan-error';
-import { usePoints } from '../../../points-context';
 import { BingoGrid, gameCards, KeepPlayingRow } from '../../../play/play-cards';
 import { gamePath } from '../../../play/play-links';
+import { playedToday, TodayChecklist, useTodayChecklist } from '../../../play/today-checklist';
+import { WhoWinsPick, WhoWinsPicked } from '../../../play/who-wins-pick';
 
 // The question to offer: this game's open "who wins" question, still before its close.
 function whoWinsQuestion(rows: Prediction[]): Prediction | null {
@@ -50,17 +56,13 @@ export function Dealt({ token, eventId, away, home, scheduledAt, startTimeTba, o
   token: string; eventId: string; away: string; home: string; scheduledAt: string; startTimeTba: boolean;
   onSeeCard: () => void;
 }) {
-  const { balance, applyBalance } = usePoints();
   // undefined = still reading; null = no open question (or the read failed): skip the box.
   const [question, setQuestion] = useState<Prediction | null | undefined>(undefined);
   const [open, setOpen] = useState<OpenToday | null>(null);
-  const [choice, setChoice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const inFlight = useRef(false);
-  const [error, setError] = useState<string | null>(null);
-  const [short, setShort] = useState(false);
-  const [picked, setPicked] = useState<{ label: string; stake: number } | null>(null);
+  const [picked, setPicked] = useState<WhoWinsPicked | null>(null);
+  const [checkVersion, setCheckVersion] = useState(0);
   const [now] = useState(() => new Date());
+  const checklist = useTodayChecklist(token, checkVersion);
 
   useEffect(() => {
     let live = true;
@@ -68,11 +70,11 @@ export function Dealt({ token, eventId, away, home, scheduledAt, startTimeTba, o
       .then((rows) => {
         if (!live) return;
         const q = whoWinsQuestion(rows);
-        setQuestion(q);
         if (q?.myPick) {
           const label = q.options.find((o) => o.key === q.myPick!.pickKey)?.label ?? q.myPick.pickKey;
           setPicked({ label, stake: q.myPick.stake });
         }
+        setQuestion(q);
       })
       .catch(() => { if (live) setQuestion(null); });
     getOpenToday()
@@ -81,42 +83,16 @@ export function Dealt({ token, eventId, away, home, scheduledAt, startTimeTba, o
     return () => { live = false; };
   }, [token, eventId]);
 
-  const stake = question?.stake ?? 0;
-  const chosen = question?.options.find((o) => o.key === choice) ?? null;
-  const cantAfford = balance !== null && question != null && balance < stake;
-
-  async function confirm() {
-    if (!question || !chosen || inFlight.current || picked) return;
-    if (cantAfford) { setShort(true); return; }
-    inFlight.current = true;
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await makePick(token, question.id, chosen.key);
-      applyBalance(res.balance);
-      setPicked({ label: chosen.label, stake: res.stake });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'The pick did not go through.';
-      if (/insufficient points/i.test(msg)) setShort(true);
-      else if (/already picked/i.test(msg)) {
-        // A pick from another tab or an earlier tap landed: show it, charge nothing more.
-        const rows = await getEventPredictions(token, eventId).catch(() => [] as Prediction[]);
-        const q = whoWinsQuestion(rows) ?? rows.find((p) => p.id === question.id) ?? null;
-        const mine = q?.myPick;
-        if (mine) setPicked({ label: q!.options.find((o) => o.key === mine.pickKey)?.label ?? mine.pickKey, stake: mine.stake });
-        else setError(msg);
-      } else setError(msg);
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
-  }
-
   // A free game to offer a fan short of points: the first open one of these.
   const freeGame = open ? gameCards(open, now).find((c) => c.state === 'open' && (c.key === 'oracle' || c.key === 'pickem' || c.key === 'bingo')) : undefined;
-  // The other games open now. Who Wins? is left out while this game's question is on
+  // The other games open now, less what the fan already played today (the checklist's
+  // own answer, 2026-12-29). Who Wins? is also left out while this game's question is on
   // screen above: that box is the Who Wins? pick.
-  const others = open ? gameCards(open, now).filter((c) => c.state === 'open' && !(question && c.key === 'predictions')) : [];
+  const played = playedToday(checklist);
+  const others = open ? gameCards(open, now).filter((c) => c.state === 'open' && !played.has(c.key) && !(question && c.key === 'predictions')) : [];
+  // Shown once both reads have answered (a failed checklist read leaves nothing out), and
+  // hidden when nothing is left to offer.
+  const showKeep = question !== undefined && checklist !== undefined && others.length > 0;
 
   return (
     <section className="pdealt" aria-labelledby="pdealt-title">
@@ -131,56 +107,25 @@ export function Dealt({ token, eventId, away, home, scheduledAt, startTimeTba, o
       </div>
 
       {question && (
-        <div className="pdealt-pick" role="group" aria-labelledby="pdealt-pick-title">
-          <h3 id="pdealt-pick-title" className="pdealt-pick-title">Now pick who wins.</h3>
-          {picked ? (
-            <p className="pdealt-done" role="status">
-              You picked {picked.label} for {picked.stake.toLocaleString('en-US')} points. Get {(picked.stake * 2).toLocaleString('en-US')} back if they win.
-            </p>
-          ) : (
-            <>
-              <p className="pdealt-pick-sub">
-                Who Wins? costs {stake.toLocaleString('en-US')} points a pick. Get {(stake * 2).toLocaleString('en-US')} back if you&rsquo;re right.
-              </p>
-              <div className="pdealt-teams">
-                {question.options.map((o) => (
-                  <button key={o.key} type="button" className="pdealt-team" aria-pressed={choice === o.key}
-                    disabled={busy} onClick={() => { setChoice(o.key); setShort(false); setError(null); }}>
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-              {chosen && !short && (
-                <button type="button" className="pubhome-btn-primary-lg pdealt-confirm" onClick={confirm} disabled={busy}>
-                  {busy ? 'Picking…' : `Pick ${chosen.label} for ${stake.toLocaleString('en-US')} points`}
-                </button>
-              )}
-              {short && (
-                <p className="pdealt-short" role="status">
-                  You have {balance !== null ? balance.toLocaleString('en-US') : 'too few'} points, and this pick costs {stake.toLocaleString('en-US')}.{' '}
-                  {freeGame
-                    ? <>Play {freeGame.name} instead. {freeGame.key === 'bingo' ? 'Your first card is free.' : 'It\u2019s free.'} <Link href={gamePath(freeGame.key, open!)}>{freeGame.cta}</Link></>
-                    : <>Your bingo card is free. <button type="button" className="pdealt-see" onClick={onSeeCard}>See my card</button></>}
-                </p>
-              )}
-              {error && <div className="error">{fanError(error)}</div>}
-            </>
-          )}
+        <WhoWinsPick token={token} eventId={eventId} picked={picked}
+          question={{ id: question.id, options: question.options, stake: question.stake }}
+          title="Now pick who wins." titleId="pdealt-pick-title"
+          onPicked={() => setCheckVersion((v) => v + 1)}
+          shortOffer={freeGame
+            ? <>Play {freeGame.name} instead. {freeGame.key === 'bingo' ? 'Your first card is free.' : 'It\u2019s free.'} <Link href={gamePath(freeGame.key, open!)}>{freeGame.cta}</Link></>
+            : <>Your bingo card is free. <button type="button" className="pdealt-see" onClick={onSeeCard}>See my card</button></>} />
+      )}
+
+      {showKeep && (
+        <div>
+          <h3 className="pkeep-title">Keep playing</h3>
+          <ul className="pkeep-list">
+            {others.map((c) => <KeepPlayingRow key={c.key} card={c} href={(p) => p} />)}
+          </ul>
         </div>
       )}
 
-      {question !== undefined && (
-        <div>
-          <h3 className="pkeep-title">Keep playing</h3>
-          {others.length > 0 ? (
-            <ul className="pkeep-list">
-              {others.map((c) => <KeepPlayingRow key={c.key} card={c} href={(p) => p} />)}
-            </ul>
-          ) : (
-            <p className="pkeep-empty">Nothing else is open right now. <Link href="/play" className="pkeep-link">See every game <span aria-hidden="true">→</span></Link></p>
-          )}
-        </div>
-      )}
+      <TodayChecklist list={checklist} />
     </section>
   );
 }

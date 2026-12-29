@@ -10058,6 +10058,36 @@ export async function getOpenToday(): Promise<OpenTodayResult> {
   };
 }
 
+// ---- GET /arena/today/mine (2026-12-29) -- THE SIGNED-IN FAN'S CHECKLIST FOR TODAY ----
+// today-checklist.service.ts in the API. The token's own fan only: the route takes no
+// user id. One bar per game the API did not hide, in the Play page's order. `counts`
+// says whether the game is in "N of M played": only games open to the fan today are,
+// so a broken or never-opened game cannot stop them finishing. "Today" is the ET day.
+export type ChecklistKey = 'squareBingo' | 'predictions' | 'squares' | 'pickem' | 'bingo' | 'oracle';
+export interface ChecklistGame {
+  key: ChecklistKey;
+  status: 'played' | 'open' | 'closed';
+  // closed only, and only when the API knows it.
+  nextOpensAt: string | null;
+  counts: boolean;
+}
+export interface TodayChecklist { date: string; games: ChecklistGame[]; played: number; total: number }
+export const getTodayChecklist = (token: string) => authGet<TodayChecklist>('/arena/today/mine', token);
+
+// ---- GET /events/:id/play (2026-12-29) -- WHAT CAN BE PLAYED ON ONE GAME RIGHT NOW ----
+// event-play.service.ts in the API. PUBLIC: signed out, `mine` is null. Signed in,
+// `mine` is the caller's own card, Who Wins? pick and squares on this game.
+export interface EventPlay {
+  eventId: string;
+  started: boolean;
+  bingo: { window: 'open' | 'halftime-open'; league: 'cbb' | 'nba' } | null;
+  whoWins: { questionId: string; options: { key: string; label: string }[]; stake: number; closesAt: string | null } | null;
+  squares: { contestId: string; squareCost: number | null; finalPayout: number | null; closesAt: string } | null;
+  mine: { bingoCard: boolean; pick: { pickKey: string; label: string; stake: number } | null; squares: number } | null;
+}
+export const getEventPlay = (token: string | null, eventId: string) =>
+  authGet<EventPlay>(`/events/${encodeURIComponent(eventId)}/play`, token);
+
 export async function lookupSchools(q: string, signal?: AbortSignal): Promise<SchoolLookupResult> {
   const res = await fetch(`${BASE}/school-lookup?q=${encodeURIComponent(q)}&limit=8`, { signal });
   if (res.status === 404) return { kind: 'missing' };

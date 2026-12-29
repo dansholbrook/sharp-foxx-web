@@ -43,7 +43,7 @@ function closesWords(iso: string, now: Date): string {
 }
 
 // The next-open line. An ET midnight reads as "at midnight", not "12:00 AM".
-function opensWords(iso: string, now: Date): string {
+export function opensWords(iso: string, now: Date): string {
   const midnight = etHour(iso) === 0 && new Date(iso).getUTCMinutes() === 0;
   const day = etDateKey(iso) === etDateKey(now.toISOString()) ? 'today' : dayWord(iso, now);
   if (midnight) return day === 'tomorrow' ? 'Opens at midnight ET.' : `Opens ${day} at midnight ET.`;
@@ -71,7 +71,7 @@ export interface GameCardModel {
 
 export const GAME_ORDER: readonly GameKey[] = ['predictions', 'squares', 'pickem', 'bingo', 'oracle'];
 
-const NAMES: Record<GameKey, string> = {
+export const NAMES: Record<GameKey, string> = {
   predictions: 'Who Wins?', squares: 'Score Squares', pickem: 'Pick’em', bingo: 'Nightly Draw', oracle: 'Beat the Oracle',
 };
 const CTAS: Record<GameKey, string> = {
@@ -184,15 +184,18 @@ function SquaresGrid() {
   );
 }
 
+// Three games, two sides each; the picked side is Blaze with its check mark INSIDE the
+// bar (2026-12-29: the marks used to sit outside, beside the bars).
 function PickemBars() {
   const rows = [0, 1, 2].map((i) => {
     const y = 12 + i * 18;
     const left = i !== 1;
+    const cx = left ? 39 : 81;
     return (
       <g key={i}>
-        <rect x="22" y={y} width="34" height="12" rx="3" fill={left ? BLAZE : RAISED} />
-        <rect x="64" y={y} width="34" height="12" rx="3" fill={left ? RAISED : BLAZE} />
-        <path d={left ? `M${14} ${y + 6} l3 3 l6 -7` : `M${102} ${y + 6} l3 3 l6 -7`} fill="none" stroke={BLAZE} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="18" y={y} width="40" height="12" rx="3" fill={left ? BLAZE : RAISED} />
+        <rect x="62" y={y} width="40" height="12" rx="3" fill={left ? RAISED : BLAZE} />
+        <path d={`M${cx - 4.5} ${y + 6.5} l3 3 l6 -7`} fill="none" stroke={NAVY} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </g>
     );
   });

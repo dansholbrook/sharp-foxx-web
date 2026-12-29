@@ -5,7 +5,11 @@
 // links and notifications; they are just not in the menu any more.
 //
 // WHAT IT SHOWS, IN ORDER (redesigned 2026-12-28):
-//   "Six games to play."  and the line on what is free and what costs points.
+//   "Six games to play."  and the line on what is free and what costs points. The
+//                         number is the games the page shows (2026-12-29): the bingo
+//                         card plus the game cards that are not hidden. "Games to
+//                         play." alone until both reads are in.
+//   Today's games         signed in only: the fan's checklist (today-checklist.tsx).
 //   Bingo                 the big white card: the 5x5 grid, how it works, its points
 //                         (open-today's squareBingo), up to 3 real games and "Get my
 //                         free card". GET /events?bingo=open via home-data.ts.
@@ -29,9 +33,18 @@ import { EventListItem, OpenToday, teamLabel } from '../api';
 import { useAuth } from '../auth-context';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay } from '../home/home-data';
 import { bingoCardPath, playHref } from './play-links';
-import { BingoGrid, GameGrid } from './play-cards';
+import { BingoGrid, GameGrid, gameCards } from './play-cards';
+import { TodayChecklist, useTodayChecklist } from './today-checklist';
 
 const BINGO_GAMES = 3;
+
+const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+// "Six games to play." for the games actually on the page; "One game to play." for one.
+export function playTitle(count: number | null): string {
+  if (count === null) return 'Games to play.';
+  const word = NUMBER_WORDS[count] ?? String(count);
+  return `${word} game${count === 1 ? '' : 's'} to play.`;
+}
 
 type Load<T> = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ok'; value: T };
 
@@ -147,21 +160,25 @@ export function PlayPage() {
   const { token } = useAuth();
   const [now] = useState(() => new Date());
   const { bingo, open } = usePlayData(now);
+  const checklist = useTodayChecklist(token);
   const href = (path: string) => playHref(path, !!token);
 
   const day = bingo.state === 'ok' ? bingo.value : null;
   const flags = open.state === 'ok' ? open.value : null;
   const loading = bingo.state === 'loading' || open.state === 'loading';
+  // What the page shows: the bingo card (whenever its read worked) and every game card.
+  const shown = loading ? null : (bingo.state === 'ok' ? 1 : 0) + (flags ? gameCards(flags, now).length : 0);
 
   return (
     <div className="pubhome play">
       <main className="pubhome-main">
         <header className="play-head">
-          <h1 className="play-title">Six games to play.</h1>
+          <h1 className="play-title">{playTitle(shown)}</h1>
           <p className="pubhome-hero-sub">
             Start with bingo. It&rsquo;s free. New fans get 1,000 points for the games that cost points. Points have no cash value. 18 or older.
           </p>
         </header>
+        <TodayChecklist list={checklist} />
         {bingo.state === 'ok' && (
           <section className="pubhome-section" aria-label="Bingo">
             <BingoCard day={day} now={now} href={href} points={flags?.squareBingo ?? null} />

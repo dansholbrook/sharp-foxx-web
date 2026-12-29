@@ -26164,3 +26164,47 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 /* The card page styles its buttons in capitals (.sqb-page button); these keep the
    site's sentence case. */
 .pdealt button { text-transform: none; letter-spacing: normal; }
+
+/* ---- POINTS AND "MY CARDS" AT THE TOP OF THE PHONE MENU (2026-12-29, nav.tsx SheetPoints).
+   Below 400px the header drops the ⚡ chip; the menu carries the total instead. */
+.nav-sheet__me { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 2px; border-bottom: 1px solid var(--border); }
+.nav-sheet__points { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text); text-decoration: none; }
+.nav-sheet__points-value { font-size: 1.35rem; font-weight: 800; }
+.nav-sheet__points-unit { color: var(--muted); font-size: 0.95rem; }
+.nav-sheet__cards { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text); font-weight: 700; text-decoration: none; }
+.nav-sheet__cards:hover { border-color: var(--accent); color: var(--text); text-decoration: none; }
+
+/* ---- TODAY'S GAMES CHECKLIST (2026-12-29, play/today-checklist.tsx): the Play page under
+   the heading, and the foot of "Your card is in". One small bar per game; Played is
+   Blaze (navy text, the rule for Blaze fills); the count on the right. */
+.pcheck { margin: 20px 0 4px; }
+.pcheck-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pcheck-title { margin: 0; font-size: 18px; font-weight: 800; color: var(--sf-text); }
+.pcheck-count { margin: 0; font-size: 15px; font-weight: 700; color: var(--sf-text-muted); white-space: nowrap; }
+.pcheck-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.pcheck-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 8px 12px; border-radius: 10px; background: var(--sf-card); border: 1px solid var(--sf-line); font-size: 14px; }
+.pcheck-name { font-weight: 700; color: var(--sf-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcheck-word { color: var(--sf-text-muted); font-weight: 600; text-align: right; }
+.pcheck-bar--played { background: var(--sf-blaze); border-color: var(--sf-blaze); }
+.pcheck-bar--played .pcheck-name, .pcheck-bar--played .pcheck-word { color: var(--sf-ground); }
+.pcheck-bar--open .pcheck-word { color: var(--sf-text); }
+.pcheck-bar--closed { opacity: 0.75; }
+.pcheck-next { font-weight: 500; }
+@media (max-width: 480px) {
+  .pcheck-list { grid-template-columns: 1fr; gap: 6px; }
+}
+.pdealt .pcheck { margin-top: 4px; }
+/* On the Play page the checklist is a section of its own: the same space above it as
+   between the page's other sections (.pubhome-section). */
+.play .pcheck { margin-top: var(--sf-gap); }
+
+/* ---- "PLAY THIS GAME" ON THE GAME PAGE (2026-12-29, games/[id]/play-this-game.tsx): the
+   Play page's white bingo card, the shared Who Wins? pick and a Score Squares box, then
+   "More to play today". Reuses .pbingo / .pdealt-* / .pkeep-*; only the stack is new. */
+.pthis { display: flex; flex-direction: column; gap: 16px; margin: 20px 0 28px; }
+.pthis-title { margin: 0; font-size: clamp(24px, 2.4vw, 32px); font-weight: 900; letter-spacing: -0.02em; color: var(--sf-text); }
+.pthis .pbingo-name { font-size: 26px; }
+.pthis-team-link { display: flex; align-items: center; justify-content: center; text-decoration: none; color: var(--sf-text); }
+.pthis-team-link:hover { text-decoration: none; color: var(--sf-text); }
+.pthis-btn { display: inline-flex; margin-top: 14px; }
+.pthis button { text-transform: none; letter-spacing: normal; }

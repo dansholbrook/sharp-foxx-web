@@ -24,9 +24,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   ReactNode,
 } from 'react';
+import { usePathname } from 'next/navigation';
 import { useAuth } from './auth-context';
 import { getMyPicks } from './api';
 
@@ -52,7 +54,12 @@ interface PointsState {
   // Set the balance from an authoritative figure (a pick response, or /picks'
   // own full read).
   applyBalance: (balance: number) => void;
+  // Re-read the balance now (after something that may have paid out server-side).
+  refresh: () => void;
 }
+
+// How often a visible tab re-reads the total, to catch a win paid server-side.
+const REFRESH_MS = 60_000;
 
 const PointsContext = createContext<PointsState | undefined>(undefined);
 
@@ -61,37 +68,71 @@ export function PointsProvider({ children }: { children: ReactNode }) {
   const [balance, setBalance] = useState<number | null>(null);
   const [lifetimeEarned, setLifetimeEarned] = useState<number | null>(null);
 
-  // Load once per token (login / logout re-runs it).
-  useEffect(() => {
-    if (!token) {
-      setBalance(null);
-      setLifetimeEarned(null);
-      return;
-    }
-    let cancelled = false;
+  // Load once per token (login / logout re-runs it), and AGAIN WITHOUT A RELOAD when
+  // points can have moved where this client did not see it (2026-12-29): a win is paid
+  // server-side (a grader, a settle), never through a response here. So the total is
+  // re-read when the fan comes back to the tab, moves to another page, every minute
+  // while the tab is visible, and whenever a component calls refresh(). A spend still
+  // lands at once through applyBalance (the pick or claim response carries the balance).
+  const seq = useRef(0);
+  const load = useCallback(() => {
+    if (!token) return;
+    const mine = ++seq.current;
     getMyPicks(token)
       .then((report) => {
-        if (!cancelled) {
+        // Only the newest read may land: an older one finishing late must not undo it.
+        if (mine === seq.current) {
           setBalance(report.balance);
           setLifetimeEarned(report.lifetimeEarned);
         }
       })
       .catch(() => {
         // Best-effort: the wallet is an identity garnish, not a gate. A failed
-        // load leaves balance null (chip hides) and picking still works — the
-        // pick response repairs the balance on its own. The 401 path inside the
-        // client tears the session down.
+        // load leaves the last balance (or null: chip hides) and picking still
+        // works — the pick response repairs the balance on its own. The 401 path
+        // inside the client tears the session down.
       });
-    return () => {
-      cancelled = true;
-    };
   }, [token]);
 
-  const applyBalance = useCallback((next: number) => setBalance(next), []);
+  useEffect(() => {
+    if (!token) {
+      seq.current++;
+      setBalance(null);
+      setLifetimeEarned(null);
+      return;
+    }
+    load();
+    return () => { seq.current++; };
+  }, [token, load]);
+
+  // A page change: skip the first render (the load above covers it).
+  const pathname = usePathname();
+  const firstPath = useRef(true);
+  useEffect(() => {
+    if (firstPath.current) { firstPath.current = false; return; }
+    load();
+  }, [pathname, load]);
+
+  useEffect(() => {
+    if (!token) return;
+    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    const timer = window.setInterval(onVisible, REFRESH_MS);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+      window.clearInterval(timer);
+    };
+  }, [token, load]);
+
+  // A spend or win this client saw: its response carries the new balance. Newer than
+  // any read still in flight, so that read is told not to land.
+  const applyBalance = useCallback((next: number) => { seq.current++; setBalance(next); }, []);
 
   const value = useMemo<PointsState>(
-    () => ({ balance, lifetimeEarned, applyBalance }),
-    [balance, lifetimeEarned, applyBalance],
+    () => ({ balance, lifetimeEarned, applyBalance, refresh: load }),
+    [balance, lifetimeEarned, applyBalance, load],
   );
 
   return <PointsContext.Provider value={value}>{children}</PointsContext.Provider>;

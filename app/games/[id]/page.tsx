@@ -48,6 +48,7 @@ import { FormSection, HeadToHeadSection, InjuriesSection, seasonCoversGame, Team
 import { useWatchLiveGameEarn } from '../../earn-hooks';
 import { SignUpLink } from '../../sign-in-link';
 import { fanError } from '../../fan-error';
+import { PlayThisGame } from './play-this-game';
 
 // ---------------------------------------------------------------------------
 // WHAT A FEED GAME CAN HONESTLY SAY ABOUT ITS SCORE. A feed game's score is
@@ -1098,6 +1099,14 @@ export default function GamePage() {
   const [takeoverName, setTakeoverName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // "Play this game" (play-this-game.tsx): what it is showing, so the page's own Bingo
+  // and Who Wins? entries further down are not offered twice. null = it shows nothing
+  // (or its read failed), and they show as before. pickVersion re-reads the full Who
+  // Wins? board below after a pick up top; the board leaves out the question asked up top.
+  const [playShown, setPlayShown] = useState<{ bingo: boolean; whoWins: boolean; questionId: string | null } | null>(null);
+  const [pickVersion, setPickVersion] = useState(0);
+  const onPlayRead = useCallback((v: { bingo: boolean; whoWins: boolean; questionId: string | null } | null) => setPlayShown(v), []);
+  const onPlayPicked = useCallback(() => setPickVersion((n) => n + 1), []);
 
   useEffect(() => {
     if (!allowed) return;
@@ -1353,6 +1362,9 @@ export default function GamePage() {
                 </span>
               </div>
               <Scoreboard event={event} context={context} feed />
+              <PlayThisGame token={token} eventId={id} onRead={onPlayRead} onPicked={onPlayPicked}
+                away={teamLabel(event.awayInstitution, event.awayTeam) || 'Away team'}
+                home={teamLabel(event.homeInstitution, event.homeTeam) || 'Home team'} />
               {/* The box score, directly under the score it breaks down. Both
                   self-hide: no periods before a game starts, no form strip
                   without team FKs. */}
@@ -1463,11 +1475,11 @@ export default function GamePage() {
               {/* The reason this page exists for a feed game. Renders on every
                   game (an upcoming one can carry open questions pre-tip) but
                   only polls while live. */}
-              <SquareBingoEntry token={token} event={event} />
+              {!playShown?.bingo && <SquareBingoEntry token={token} event={event} />}
               {token ? (
-                <PredictionsSection token={token} eventId={id} live={live} />
+                <PredictionsSection key={pickVersion} token={token} eventId={id} live={live} hideQuestionId={playShown?.questionId ?? null} />
               ) : (
-                <PredictionsTeaser hasOpenPicks={event.hasOpenPicks} />
+                !playShown?.whoWins && <PredictionsTeaser hasOpenPicks={event.hasOpenPicks} />
               )}
             </div>
           ) : (
@@ -1499,6 +1511,9 @@ export default function GamePage() {
                 period={live ? pulse.period : null}
                 context={context}
               />
+              <PlayThisGame token={token} eventId={id} onRead={onPlayRead} onPicked={onPlayPicked}
+                away={teamLabel(event.awayInstitution, event.awayTeam) || 'Away team'}
+                home={teamLabel(event.homeInstitution, event.homeTeam) || 'Home team'} />
               {sponsorship && <PresentingSponsorStrip sponsorship={sponsorship} />}
               {/* On a covered game this states WHY there is no period table
                   rather than leaving a hole where the box score goes — see
@@ -1514,11 +1529,11 @@ export default function GamePage() {
                   the feed is what settles it, so the question has to come first.
                   It renders on every game (an upcoming one can carry open
                   questions pre-tip) but only polls while live — see POLL_MS. */}
-              <SquareBingoEntry token={token} event={event} />
+              {!playShown?.bingo && <SquareBingoEntry token={token} event={event} />}
               {token ? (
-                <PredictionsSection token={token} eventId={id} live={live} />
+                <PredictionsSection key={pickVersion} token={token} eventId={id} live={live} hideQuestionId={playShown?.questionId ?? null} />
               ) : (
-                <PredictionsTeaser hasOpenPicks={event.hasOpenPicks} />
+                !playShown?.whoWins && <PredictionsTeaser hasOpenPicks={event.hasOpenPicks} />
               )}
               {token && live && <LiveFeed items={pulse.feed} />}
               <ShareRow event={event} />

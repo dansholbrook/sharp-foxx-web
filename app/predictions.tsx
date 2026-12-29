@@ -536,9 +536,13 @@ export function PredictionsSection({
   token,
   eventId,
   live,
+  hideQuestionId,
 }: {
   token: string;
   eventId: string;
+  // The question the game page's "Play this game" already asks (2026-12-29): left off
+  // this board so it is not offered twice on one page. The rest of the board is as it was.
+  hideQuestionId?: string | null;
   // Drives the poll only. The board renders on every game — an upcoming game
   // can carry open questions before tip-off.
   live: boolean;
@@ -548,10 +552,11 @@ export function PredictionsSection({
     () => getEventPredictions(token, eventId),
     [token, eventId],
   );
-  const { rows, load, onPick, optimistic, errors } = usePickBoard({
+  const { rows: allRows, load, onPick, optimistic, errors } = usePickBoard({
     token,
     fetchRows,
   });
+  const rows = allRows && hideQuestionId ? allRows.filter((p) => p.id !== hideQuestionId) : allRows;
 
   // Arriving at #predictions (the Play page's Who Wins?, via /play/who-wins): the
   // board renders only after its read, too late for the browser's own jump to the

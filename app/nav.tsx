@@ -49,6 +49,30 @@ function PointsChip() {
   );
 }
 
+// THE FAN'S POINTS AND CARDS AT THE TOP OF THE PHONE MENU (2026-12-29). Below 400px
+// the chip above is dropped from the header (globals.css says why), which left a
+// phone with no balance on screen at all. The menu has room: the total, and "My
+// cards" (/arena/square-bingo, the fan's own Square Bingo cards). The total is the
+// same context the chip reads, so it moves the moment a pick or claim spends points,
+// and opening the menu re-reads it, so a win paid server-side shows without a reload.
+// Signed in only: nothing is shown until the wallet has loaded.
+function SheetPoints() {
+  const { balance, refresh } = usePoints();
+  useEffect(() => { refresh(); }, [refresh]);
+  return (
+    <div className="nav-sheet__me">
+      {balance !== null && (
+        <Link href="/profile" className="nav-sheet__points" aria-label={`${points(balance)} points. Your profile`}>
+          <span className="points-chip__bolt" aria-hidden="true">⚡</span>
+          <span className="nav-sheet__points-value">{points(balance)}</span>
+          <span className="nav-sheet__points-unit">points</span>
+        </Link>
+      )}
+      <Link href="/arena/square-bingo" className="nav-sheet__cards">My cards</Link>
+    </div>
+  );
+}
+
 // ===========================================================================
 // THE MENU PRIMITIVE
 //
@@ -589,6 +613,8 @@ export function AppNav() {
               ✕
             </button>
           </div>
+
+          {token && <SheetPoints />}
 
           <nav className="nav-sheet__links">
             {sections.map((l) => (
