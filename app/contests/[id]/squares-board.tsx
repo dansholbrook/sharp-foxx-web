@@ -70,14 +70,19 @@ function formatWhen(iso: string): string {
 }
 
 // A short badge for a claimed square: two initials from the owner's name, so 100
-// cells stay legible at 34px. Falls back to a star when the name is unknown (an
-// unlinked user, or the just-placed optimistic square before its read comes back).
-function initials(name: string | null): string {
+// cells stay legible at 30px. LETTERS ONLY (2026-12-29): "Dan (admin)" used to give
+// "D(" because the second word started with a bracket. Anything in brackets is
+// dropped, then the name is split on every non-letter, so digits, punctuation and
+// emoji never reach the square. One word gives its first two letters ("Dan" -> "DA"),
+// two or more give first and last initials ("Mary Ann Lee" -> "ML"). Falls back to a
+// star when no letter is left (an unlinked user, or the just-placed optimistic square
+// before its read comes back).
+export function initials(name: string | null | undefined): string {
   if (!name) return '★';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '★';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  const words = name.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').split(/[^\p{L}]+/u).filter(Boolean);
+  if (words.length === 0) return '★';
+  if (words.length === 1) return Array.from(words[0]).slice(0, 2).join('').toUpperCase();
+  return (Array.from(words[0])[0] + Array.from(words[words.length - 1])[0]).toUpperCase();
 }
 
 const key = (row: number, col: number) => `${row},${col}`;
@@ -155,7 +160,12 @@ function PrizeRow({ row, meId }: { row: SquaresPrizeRow; meId: string | undefine
 // The board
 // ---------------------------------------------------------------------------
 
-export function SquaresBoard({ contest }: { contest: ContestDetail }) {
+export function SquaresBoard({ contest, onMatchup }: {
+  contest: ContestDetail;
+  // Tells the page the two teams' short names once the grid has loaded, so its title
+  // reads "San Diego State at UCLA" rather than the stored contest title (2026-12-29).
+  onMatchup?: (m: { away: string; home: string }) => void;
+}) {
   const { token, user } = useAuth();
   const { runGated } = useAgeGate();
   const { applyBalance } = usePoints();
@@ -221,6 +231,12 @@ export function SquaresBoard({ contest }: { contest: ContestDetail }) {
       cancelled = true;
     };
   }, [token, contest.id]);
+
+  const shortAway = grid?.event?.awayShort ?? grid?.event?.awayTeam ?? null;
+  const shortHome = grid?.event?.homeShort ?? grid?.event?.homeTeam ?? null;
+  useEffect(() => {
+    if (shortAway && shortHome) onMatchup?.({ away: shortAway, home: shortHome });
+  }, [shortAway, shortHome, onMatchup]);
 
   // Live poll — only while the contest is LIVE (open boards change only on the
   // fan's own taps; final boards are settled), mirroring the scorecard.
@@ -491,8 +507,10 @@ export function SquaresBoard({ contest }: { contest: ContestDetail }) {
   if (!grid || !board) return null;
 
   const ev = grid.event;
-  const home = ev?.homeTeam ?? 'Home';
-  const away = ev?.awayTeam ?? 'Away';
+  // Short names (2026-12-29): "UCLA", not "University of California-Los Angeles
+  // Basketball (M)". An older API without them falls back to the raw names.
+  const home = ev?.homeShort ?? ev?.homeTeam ?? 'Home';
+  const away = ev?.awayShort ?? ev?.awayTeam ?? 'Away';
   // Digits belong to THIS board — each board is randomized independently.
   const revealed = board.rowDigits != null && board.colDigits != null;
   const hasScore = ev?.homeScore != null && ev?.awayScore != null;
@@ -508,7 +526,7 @@ export function SquaresBoard({ contest }: { contest: ContestDetail }) {
       <header className="sqboard-head">
         <div className="sqboard-matchup">
           <span className="sqboard-matchup__teams">
-            {away} <span className="sqboard-at">@</span> {home}
+            {away} <span className="sqboard-at">at</span> {home}
           </span>
           <span className="sqboard-matchup__when">{whenLine}</span>
         </div>
@@ -714,7 +732,22 @@ export function SquaresBoard({ contest }: { contest: ContestDetail }) {
         </div>
       )}
 
-      {/* ---- THE GRID (the shown board) ---- */}
+      {/* ---- THE GRID (the shown board) ----
+          WHICH TEAM IS WHICH (2026-12-29): a sentence above the grid, a band across
+          its top with the away team, and a band down its side with the home team. The
+          tiny corner labels were the only key before and were unreadable at 375px. */}
+      <p className="sqaxis-key">
+        Across the top: <b>{away}</b> (away). Down the side: <b>{home}</b> (home).{' '}
+        {revealed ? 'Each square is the last digit of each team’s final score.' : 'The digits are drawn when the game starts.'}
+      </p>
+      <ul className="sqlegend" aria-label="Square colors">
+        <li><span className="sqlegend-swatch sqlegend-swatch--mine" aria-hidden="true" />Mine</li>
+        <li><span className="sqlegend-swatch sqlegend-swatch--taken" aria-hidden="true" />Other fans</li>
+        <li><span className="sqlegend-swatch sqlegend-swatch--open" aria-hidden="true" />{sfBoard ? 'SharpFoxx' : 'Open'}</li>
+      </ul>
+      <div className="sqaxis">
+        <span className="sqaxis-top" aria-hidden="true">{away} <span className="sqaxis-arrow">→</span></span>
+        <span className="sqaxis-side" aria-hidden="true">{home} <span className="sqaxis-arrow">→</span></span>
       <div className="sqgrid-scroll">
         <div
           className={`sqgrid${claimable ? '' : ' sqgrid--readonly'}`}
@@ -722,10 +755,7 @@ export function SquaresBoard({ contest }: { contest: ContestDetail }) {
           aria-label={`${away} vs ${home} squares, board ${board.boardNumber}`}
         >
           {/* Corner: the two axes. Away runs across the top, Home down the side. */}
-          <div className="sqgrid-corner">
-            <span className="sqgrid-corner__away">{away} →</span>
-            <span className="sqgrid-corner__home">{home} ↓</span>
-          </div>
+          <div className="sqgrid-corner" aria-hidden="true" />
           {/* Top header row: the away-team digits (one per column). */}
           {Array.from({ length: 10 }, (_, col) => (
             <div key={`ch${col}`} className="sqgrid-head sqgrid-head--col">
@@ -801,6 +831,7 @@ export function SquaresBoard({ contest }: { contest: ContestDetail }) {
             </Fragment>
           ))}
         </div>
+      </div>
       </div>
     </div>
   );

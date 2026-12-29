@@ -4016,6 +4016,9 @@ export interface PredictionPickResult {
   pickKey: string;
   stake: number;
   balance: number;
+  // Who Wins? picks left today while the daily limit is on (2026-12-29); null or
+  // absent when there is no limit.
+  whoWinsPicksLeft?: number | null;
 }
 
 // POST /predictions/:id/resolve → the settled row + what it paid out.
@@ -4170,6 +4173,35 @@ export const getNationalPredictions = (token: string) =>
 // as the boards it links to.
 export const getOpenPickGames = (token: string) =>
   authGet<OpenPickGame[]>('/predictions/open-games', token);
+
+// THE WHO WINS? LIST (2026-12-29) -- GET /predictions/who-wins (who-wins.service.ts).
+// Every game question still taking picks, by tip time, with short team names, the
+// question to pick on and the caller's pick.
+export interface WhoWinsGame {
+  eventId: string;
+  questionId: string;
+  scheduledAt: string;
+  startTimeTba: boolean;
+  sport: string;
+  league: string;
+  home: string;
+  away: string;
+  stake: number;
+  options: { key: string; label: string }[];   // away first, then home
+  myPick: { key: string; label: string; stake: number } | null;
+  covering: boolean;   // the caller is this game's correspondent: the server refuses their pick
+}
+// enabled false: WHO_WINS_EVERY_GAME_ENABLED is off and the page jumps to the soonest
+// game, as before. On: every game taking picks, and the fan's picks left today.
+export interface WhoWinsList {
+  enabled: boolean;
+  picksPerDay: number | null;
+  picksToday: number;
+  picksLeft: number | null;
+  games: WhoWinsGame[];
+}
+export const getWhoWinsList = (token: string) =>
+  authGet<WhoWinsList>('/predictions/who-wins', token);
 
 // Make a pick. Sends a KEY and nothing else — stake and payout are server-owned.
 export const makePick = (token: string, predictionId: string, pickKey: string) =>
@@ -5038,6 +5070,10 @@ export interface SquaresEvent {
   status: EventListItem['status'];
   homeTeam: string | null;
   awayTeam: string | null;
+  // Short names (2026-12-29): the school's short name, else its name, else the
+  // team's. Absent on an older API; read through `?? homeTeam`.
+  homeShort?: string | null;
+  awayShort?: string | null;
   homeScore: number | null;
   awayScore: number | null;
   scheduledAt: string;
@@ -5193,6 +5229,77 @@ export interface SquareReleaseResult {
 // status/rowDigits here are honest.
 export const getSquaresGrid = (token: string, id: string) =>
   authGet<SquaresGrid>(`/contests/${id}/squares`, token);
+
+// THE SCORE SQUARES LIST (2026-12-29) -- GET /contests/squares/open
+// (SquaresService.openBoards). Every board a fan can still claim on, soonest first.
+// squaresLeft is on the board a claim lands on now (board `boardNumber`); mine is
+// the caller's squares across every board of the contest.
+export interface OpenSquaresBoard {
+  contestId: string;
+  eventId: string;
+  scheduledAt: string;
+  startTimeTba: boolean;
+  sport: string;
+  league: string;
+  home: string | null;
+  away: string | null;
+  squareCost: number;
+  finalPayout: number | null;
+  maxSquaresPerUser: number | null;
+  boardNumber: number;
+  squaresLeft: number;
+  mine: number;
+  featured?: boolean;   // the daily board (absent on an older API)
+}
+export const getOpenSquaresBoards = (token: string) =>
+  authGet<OpenSquaresBoard[]>('/contests/squares/open', token);
+
+// SCORE SQUARES ON ANY GAME (2026-12-29, SQUARES_ANY_GAME_ENABLED). The list of every
+// upcoming game today and tomorrow (games with claimed squares first), one game's
+// preview, and the claim that makes a game's board. contestId null: no board yet.
+export interface SquaresGameRow {
+  eventId: string;
+  scheduledAt: string;
+  sport: string;
+  league: string;
+  home: string | null;
+  away: string | null;
+  contestId: string | null;
+  featured: boolean;
+  claimed: number;
+  squaresLeft: number;
+  boardNumber: number;
+  mine: number;
+}
+export interface SquaresGamesList {
+  enabled: boolean;
+  squareCost: number;
+  maxSquaresPerUser: number;
+  finalPayout: number;
+  games: SquaresGameRow[];
+}
+export const getSquaresGames = (token: string, q = '') =>
+  authGet<SquaresGamesList>(`/contests/squares/games${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`, token);
+
+export interface SquaresGamePreview {
+  eventId: string;
+  scheduledAt: string;
+  sport: string;
+  league: string;
+  home: string | null;
+  away: string | null;
+  contestId: string | null;
+  squareCost: number;
+  maxSquaresPerUser: number;
+  finalPayout: number;
+  canStart: boolean;
+  reason: string | null;
+}
+export const getSquaresGame = (token: string, eventId: string) =>
+  authGet<SquaresGamePreview>(`/contests/squares/game/${encodeURIComponent(eventId)}`, token);
+export const claimSquareOnGame = (token: string, eventId: string, sq: { row: number; col: number }) =>
+  authPost<{ contestId: string; boardCreated: boolean; balance: number | null }>(
+    `/contests/squares/game/${encodeURIComponent(eventId)}/claim`, token, sq);
 
 // Claim one square (entered fans only — 403 'Enter the contest before claiming
 // squares' otherwise, which the board handles by entering first then retrying).
@@ -10027,7 +10134,8 @@ export type OpenGameState = 'open' | 'closed' | 'hidden';
 export interface OpenGameTimes { state: OpenGameState; closesAt: string | null; nextOpensAt: string | null }
 export interface OpenTodayGames {
   predictions: OpenGameTimes & { stake: { min: number; max: number } | null };
-  squares: OpenGameTimes & { squareCost: number; finalPayout: number | null; game: { away: string; home: string; scheduledAt: string } | null };
+  squares: OpenGameTimes & { squareCost: number; finalPayout: number | null; game: { away: string; home: string; scheduledAt: string } | null;
+    openBoards?: number };   // boards open now (2026-12-29); `game` is the one closing soonest
   pickem: OpenGameTimes & { gameCount: number | null };
   bingo: OpenGameTimes & { extraCardCost: number | null };
   oracle: OpenGameTimes;
@@ -10062,7 +10170,8 @@ function parseOpenTodayGames(v: unknown): OpenTodayGames | null {
     predictions: { ...p, stake: stake && isNum(stake.min) && isNum(stake.max) ? { min: stake.min, max: stake.max } : null },
     squares: { ...sq, squareCost: g.squares.squareCost, finalPayout: numOrNull(g.squares.finalPayout),
       game: game && typeof game.away === 'string' && typeof game.home === 'string' && typeof game.scheduledAt === 'string'
-        ? { away: game.away, home: game.home, scheduledAt: game.scheduledAt } : null },
+        ? { away: game.away, home: game.home, scheduledAt: game.scheduledAt } : null,
+      openBoards: numOrNull(g.squares.openBoards) ?? undefined },
     pickem: { ...pk, gameCount: numOrNull(g.pickem.gameCount) },
     bingo: { ...b, extraCardCost: numOrNull(g.bingo.extraCardCost) },
     oracle: o,

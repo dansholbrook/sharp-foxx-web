@@ -26284,3 +26284,103 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
    letter-spacing are off for the tabs and the tie line. */
 .lead-tab, .lead-tie-btn { text-transform: none; letter-spacing: normal; }
 .lead-tab { font-size: 16px; }
+
+/* ---- THE GAME LISTS (2026-12-29): /play/squares and /play/who-wins. One row per game:
+   the teams, then the day and tip time, then the facts. A row is a single link on the
+   squares list; on Who Wins? it holds the pick control. ---- */
+.glist-lede { margin: 10px 0 0; color: var(--sf-text-muted); font-size: 17px; max-width: 60ch; }
+.glist, .wwlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-width: 760px; }
+.glist-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 20px;
+  background: var(--sf-card); border-radius: var(--sf-radius-card); padding: 16px 18px;
+  color: var(--sf-text); text-decoration: none; border: 1px solid transparent;
+}
+.glist-row:hover, .glist-row:focus-visible { border-color: var(--sf-blaze); }
+.glist-main { display: grid; gap: 4px; min-width: 0; }
+.glist-teams { font-size: 19px; font-weight: 800; overflow-wrap: anywhere; }
+.glist-at { color: var(--sf-text-dim); font-weight: 600; }
+.glist-when { color: var(--sf-text-muted); font-size: 14px; }
+.glist-facts { display: grid; gap: 4px; text-align: right; font-size: 14px; color: var(--sf-text-muted); white-space: nowrap; }
+.glist-fact b { color: var(--sf-text); font-size: 16px; }
+.glist-fact--mine { color: var(--sf-blaze); }
+.glist-fact--mine b { color: var(--sf-blaze); }
+.glist-go { color: var(--sf-blaze); font-size: 20px; }
+@media (max-width: 560px) {
+  .glist-row { grid-template-columns: minmax(0, 1fr) auto; padding: 14px; }
+  .glist-facts { grid-column: 1 / 2; grid-row: 2; text-align: left; display: flex; flex-wrap: wrap; gap: 4px 14px; white-space: normal; }
+  .glist-go { grid-column: 2; grid-row: 1 / span 2; }
+}
+.wwlist-item { background: var(--sf-card); border-radius: var(--sf-radius-card); padding: 14px 18px 16px; }
+.wwlist-when { margin: 0 0 2px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.wwlist-game { margin-left: auto; color: var(--sf-blaze); font-weight: 700; font-size: 14px; }
+.wwlist-item .pdealt-pick { margin: 0; padding: 0; background: none; border: 0; }
+.wwlist-item .pdealt-pick-title { overflow-wrap: anywhere; }
+
+/* ---- THE SCORE SQUARES BOARD, READABLE AT 375px (2026-12-29) ----
+   A sentence says which team runs across and which runs down, and two bands on the
+   grid say it again: the away team over the columns, the home team down the side
+   (written top to bottom, so its arrow points down). The side band is 16px, which the
+   grid's 320px floor still leaves room for at 375px.
+   MINE vs OTHERS: my squares are a solid Blaze fill with navy text; other fans' are the
+   raised navy with light text; open squares stay outlined. A legend names all three. */
+.sqaxis-key { margin: 14px 0 6px; color: var(--sf-text-muted, var(--muted)); font-size: 15px; line-height: 1.4; }
+.sqaxis-key b { color: var(--sf-text, var(--text)); }
+.sqlegend { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--sf-text-muted, var(--muted)); }
+.sqlegend li { display: inline-flex; align-items: center; gap: 6px; }
+.sqlegend-swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid var(--border-strong); }
+.sqlegend-swatch--mine { background: var(--sf-blaze, var(--accent)); border-color: var(--sf-blaze, var(--accent)); }
+.sqlegend-swatch--taken { background: var(--sf-raised, var(--panel)); }
+.sqlegend-swatch--open { background: transparent; }
+.sqaxis { display: grid; grid-template-columns: 16px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 4px; max-width: 580px; }
+.sqaxis-top {
+  grid-column: 2; grid-row: 1; padding-left: 7%; margin-bottom: -8px;
+  font-size: 13px; font-weight: 700; color: var(--sf-text, var(--text));
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sqaxis-side {
+  grid-column: 1; grid-row: 2; writing-mode: vertical-rl; align-self: start; justify-self: center;
+  margin-top: 13%; font-size: 13px; font-weight: 700; color: var(--sf-text, var(--text));
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%;
+}
+.sqaxis-arrow { color: var(--sf-blaze, var(--accent)); }
+.sqaxis > .sqgrid-scroll { grid-column: 2; grid-row: 2; min-width: 0; }
+.sqaxis .sqgrid { min-width: 300px; }
+.sqgrid .sqgrid-cell { font-size: 0.7rem; letter-spacing: 0; }
+.sqgrid-cell--taken { background: var(--sf-raised, var(--panel)); color: var(--sf-text, var(--text)); }
+.sqgrid-cell--mine,
+.sqgrid-cell--taken.sqgrid-cell--mine {
+  background: var(--sf-blaze, var(--accent)); border-color: var(--sf-blaze, var(--accent));
+  color: var(--sf-ground, #0b1b33); font-weight: 800;
+}
+.sqgrid-cell--mine:not(:disabled):hover { background: var(--sf-blaze-hover, var(--accent)); }
+.sqgrid-cell--won.sqgrid-cell--mine { box-shadow: inset 0 0 0 2px #b4e6c0; }
+@media (max-width: 420px) {
+  .sqgrid { gap: 1.5px; }
+  .sqgrid-head { font-size: 0.7rem; }
+  .sqboard-matchup__teams { font-size: 18px; overflow-wrap: anywhere; }
+}
+/* Who Wins? list at 375px (2026-12-29): the global button rule (capitals, letter-spacing,
+   no wrapping) pushed the team buttons and "Pick San Diego State for 25 points" past the
+   card's edge. On the list they read as words and wrap; the columns may shrink. */
+.wwlist .pdealt-teams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wwlist .pdealt-team, .wwlist .pdealt-confirm {
+  text-transform: none; letter-spacing: normal; white-space: normal; overflow-wrap: anywhere; min-width: 0;
+}
+.wwlist-item { min-width: 0; overflow: hidden; }
+.wwlist-when { min-width: 0; }
+@media (max-width: 420px) { .wwlist-item { padding: 14px; } }
+
+/* ---- Game lists, any-game mode (2026-12-29): the Featured tag on a Score
+   Squares row, the search-by-school box, and the Who Wins? picks-left line. ---- */
+.glist-tag {
+  display: inline-block; margin-left: .5rem; padding: .1rem .45rem; border-radius: 999px;
+  background: var(--sf-blaze); color: var(--sf-ground); font-size: .7rem; font-weight: 700;
+  letter-spacing: .02em; vertical-align: .1em; white-space: nowrap;
+}
+.glist-search { display: flex; flex-direction: column; gap: .3rem; margin: 0 0 1rem; max-width: 28rem; }
+.glist-search-label { font-size: .85rem; font-weight: 600; }
+.glist-search input {
+  width: 100%; min-height: 44px; padding: .55rem .75rem; border-radius: 10px;
+  border: 1px solid var(--sf-line, rgba(255,255,255,.2)); background: var(--sf-raised); color: inherit; font: inherit;
+}
+.wwlist-left { display: block; margin-top: .4rem; font-weight: 700; }

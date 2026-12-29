@@ -58,7 +58,7 @@ const NEW_LOOK: RegExp[] = [
   /^\/apply$/,
   /^\/g\/[^/]+$/,
   /^\/terms$/,
-  /^\/play(\/who-wins)?$/,
+  /^\/play(\/who-wins|\/squares(\/game\/[^/]+)?)?$/,
   /^\/feed$/,
   /^\/arena$/,
   /^\/arena\/(oracle|trail|bingo|clash|call|scout)$/,

@@ -5,10 +5,10 @@
 //   Square Bingo   the card screen for that game (/arena/square-bingo/<id>)
 //   Pick'em        the open contest, when GET /arena/open-today names it
 //                  (pickemContestId); until the API sends it, the contests lobby
-//   Score Squares  the same, from squaresContestId: the open board that closes soonest
+//   Score Squares  /play/squares, the list of open boards (2026-12-29: several a day
+//                  now, so the button no longer picks one for the fan)
 //   Beat the Oracle  /arena/oracle, today's call and the Agree / Disagree buttons
-//   Who Wins?      /play/who-wins, which sends a signed-in fan to the soonest game with
-//                  a question open, scrolled to its board (play/who-wins/page.tsx)
+//   Who Wins?      /play/who-wins, the list of games to pick on (play/who-wins/page.tsx)
 //   Nightly Draw   /arena/bingo, tonight's draw and the card button
 //
 // Signed out, the button goes to /join?next=<path> (safe-next.ts): the sign-up form, or,
@@ -27,7 +27,7 @@ export function gamePath(key: GameKey, open: OpenToday): string {
     case 'pickem':
       return open.pickemContestId ? `/contests/${encodeURIComponent(open.pickemContestId)}` : '/contests';
     case 'squares':
-      return open.squaresContestId ? `/contests/${encodeURIComponent(open.squaresContestId)}` : '/contests';
+      return '/play/squares';
     case 'oracle':
       return '/arena/oracle';
     case 'predictions':

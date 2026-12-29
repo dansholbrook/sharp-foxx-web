@@ -1190,6 +1190,7 @@ export default function ContestPage() {
   const [contest, setContest] = useState<ContestDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [squaresMatchup, setSquaresMatchup] = useState<{ away: string; home: string } | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -1253,7 +1254,11 @@ export default function ContestPage() {
             <span className="masthead-kicker">
               {contestTypeLabel(contest.type)} · {face}
             </span>
-            <h1 className="masthead-title">{contest.title}</h1>
+            <h1 className="masthead-title">
+              {/* Score Squares: the short matchup from the grid, not the stored title,
+                  which on older boards spells out "... University Basketball (M)". */}
+              {isSquares ? (squaresMatchup ? `${squaresMatchup.away} at ${squaresMatchup.home}` : '\u00a0') : contest.title}
+            </h1>
             {contest.description && (
               <p className="masthead-standfirst">{contest.description}</p>
             )}
@@ -1271,7 +1276,7 @@ export default function ContestPage() {
               to SurvivorBoard / BracketBoard. Any other type has no fan
               gameplay in v1 — show the row it is rather than a sheet that 400s. */}
           {isSquares ? (
-            <SquaresBoard contest={contest} />
+            <SquaresBoard contest={contest} onMatchup={setSquaresMatchup} />
           ) : isParlay ? (
             <ParlayBoard contest={contest} />
           ) : !chassis ? (

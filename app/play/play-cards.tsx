@@ -101,7 +101,8 @@ export function gameCard(key: GameKey, open: OpenToday, now: Date): GameCardMode
     }
     case 'squares': {
       const sq = g.squares;
-      if (sq.game) how = `Claim a square on ${sq.game.away} at ${sq.game.home}, ${dayWord(sq.game.scheduledAt, now)}.`;
+      if ((sq.openBoards ?? 0) > 1) how = `Claim squares on any of ${sq.openBoards} games. Each square is a pair of final-score digits.`;
+      else if (sq.game) how = `Claim a square on ${sq.game.away} at ${sq.game.home}, ${dayWord(sq.game.scheduledAt, now)}.`;
       cost = `${pts(sq.squareCost)} points a square. ${sq.finalPayout != null
         ? `The square that matches the final score wins ${pts(sq.finalPayout)}.`
         : 'The square that matches the final score wins points.'}`;

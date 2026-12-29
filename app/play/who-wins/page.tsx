@@ -15,16 +15,23 @@
 // the next stop, so a new fan lands on a board straight from sign-up.
 //
 // On localhost, ?mock=one | none | error shows each state without a session.
+//
+// EVERY GAME (2026-12-29). The page asks GET /predictions/who-wins first. While
+// WHO_WINS_EVERY_GAME_ENABLED is on it answers with every game taking picks, and the
+// page shows them all (who-wins-list.tsx) instead of jumping. Off, it answers
+// enabled: false and the page does exactly what it did before, below. A failed list
+// read falls back to the jump too, so a missing route cannot blank the page.
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getOpenPickGames, OpenPickGame } from '../../api';
+import { getOpenPickGames, getWhoWinsList, OpenPickGame, WhoWinsList as List } from '../../api';
+import { WhoWinsList } from './who-wins-list';
 import { useAuth } from '../../auth-context';
 import { markReplace } from '../../nav-trail';
 import { loginHrefHere } from '../../safe-next';
 
-type State = { kind: 'finding' } | { kind: 'none' } | { kind: 'error'; message: string };
+type State = { kind: 'finding' } | { kind: 'none' } | { kind: 'error'; message: string } | { kind: 'list'; list: List };
 
 const MOCK_GAME_ID = '00000000-0000-4000-8000-000000000001';
 
@@ -59,8 +66,15 @@ export default function WhoWinsPage() {
       return;
     }
     let live = true;
-    getOpenPickGames(token)
+    getWhoWinsList(token)
+      .then((list) => list, () => null)
+      .then((list) => {
+        if (!live) return null;
+        if (list?.enabled) { setState({ kind: 'list', list }); return null; }
+        return getOpenPickGames(token);
+      })
       .then((games) => {
+        if (!games) return;
         if (!live) return;
         const g = firstOpenGame(games);
         if (!g) { setState({ kind: 'none' }); return; }
@@ -79,7 +93,8 @@ export default function WhoWinsPage() {
         <header className="play-head">
           <h1 className="play-title">Who Wins?</h1>
         </header>
-        <section className="pubhome-section play-closed">
+        {state.kind === 'list' && token && <WhoWinsList token={token} list={state.list} />}
+        {state.kind !== 'list' && <section className="pubhome-section play-closed">
           {state.kind === 'finding' && <p className="pubhome-muted" aria-live="polite">Finding a game you can pick…</p>}
           {state.kind === 'none' && (
             <>
@@ -94,7 +109,7 @@ export default function WhoWinsPage() {
               <Link href="/play" className="pubhome-section-link">Back to Play <span aria-hidden="true">→</span></Link>
             </>
           )}
-        </section>
+        </section>}
       </main>
     </div>
   );

@@ -20,7 +20,8 @@ import { fanError } from '../fan-error';
 import { usePoints } from '../points-context';
 
 export interface WhoWinsQuestion { id: string; options: { key: string; label: string }[]; stake: number }
-export interface WhoWinsPicked { label: string; stake: number }
+// picksLeft: Who Wins? picks left today after this one, when the daily limit is on.
+export interface WhoWinsPicked { label: string; stake: number; picksLeft?: number | null }
 
 const pts = (n: number) => n.toLocaleString('en-US');
 
@@ -59,7 +60,7 @@ export function WhoWinsPick({ token, eventId, question, picked: initial, title, 
     try {
       const res = await makePick(token, question.id, chosen.key);
       applyBalance(res.balance);
-      done({ label: chosen.label, stake: res.stake });
+      done({ label: chosen.label, stake: res.stake, picksLeft: res.whoWinsPicksLeft ?? null });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'The pick did not go through.';
       if (/insufficient points/i.test(msg)) setShort(true);
@@ -81,6 +82,9 @@ export function WhoWinsPick({ token, eventId, question, picked: initial, title, 
       {picked ? (
         <p className="pdealt-done" role="status">
           You picked {picked.label} for {pts(picked.stake)} points. Get {pts(picked.stake * 2)} back if they win.
+          {picked.picksLeft != null && (
+            <> {picked.picksLeft === 0 ? 'That was your last Who Wins? pick today.' : `You have ${picked.picksLeft} Who Wins? ${picked.picksLeft === 1 ? 'pick' : 'picks'} left today.`}</>
+          )}
         </p>
       ) : (
         <>
