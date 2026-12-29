@@ -65,6 +65,7 @@ import { isNavCurrent } from './roles';
 import { useSignupEnabled } from './signup-status';
 import { EntryLink, SignInLink, SignUpLink } from './sign-in-link';
 import { WordmarkText } from './wordmark';
+import { useNightlyLeaders } from './leaders/leaders-data';
 
 // The ways in. Kept as a set of exact paths rather than a prefix test on purpose:
 // `/apply` is public but `/applicants` is a staff queue, and a startsWith would
@@ -125,9 +126,12 @@ function SearchBar() {
 // ---- THE LOGGED-OUT BAR. Play (2026-12-27) replaces Contests and Arena and is open
 // to visitors; each game's button on it goes through sign-up and on to the game
 // (play/play-links.ts). Games is shown as Scores. ----
+// Leaders (2026-12-29) sits between Scores and Rankings, only while Nightly Leaders has a
+// board (leaders/leaders-data.ts).
 const PUBLIC_NAV = [
   { href: '/play', label: 'Play' },
   { href: '/games', label: 'Scores' },
+  { href: '/leaders', label: 'Leaders', needs: 'leaders' as const },
   { href: '/rankings', label: 'Rankings' },
 ];
 
@@ -180,8 +184,9 @@ function PublicBar({ pathname, signupOpen }: { pathname: string; signupOpen: boo
     };
   }, [menuOpen]);
 
+  const leaders = useNightlyLeaders();
   const links = (className: string) =>
-    PUBLIC_NAV.map((l) => (
+    PUBLIC_NAV.filter((l) => !('needs' in l) || !!leaders).map((l) => (
       <Link
         key={l.href}
         href={l.href}

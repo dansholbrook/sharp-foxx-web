@@ -15,6 +15,7 @@
 //   Find your school     GET /school-lookup (school-finder.tsx)
 //   Bingo games          GET /events?bingo=open
 //   More to play today   GET /arena/open-today
+//   Last night's leaders GET /leaders/nightly (home-leaders.tsx); hidden when off or empty
 //   Just happened        GET /arena/square-bingo/feed?hours=24 (deployed); hidden
 //                        when there are no winners, as before the rebuild
 //   Scores               GET /events, today ET, minus the games the bingo list shows
@@ -41,6 +42,7 @@ import { SampleCard } from './sample-card';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay, scoresList } from './home-data';
 import { bingoCardHref, playHref } from '../play/play-links';
 import { gameCards, GameGrid } from '../play/play-cards';
+import { HomeLeaders } from './home-leaders';
 
 const BINGO_CARDS = 6;
 const SCORE_ROWS = 12;
@@ -308,6 +310,8 @@ export function HomePage() {
         <SchoolFinder />
         <BingoGames load={bingo} now={now} signedIn={signedIn} />
         <MoreToPlay load={open} signedIn={signedIn} now={now} />
+        {/* Nightly Leaders: hidden while the switch is off or no board exists. */}
+        <HomeLeaders />
         <JustHappened />
         <Scores today={today} bingo={bingo} />
       </main>

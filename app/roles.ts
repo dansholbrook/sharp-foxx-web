@@ -35,6 +35,8 @@ interface NavItem {
   label: string;
   roles: Role[];
   group: NavGroup;
+  // Shown only when the feature has something to show (navLinksFor's `available`).
+  needs?: 'leaders';
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -80,6 +82,16 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Scores',
     roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
     group: 'section',
+  },
+  // LEADERS (2026-12-29): last night's college and NBA leaders, between Scores and Rankings.
+  // Shown only while Nightly Leaders has a board (leaders/leaders-data.ts): with the switch
+  // off, or no board yet, there is no link, no page and no home section.
+  {
+    href: '/leaders',
+    label: 'Leaders',
+    roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
+    group: 'section',
+    needs: 'leaders',
   },
   // Rankings: Massey's men's college basketball team ratings, by association.
   // A sports browse surface, so it sits beside Scores -- NOT beside Leaderboard,
@@ -252,12 +264,12 @@ export interface NavLink {
 //
 // `console` is empty for every fan role, which is how nav.tsx knows not to
 // render the Console trigger at all — there is no such thing as an empty menu.
-export function navLinksFor(roles: string[]): {
+export function navLinksFor(roles: string[], available: { leaders?: boolean } = {}): {
   sections: NavLink[];
   console: NavLink[];
 } {
   const mine = NAV_ITEMS.filter((item) =>
-    item.roles.some((r) => roles.includes(r)),
+    item.roles.some((r) => roles.includes(r)) && (!item.needs || available[item.needs] === true),
   );
   const pick = (group: NavGroup): NavLink[] =>
     mine
@@ -417,6 +429,10 @@ const PAGE_ACCESS: Array<{ match: (path: string) => boolean; roles: Role[] }> = 
   // Massey rankings: every authenticated role, same as the backend route and
   // the nav item above. Listed explicitly for the same reason as /discover --
   // an all-roles page that IS nav-reached.
+  {
+    match: (p) => p === '/leaders',
+    roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
+  },
   {
     match: (p) => p === '/rankings',
     roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],

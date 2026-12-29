@@ -2015,8 +2015,44 @@ export interface PlayerView {
   seasonNote: string | null;
   games: PlayerGameRow[];
 }
-export const getPlayer = (token: string, id: string) =>
+// Public since 2026-12-29 (GET /players/:id is @Public() there): a logged-out visitor
+// reads it with no token.
+export const getPlayer = (token: string | null, id: string) =>
   authGet<PlayerView>(`/players/${encodeURIComponent(id)}`, token);
+
+// ---- NIGHTLY LEADERS (GET /leaders/nightly, @Public()) -- mirrors the API's
+// LeadersService.read (src/modules/leaders/leaders.service.ts). enabled false (the switch
+// is off) or no leagues: the link, the page and the home section are all hidden.
+export type LeaderLeague = 'cbb' | 'nba';
+export type LeaderStat = 'points' | 'rebounds' | 'assists' | 'threes';
+export interface LeaderRow {
+  rank: number;
+  value: number;
+  minutes: number | null;
+  player: { id: string; name: string };
+  team: { id: string; name: string };
+  opponent: { id: string; name: string; playersPublished: boolean };
+  home: boolean | null;          // null = neutral site
+  eventId: string;
+}
+export interface LeaderBoard { rows: LeaderRow[]; tiedBeyond: number }
+export interface LeagueLeaders {
+  league: LeaderLeague;
+  night: string;                 // the ET date of tip-off, YYYY-MM-DD
+  included: boolean;             // false: fewer than 90% of the night's games have player stats
+  coverage: { finals: number; gamesWithLines: number };
+  publishedAt: string | null;
+  updatedAt: string | null;      // set: the boards changed after they were first shown
+  boards: Record<LeaderStat, LeaderBoard> | null;
+}
+export interface NightlyLeaders { enabled: boolean; today: string; leagues: LeagueLeaders[] }
+export const getNightlyLeaders = (params: { league?: LeaderLeague; date?: string } = {}) => {
+  const q = new URLSearchParams();
+  if (params.league) q.set('league', params.league);
+  if (params.date) q.set('date', params.date);
+  const qs = q.toString();
+  return authGet<NightlyLeaders>(`/leaders/nightly${qs ? `?${qs}` : ''}`, null);
+};
 
 // ---- TEAM SEASON (GET /teams/:id/season) -- mirrors the API's TeamSeasonService.
 // College basketball only; { available: false, why } for anything else. Every

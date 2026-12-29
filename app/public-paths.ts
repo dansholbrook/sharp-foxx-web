@@ -23,6 +23,8 @@ const BROWSE: RegExp[] = [
   /^\/rankings$/,
   /^\/terms$/,
   /^\/play$/,            // Play (play/play-page.tsx), open to visitors since 2026-12-27
+  /^\/leaders$/,         // Nightly Leaders (leaders/page.tsx), 2026-12-29
+  /^\/players\/[^/]+$/,  // a provider player's page, open since 2026-12-29 (noindex: players/[id]/layout.tsx)
 ];
 
 // Ways in, and the pages around them. Logged-out by nature.
@@ -66,6 +68,7 @@ const NEW_LOOK: RegExp[] = [
   /^\/contests\/[^/]+$/,
   /^\/leaderboard$/,
   /^\/rankings$/,
+  /^\/leaders$/,
   /^\/discover$/,
   /^\/profile$/,
   /^\/picks$/,

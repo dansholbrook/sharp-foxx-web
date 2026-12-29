@@ -28,6 +28,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { loginHrefHere } from '../../safe-next';
+import { useLeadersSwitch } from '../../leaders/leaders-data';
 import Link from 'next/link';
 import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
@@ -232,17 +233,24 @@ export default function PlayerPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const { token, user } = useAuth();
-  const allowed = canAccess(user?.roles ?? [], pathname);
+  // OPEN TO LOGGED-OUT VISITORS ONLY WHILE NIGHTLY LEADERS' SWITCH IS ON (2026-12-29;
+  // GET /players/:id follows the same switch). With it off -- or while it is being read, or
+  // when the read fails -- a logged-out visitor is sent to log in, exactly as before. The
+  // page is on public-paths.ts BROWSE and carries noindex (players/[id]/layout.tsx). It
+  // shows the same for everyone: box score lines only, no link to /athletes, no fan activity.
+  const open = useLeadersSwitch();
+  const anonymousOk = !token && open === true;
+  const allowed = anonymousOk || (!!token && canAccess(user?.roles ?? [], pathname));
   const [view, setView] = useState<PlayerView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!token) router.replace(loginHrefHere());
-  }, [token, router]);
+    if (!token && open === false) router.replace(loginHrefHere());
+  }, [token, open, router]);
 
-  const load = useCallback(async (t: string) => {
+  const load = useCallback(async (t: string | null) => {
     setLoading(true); setError(null); setNotFound(false);
     try {
       setView(await getPlayer(t, id));
@@ -255,16 +263,16 @@ export default function PlayerPage() {
   }, [id]);
 
   useEffect(() => {
-    if (token && allowed) load(token);
+    if (allowed) load(token);
   }, [token, allowed, load]);
 
-  if (!token) return null;
+  if (!token && !anonymousOk) return null;
   if (!allowed) return <AccessDenied />;
   // Back the way the person came; with no in-app history, the player's team page
   // (the team list until the team is known, or for a player with no team). back-link.tsx.
   const back = view?.team
     ? <BackLink fallbackHref={`/teams/${view.team.id}`} fallbackLabel={view.team.name} />
-    : <BackLink fallbackHref="/discover?tab=teams" fallbackLabel="teams" />;
+    : token ? <BackLink fallbackHref="/discover?tab=teams" fallbackLabel="teams" /> : <BackLink fallbackHref="/games" fallbackLabel="scores" />;
   if (loading) return <main className="feed-home team-page">{back}<p className="tseason__note">Loading…</p></main>;
   if (notFound) return <main className="feed-home team-page">{back}<p className="tseason__note">No such player.</p></main>;
   if (error || !view) return <main className="feed-home team-page">{back}<p className="tseason__note">Could not load this player. {fanError(error ?? '')}</p></main>;
