@@ -74,6 +74,7 @@ import { beforeCardLine, cardPointsLine } from '../../../square-bingo-points';
 import { cornerWords, fourCornersLine, liveBandText, resultsSource } from '../../../square-bingo-four-corners';
 import { exactSummary, SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns, SquareWins } from './square-card';
 import { fanError } from '../../../fan-error';
+import { Dealt } from './dealt';
 
 // The library version whose words say what they grade ("7 or fewer", "(a tie counts)").
 // A card dealt under an earlier version keeps its old words ("fewer than 7") for good:
@@ -121,6 +122,9 @@ export default function SquareBingoPage() {
   // Points for "Get my card", read only while the fan holds no card. null = nothing to
   // say (an API from before points answers 404, which reads as null).
   const [beforePoints, setBeforePoints] = useState<SquareBingoPoints | null>(null);
+  // True only when the card was dealt in THIS visit: shows "Your card is in." and the
+  // Who Wins? pick (dealt.tsx) until "See my card". A fan coming back sees the full card.
+  const [justDealt, setJustDealt] = useState(false);
 
   const loadResolution = useCallback(
     async (c: SquareBingoCard) => {
@@ -199,6 +203,7 @@ export default function SquareBingoPage() {
       // issue is retried (runGated). Declining is a normal outcome, not an error.
       const out = await runGated(() => issueSquareBingoCard(token, eventId));
       setCard(out.card);
+      setJustDealt(true);
     } catch (err) {
       if (err instanceof AgeGateDeclinedError) return;
       // 409 (first half / second half / TBA / live data unavailable) and 422 (not a
@@ -303,7 +308,13 @@ export default function SquareBingoPage() {
         </section>
       )}
 
-      {!loading && !error && event && phase && card && (
+      {!loading && !error && event && card && justDealt && (
+        <Dealt token={token} eventId={eventId} away={away} home={home}
+          scheduledAt={event.scheduledAt} startTimeTba={!!event.startTimeTba}
+          onSeeCard={() => { setJustDealt(false); window.scrollTo(0, 0); }} />
+      )}
+
+      {!loading && !error && event && phase && card && !justDealt && (
         <>
           {/* Renders nothing unless the API says remind (unverified, before the half). */}
           <VerifyReminder token={token} verification={event.verification} />

@@ -9965,8 +9965,7 @@ export type SchoolLookupResult =
   | { kind: 'limited' }
   | { kind: 'items'; items: SchoolLookupItem[] };
 
-// WHAT IS OPEN TODAY -- GET /arena/open-today (public, no token). NOT DEPLOYED YET
-// (home page API spec, revised 2026-12-27). One yes/no per game -- can a fan act on it
+// WHAT IS OPEN TODAY -- GET /arena/open-today (public, no token). One yes/no per game -- can a fan act on it
 // right now -- plus the id of the contest to send Pick'em and Score Squares straight to
 // (squares: the open board that closes soonest). No counts, no fan data. 'missing' on
 // 404, so the home and Play pages hide what they would have shown. A body without all
@@ -9980,6 +9979,22 @@ export interface OpenToday {
   bingo: boolean;            // number-draw Bingo, shown to fans as Nightly Draw
   pickemContestId: string | null;
   squaresContestId: string | null;
+  // Each game's state, times and prices (open-today.service.ts, 2026-12-28). null from
+  // an API without them, or when they don't parse: the cards then show only open games,
+  // with no times or prices, never a guess.
+  games: OpenTodayGames | null;
+  squareBingo: { winPoints: number; dailyPaidCards: number } | null;
+}
+// 'hidden' is a fault (the game exists but can't work right now): show nothing for it.
+// nextOpensAt is null when the code doesn't know: say "Check back soon".
+export type OpenGameState = 'open' | 'closed' | 'hidden';
+export interface OpenGameTimes { state: OpenGameState; closesAt: string | null; nextOpensAt: string | null }
+export interface OpenTodayGames {
+  predictions: OpenGameTimes & { stake: { min: number; max: number } | null };
+  squares: OpenGameTimes & { squareCost: number; finalPayout: number | null; game: { away: string; home: string; scheduledAt: string } | null };
+  pickem: OpenGameTimes & { gameCount: number | null };
+  bingo: OpenGameTimes & { extraCardCost: number | null };
+  oracle: OpenGameTimes;
 }
 export type OpenTodayResult = { kind: 'missing' } | { kind: 'ok'; open: OpenToday };
 
@@ -9988,6 +10003,34 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // An id only counts beside its flag: a contest id on a game that is not open is dropped.
 function openTodayId(flag: boolean, v: unknown): string | null {
   return flag && typeof v === 'string' && UUID_RE.test(v) ? v : null;
+}
+
+const isState = (v: unknown): v is OpenGameState => v === 'open' || v === 'closed' || v === 'hidden';
+const isIsoOrNull = (v: unknown) => v === null || (typeof v === 'string' && !Number.isNaN(Date.parse(v)));
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const numOrNull = (v: unknown): number | null => (isNum(v) ? v : null);
+function gameTimes(v: unknown): OpenGameTimes | null {
+  const g = v as Record<string, unknown> | null;
+  if (!g || !isState(g.state) || !isIsoOrNull(g.closesAt ?? null) || !isIsoOrNull(g.nextOpensAt ?? null)) return null;
+  return { state: g.state, closesAt: (g.closesAt as string | null) ?? null, nextOpensAt: (g.nextOpensAt as string | null) ?? null };
+}
+function parseOpenTodayGames(v: unknown): OpenTodayGames | null {
+  const g = v as Record<string, Record<string, unknown>> | null;
+  if (!g) return null;
+  const [p, sq, pk, b, o] = (['predictions', 'squares', 'pickem', 'bingo', 'oracle'] as const).map((k) => gameTimes(g[k]));
+  if (!p || !sq || !pk || !b || !o) return null;
+  const stake = g.predictions.stake as { min?: unknown; max?: unknown } | null;
+  const game = g.squares.game as { away?: unknown; home?: unknown; scheduledAt?: unknown } | null;
+  if (!isNum(g.squares.squareCost)) return null;
+  return {
+    predictions: { ...p, stake: stake && isNum(stake.min) && isNum(stake.max) ? { min: stake.min, max: stake.max } : null },
+    squares: { ...sq, squareCost: g.squares.squareCost, finalPayout: numOrNull(g.squares.finalPayout),
+      game: game && typeof game.away === 'string' && typeof game.home === 'string' && typeof game.scheduledAt === 'string'
+        ? { away: game.away, home: game.home, scheduledAt: game.scheduledAt } : null },
+    pickem: { ...pk, gameCount: numOrNull(g.pickem.gameCount) },
+    bingo: { ...b, extraCardCost: numOrNull(g.bingo.extraCardCost) },
+    oracle: o,
+  };
 }
 
 export async function getOpenToday(): Promise<OpenTodayResult> {
@@ -10006,6 +10049,11 @@ export async function getOpenToday(): Promise<OpenTodayResult> {
       predictions: flag('predictions'), bingo: flag('bingo'),
       pickemContestId: openTodayId(flag('pickem'), b.pickemContestId),
       squaresContestId: openTodayId(flag('squares'), b.squaresContestId),
+      games: parseOpenTodayGames(b.games),
+      squareBingo: (() => {
+        const sb = b.squareBingo as { winPoints?: unknown; dailyPaidCards?: unknown } | null;
+        return sb && isNum(sb.winPoints) && isNum(sb.dailyPaidCards) ? { winPoints: sb.winPoints, dailyPaidCards: sb.dailyPaidCards } : null;
+      })(),
     },
   };
 }

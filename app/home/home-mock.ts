@@ -30,7 +30,10 @@
 //   later          bingo on a later day, everything open: "Tonight" with Pick'em, and
 //                  bingo names its day
 //   later-pickem   bingo two days out, only Pick'em and the Oracle open
-//   empty          nothing open anywhere: "Nothing is open to play right now"
+//   empty          no bingo games, every game closed
+//   some-closed    Who Wins? and Pick'em open, the rest closed, the Nightly Draw hidden
+//   all-closed     no bingo games and every game closed: all cards faded
+//   no-times       an API without the games block: open games only, no prices or times
 //   flags-missing  open-today not deployed: bingo only, nothing guessed
 //   flags-error    open-today fails: the same
 //   bingo-missing  the bingo filter not deployed: Pick'em and the More section only
@@ -42,7 +45,7 @@
 //   zzz         no matches
 //   error       a failed search;   limit   the rate-limit message
 //   anything else filters the short list below.
-import type { BingoFeedItem, EventListItem, OpenToday, SchoolLookupItem, SchoolLookupResult } from '../api';
+import type { BingoFeedItem, EventListItem, OpenToday, OpenTodayGames, SchoolLookupItem, SchoolLookupResult } from '../api';
 import { etDateKey, etWallClockToIso } from '../api';
 import type { HomeSource } from './home-data';
 
@@ -137,8 +140,30 @@ function schools(q: string): Promise<SchoolLookupResult> {
   return wait({ kind: 'items', items: SCHOOLS.filter((s) => s.name.toLowerCase().includes(t)) });
 }
 
-const CLOSED: OpenToday = { pickem: false, oracle: false, squares: false, predictions: false, bingo: false, pickemContestId: null, squaresContestId: null };
-const ALL_OPEN: OpenToday = { ...CLOSED, pickem: true, oracle: true, squares: true, predictions: true, bingo: true };
+// The games block (open-today.service.ts) for a set of yes/no flags: an open game gets
+// a closing time a few hours out and its real default prices; a closed one gets the
+// next-open time the API would send (noon or midnight ET, or none for Score Squares).
+const inHours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+type Flags = Pick<OpenToday, 'pickem' | 'oracle' | 'squares' | 'predictions' | 'bingo'>;
+function gamesFor(f: Flags, hidden: Array<keyof Flags> = []): OpenTodayGames {
+  const st = (k: keyof Flags) => (hidden.includes(k) ? 'hidden' as const : f[k] ? 'open' as const : 'closed' as const);
+  const t = (k: keyof Flags, closesIn: number, next: string | null) =>
+    ({ state: st(k), closesAt: st(k) === 'open' ? inHours(closesIn) : null, nextOpensAt: st(k) === 'closed' ? next : null });
+  return {
+    predictions: { ...t('predictions', 2, at(1, '12:00')), stake: { min: 25, max: 25 } },
+    squares: { ...t('squares', 20, null), squareCost: 25, finalPayout: 2000,
+      game: f.squares ? { away: 'Warner University', home: 'Keiser University', scheduledAt: inHours(20) } : null },
+    pickem: { ...t('pickem', 2, at(1, '12:00')), gameCount: f.pickem ? 7 : null },
+    bingo: { ...t('bingo', 4, at(1, '00:00')), extraCardCost: 50 },
+    oracle: { ...t('oracle', 3, null) },
+  };
+}
+const withGames = (f: Flags & Partial<OpenToday>, hidden: Array<keyof Flags> = []): OpenToday => ({
+  pickemContestId: null, squaresContestId: null, ...f, games: gamesFor(f, hidden), squareBingo: { winPoints: 100, dailyPaidCards: 3 },
+});
+const NONE: Flags = { pickem: false, oracle: false, squares: false, predictions: false, bingo: false };
+const CLOSED: OpenToday = withGames(NONE);
+const ALL_OPEN: OpenToday = withGames({ pickem: true, oracle: true, squares: true, predictions: true, bingo: true });
 const flags = (open: OpenToday) => () => wait({ kind: 'ok' as const, open });
 
 function winners(): BingoFeedItem[] {
@@ -182,7 +207,16 @@ export function mockSource(scenario: string): HomeSource {
     case 'winners':
       return { ...base, bingoFeed: () => wait({ kind: 'items' as const, items: winners() }) };
     case 'some-open':
-      return { ...base, openToday: flags({ ...CLOSED, pickem: true }) };
+      return { ...base, openToday: flags(withGames({ ...NONE, pickem: true })) };
+    // Some open, some closed (one with a next time, one "Check back soon"), the Nightly Draw hidden as broken.
+    case 'some-closed':
+      return { ...base, openToday: flags(withGames({ ...NONE, predictions: true, pickem: true }, ['bingo'])) };
+    // Every game closed and no bingo game this week: every card faded.
+    case 'all-closed':
+      return { ...base, bingoGames: ok([]), openToday: flags(CLOSED), todayGames: () => wait(S) };
+    // The API without the games block: only open games, no prices or times.
+    case 'no-times':
+      return { ...base, openToday: flags({ ...ALL_OPEN, games: null, squareBingo: null }) };
     case 'empty':
       return { ...base, bingoGames: ok([]),
         openToday: flags(CLOSED), todayGames: () => wait([]) };
@@ -191,13 +225,13 @@ export function mockSource(scenario: string): HomeSource {
       return { ...base, openToday: flags({ ...ALL_OPEN,
         pickemContestId: 'c0000000-0000-4000-8000-000000000001', squaresContestId: 'c0000000-0000-4000-8000-000000000002' }) };
     case 'more-only':
-      return { ...base, bingoGames: ok([]), openToday: flags({ ...ALL_OPEN, pickem: false }) };
+      return { ...base, bingoGames: ok([]), openToday: flags(withGames({ pickem: false, oracle: true, squares: true, predictions: true, bingo: true })) };
     case 'bingo-only':
       return { ...base, openToday: flags(CLOSED) };
     case 'pickem-only':
-      return { ...base, bingoGames: ok([]), openToday: flags({ ...CLOSED, pickem: true }) };
+      return { ...base, bingoGames: ok([]), openToday: flags(withGames({ ...NONE, pickem: true })) };
     case 'later-pickem':
-      return { ...base, bingoGames: ok([game('Drake', 'Bradley', at(2, '19:00'), cbb)]), openToday: flags({ ...CLOSED, pickem: true, oracle: true }) };
+      return { ...base, bingoGames: ok([game('Drake', 'Bradley', at(2, '19:00'), cbb)]), openToday: flags(withGames({ ...NONE, pickem: true, oracle: true })) };
     case 'flags-missing':
       return { ...base, openToday: () => wait({ kind: 'missing' as const }) };
     case 'flags-error':

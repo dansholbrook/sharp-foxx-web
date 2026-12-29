@@ -39,7 +39,8 @@ import { useAuth } from '../auth-context';
 import { SchoolFinder } from './school-finder';
 import { SampleCard } from './sample-card';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay, scoresList } from './home-data';
-import { bingoCardHref, gamePath, playHref } from '../play/play-links';
+import { bingoCardHref, playHref } from '../play/play-links';
+import { gameCards, GameGrid } from '../play/play-cards';
 
 const BINGO_CARDS = 6;
 const SCORE_ROWS = 12;
@@ -149,38 +150,19 @@ function BingoGames({ load, now, signedIn }: { load: Load<BingoDay | null>; now:
 }
 
 // ---- more to play today -------------------------------------------------------------
-// Pick'em and Score Squares go straight to the open contest when open-today names it,
-// else to the contests lobby (play/play-links.ts).
-const GAMES: ReadonlyArray<{ key: 'pickem' | 'oracle' | 'squares'; name: string; how: string; cta: string }> = [
-  { key: 'pickem', name: 'Pick’em', how: 'Pick the winner of every game tonight. A new slate opens each day at noon ET.', cta: 'Make my picks' },
-  { key: 'oracle', name: 'Beat the Oracle', how: 'The Oracle picks one game a day. Agree or disagree, and see who was right.', cta: 'See today’s pick' },
-  { key: 'squares', name: 'Score Squares', how: 'Claim a square on tonight’s game for 25 points. New fans start with 1,000.', cta: 'Pick my square' },
-];
-
-// Only games the API says are open. Hidden while loading, when the read is missing or
-// fails (logged in development), and when nothing is open: never a guess.
-function MoreToPlay({ load, signedIn }: { load: Load<OpenToday>; signedIn: boolean }) {
+// The Play page's game cards (play/play-cards.tsx): open, closed (faded, with when it
+// opens next) or hidden when broken. Hidden while loading, when the read is missing or
+// fails (logged in development): never a guess.
+function MoreToPlay({ load, signedIn, now }: { load: Load<OpenToday>; signedIn: boolean; now: Date }) {
   if (load.state !== 'ok') return null;
-  const open = GAMES.filter((g) => load.value[g.key]);
-  if (open.length === 0) return null;
+  if (gameCards(load.value, now).length === 0) return null;
   return (
     <section className="pubhome-section" aria-labelledby="home-more">
       <div className="pubhome-section-head">
         <h2 id="home-more" className="pubhome-section-title">More to play today</h2>
         <Link href="/play" className="pubhome-section-link">Everything you can play <span aria-hidden="true">→</span></Link>
       </div>
-      <ul className="pubhome-play-grid">
-        {open.map((g) => {
-          const path = gamePath(g.key, load.value);
-          return (
-            <li key={g.key} className="pubhome-play-item">
-              <h3 className="pubhome-play-name">{g.name}</h3>
-              <p className="pubhome-play-how">{g.how}</p>
-              <Link href={playHref(path, signedIn)} className="pubhome-inline-link pubhome-play-cta">{g.cta}</Link>
-            </li>
-          );
-        })}
-      </ul>
+      <GameGrid open={load.value} now={now} href={(path) => playHref(path, signedIn)} />
     </section>
   );
 }
@@ -325,7 +307,7 @@ export function HomePage() {
         {/* Renders nothing until the API serves GET /school-lookup. */}
         <SchoolFinder />
         <BingoGames load={bingo} now={now} signedIn={signedIn} />
-        <MoreToPlay load={open} signedIn={signedIn} />
+        <MoreToPlay load={open} signedIn={signedIn} now={now} />
         <JustHappened />
         <Scores today={today} bingo={bingo} />
       </main>
