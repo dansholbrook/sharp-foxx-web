@@ -23,6 +23,7 @@ const BROWSE: RegExp[] = [
   /^\/rankings$/,
   /^\/terms$/,
   /^\/play$/,            // Play (play/play-page.tsx), open to visitors since 2026-12-27
+  /^\/play\/game\/[^/]+$/, // one game explained (play/game/[slug]), 2026-12-30: where a closed tile goes
   /^\/leaders$/,         // Nightly Leaders (leaders/page.tsx), 2026-12-29
   /^\/players\/[^/]+$/,  // a provider player's page, open since 2026-12-29 (noindex: players/[id]/layout.tsx)
 ];
@@ -59,6 +60,7 @@ const NEW_LOOK: RegExp[] = [
   /^\/g\/[^/]+$/,
   /^\/terms$/,
   /^\/play(\/who-wins|\/squares(\/game\/[^/]+)?)?$/,
+  /^\/play\/game\/[^/]+$/,
   /^\/feed$/,
   /^\/arena$/,
   /^\/arena\/(oracle|trail|bingo|clash|call|scout)$/,

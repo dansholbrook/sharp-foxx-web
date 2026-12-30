@@ -8,9 +8,10 @@
 // next opens, and every price and payout. This file only words them:
 //   open    drawing, name, how to play, a bold line with the cost and closing time,
 //           one outlined button.
-//   closed  the drawing faded, "Closed for today" (or "Not open yet" when it opens
-//           later today), and the real next-open time -- or "Check back soon" when the
-//           API has none. No button.
+//   closed  bright (2026-12-30: no longer faded), "Closed for today" (or "Not open yet"
+//           when it opens later today), the real next-open time -- or "Not on the
+//           schedule this week." when the API has none in its week -- and "How it works",
+//           the game's explainer (play/game/[slug]), so a closed card is never a dead end.
 //   hidden  nothing at all: a game that is broken or stuck is not shown.
 // When the API sends no `games` block (an older API), only open games show, with no
 // cost or time line: nothing is guessed.
@@ -110,7 +111,7 @@ export function gameCard(key: GameKey, open: OpenToday, now: Date): GameCardMode
     }
     case 'pickem': {
       const n = g.pickem.gameCount;
-      if (t.state === 'open' && n) how = `Pick the winner of all ${n} games on the slate.`;
+      if (t.state === 'open' && n) how = n === 1 ? 'Pick the winner of the one game on tonight’s slate.' : `Pick the winner of all ${n} games on the slate.`;
       cost = 'Free. Top three share points.';
       break;
     }
@@ -130,7 +131,8 @@ export function gameCard(key: GameKey, open: OpenToday, now: Date): GameCardMode
   return {
     ...base, how, cost, closes: null, state: 'closed',
     closedLabel: opensToday ? 'Not open yet' : 'Closed for today',
-    next: t.nextOpensAt ? opensWords(t.nextOpensAt, now) : 'Check back soon.',
+    // 2026-12-30: never "Check back soon". The API looks a week ahead; with nothing in it, say so.
+    next: t.nextOpensAt ? opensWords(t.nextOpensAt, now) : 'Not on the schedule this week.',
   };
 }
 
@@ -250,6 +252,9 @@ export function BingoGrid({ size = 'lg', marks = [] }: { size?: 'lg' | 'sm'; mar
   );
 }
 
+// The explainer slug for each game key (play/six-games.tsx's SixSlug).
+const KEY_SLUG: Record<GameKey, string> = { predictions: 'who-wins', pickem: 'pickem', oracle: 'oracle', squares: 'squares', bingo: 'nightly-draw' };
+
 // ---- the navy card ------------------------------------------------------------------
 export function GameCard({ card, href, headingLevel = 3 }: { card: GameCardModel; href: (path: string) => string; headingLevel?: 2 | 3 }) {
   const H = headingLevel === 2 ? 'h2' : 'h3';
@@ -269,9 +274,12 @@ export function GameCard({ card, href, headingLevel = 3 }: { card: GameCardModel
           {card.state === 'open' ? (
             <Link href={href(card.path)} className="pubhome-btn-ghost pgame-btn">{card.cta}</Link>
           ) : (
-            <p className="pgame-closed">
-              <span className="pgame-closed-label">{card.closedLabel}</span> {card.next}
-            </p>
+            <>
+              <p className="pgame-closed">
+                <span className="pgame-closed-label">{card.closedLabel}</span> {card.next}
+              </p>
+              <Link href={`/play/game/${KEY_SLUG[card.key]}`} className="pgame-how-link">How it works <span aria-hidden="true">→</span></Link>
+            </>
           )}
         </div>
       </div>
@@ -296,14 +304,21 @@ export function KeepPlayingRow({ card, href }: { card: GameCardModel; href: (pat
 // ---- the five game cards ---------------------------------------------------------------
 // Two in the first row, three in the second, on a wide screen (fewer when a game is
 // hidden); one per row on a phone.
-export function GameGrid({ open, now, href, headingLevel = 3 }: {
-  open: OpenToday; now: Date; href: (path: string) => string; headingLevel?: 2 | 3;
+// `openExtra`: open cards from outside open-today's five (Bureau Clash while its week is
+// live), placed after the open games and before the closed ones.
+export function GameGrid({ open, now, href, headingLevel = 3, openExtra = [] }: {
+  open: OpenToday; now: Date; href: (path: string) => string; headingLevel?: 2 | 3; openExtra?: JSX.Element[];
 }) {
-  const cards = gameCards(open, now);
-  if (cards.length === 0) return null;
+  // Open games first (2026-12-30), each group in GAME_ORDER.
+  const cards = gameCards(open, now).sort((a, b) => (a.state === 'open' ? 0 : 1) - (b.state === 'open' ? 0 : 1));
+  if (cards.length + openExtra.length === 0) return null;
+  const openCards = cards.filter((c) => c.state === 'open');
+  const closedCards = cards.filter((c) => c.state !== 'open');
   return (
-    <div className={`pgame-grid pgame-grid--${cards.length}`}>
-      {cards.map((c) => <GameCard key={c.key} card={c} href={href} headingLevel={headingLevel} />)}
+    <div className={`pgame-grid pgame-grid--${cards.length + openExtra.length}`}>
+      {openCards.map((c) => <GameCard key={c.key} card={c} href={href} headingLevel={headingLevel} />)}
+      {openExtra}
+      {closedCards.map((c) => <GameCard key={c.key} card={c} href={href} headingLevel={headingLevel} />)}
     </div>
   );
 }

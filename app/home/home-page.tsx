@@ -11,10 +11,15 @@
 // Copy rules: never say squares fill in live, never mention prizes.
 //
 // THE SECTIONS, IN ORDER, AND WHAT EACH READS (all through home-data.ts):
-//   Hero + sample card   the bingo read below, for the headline and the button
+//   My games             signed in only, first (GET /events/mine)
+//   Hero + sample card   the bingo read below, for the headline and the button; under the
+//                        button, a new fan's starting points (open-today's newFanPoints)
+//   Six ways to play     2026-12-30: the six games as compact tiles, open first, closed
+//                        ones saying when they open (play/six-games.tsx), then one line
+//                        naming the coming games and "See every game" (Play). It replaced
+//                        "More to play today": the full cards live on Play only.
 //   Find your school     GET /school-lookup (school-finder.tsx)
 //   Bingo games          GET /events?bingo=open
-//   More to play today   GET /arena/open-today
 //   Last night's leaders GET /leaders/nightly (home-leaders.tsx); hidden when off or empty
 //   Just happened        GET /arena/square-bingo/feed?hours=24 (deployed); hidden
 //                        when there are no winners, as before the rebuild
@@ -44,7 +49,8 @@ import { SchoolFinder } from './school-finder';
 import { SampleCard } from './sample-card';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay, scoresList } from './home-data';
 import { bingoCardHref, playHref } from '../play/play-links';
-import { gameCards, GameGrid } from '../play/play-cards';
+import { SixGrid, sixTiles, waysTitle } from '../play/six-games';
+import { comingLine } from '../play/coming-next';
 import { HomeLeaders } from './home-leaders';
 
 const BINGO_CARDS = 6;
@@ -85,7 +91,7 @@ function possessive(word: string): string {
 }
 
 // ---- hero + sample card ---------------------------------------------------------
-function Hero({ day, now, signedIn }: { day: BingoDay | null; now: Date; signedIn: boolean }) {
+function Hero({ day, now, signedIn, newFanPoints }: { day: BingoDay | null; now: Date; signedIn: boolean; newFanPoints: number | null }) {
   // Signed in, the games carry the fan's chips: the button is for the next game they have
   // no card on. Every game that day already carded: "See my card" for the first of them.
   const games = day?.games ?? [];
@@ -113,6 +119,8 @@ function Hero({ day, now, signedIn }: { day: BingoDay | null; now: Date; signedI
         <div className="pubhome-hero-ctas">
           <Link href={href} className={held ? 'pubhome-btn-ghost' : 'pubhome-btn-primary-lg'}>{label}</Link>
         </div>
+        {/* The wallet's real starting balance; left out when the API doesn't send it. */}
+        {!signedIn && newFanPoints && <p className="pubhome-hero-start">New fans start with {newFanPoints.toLocaleString('en-US')} points.</p>}
         {forGame && <p className="pubhome-hero-fine">{forGame}</p>}
         <p className="pubhome-hero-fine">Free to play. You must be 18 or older.</p>
       </div>
@@ -171,20 +179,26 @@ function BingoGames({ load, now, signedIn }: { load: Load<BingoDay | null>; now:
   );
 }
 
-// ---- more to play today -------------------------------------------------------------
-// The Play page's game cards (play/play-cards.tsx): open, closed (faded, with when it
-// opens next) or hidden when broken. Hidden while loading, when the read is missing or
-// fails (logged in development): never a guess.
-function MoreToPlay({ load, signedIn, now }: { load: Load<OpenToday>; signedIn: boolean; now: Date }) {
-  if (load.state !== 'ok') return null;
-  if (gameCards(load.value, now).length === 0) return null;
+// ---- six ways to play (2026-12-30) ----------------------------------------------------
+// Every game that runs itself, as compact tiles (play/six-games.tsx). Waits for both reads
+// so the order (open first) and the count in the title never jump; a read that fails
+// leaves its games out, and with none to show the section is hidden.
+function SixWays({ bingo, open, now, signedIn }: { bingo: Load<BingoDay | null>; open: Load<OpenToday>; now: Date; signedIn: boolean }) {
+  if (bingo.state === 'loading' || open.state === 'loading') return null;
+  const tiles = sixTiles({
+    open: open.state === 'ok' ? open.value : null,
+    day: bingo.state === 'ok' ? bingo.value : null,
+    bingoKnown: bingo.state === 'ok', now, signedIn,
+  });
+  if (tiles.length === 0) return null;
   return (
-    <section className="pubhome-section" aria-labelledby="home-more">
-      <div className="pubhome-section-head">
-        <h2 id="home-more" className="pubhome-section-title">More to play today</h2>
-        <Link href="/play" className="pubhome-section-link">Everything you can play <span aria-hidden="true">→</span></Link>
+    <section className="pubhome-section six-ways" aria-labelledby="home-ways">
+      <h2 id="home-ways" className="pubhome-section-title">{waysTitle(tiles.length)}</h2>
+      <SixGrid tiles={tiles} />
+      <div className="six-next">
+        <p className="six-next-line">{comingLine()}</p>
+        <Link href="/play" className="pubhome-btn-ghost six-next-btn">See every game</Link>
       </div>
-      <GameGrid open={load.value} now={now} href={(path) => playHref(path, signedIn)} />
     </section>
   );
 }
@@ -330,11 +344,12 @@ export function HomePage() {
     <div className="pubhome">
       <main className="pubhome-main">
         {token && <MyGamesBand token={token} now={now} />}
-        <Hero day={bingo.state === 'ok' ? bingo.value : null} now={now} signedIn={signedIn} />
+        <Hero day={bingo.state === 'ok' ? bingo.value : null} now={now} signedIn={signedIn}
+          newFanPoints={open.state === 'ok' ? open.value.newFanPoints ?? null : null} />
+        <SixWays bingo={bingo} open={open} now={now} signedIn={signedIn} />
         {/* Renders nothing until the API serves GET /school-lookup. */}
         <SchoolFinder />
         <BingoGames load={bingo} now={now} signedIn={signedIn} />
-        <MoreToPlay load={open} signedIn={signedIn} now={now} />
         {/* Nightly Leaders: hidden while the switch is off or no board exists. */}
         <HomeLeaders />
         <JustHappened />

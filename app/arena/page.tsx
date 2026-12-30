@@ -44,6 +44,7 @@ import { usePoints } from '../points-context';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
 import { loginHrefHere } from '../safe-next';
+import { markReplace } from '../nav-trail';
 import {
   BingoGameCard,
   SquareBingoGameCard,
@@ -200,7 +201,23 @@ function ArenaHero() {
   );
 }
 
+// OLD ARENA LINKS LAND ON PLAY (2026-12-30). Play lists every game -- the six that run
+// themselves and the ones coming next -- so a fan or visitor arriving here by an old link
+// or notification goes there. Each game's own page (/arena/oracle, /arena/trail, ...) still
+// works. Staff keep this hub, as they keep the contests lobby (contests/page.tsx).
+const HUB_ROLES = ['admin', 'regional_manager', 'field_rep'];
 export default function ArenaPage() {
+  const router = useRouter();
+  const { token, user } = useAuth();
+  const staff = (user?.roles ?? []).some((r) => HUB_ROLES.includes(r));
+  useEffect(() => {
+    if (!token || !staff) { markReplace(); router.replace('/play'); }
+  }, [token, staff, router]);
+  if (!token || !staff) return null;
+  return <ArenaHub />;
+}
+
+function ArenaHub() {
   const router = useRouter();
   const pathname = usePathname();
   const { token, user } = useAuth();

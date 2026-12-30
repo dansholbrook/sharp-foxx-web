@@ -10174,6 +10174,10 @@ export interface OpenToday {
   // with no times or prices, never a guess.
   games: OpenTodayGames | null;
   squareBingo: { winPoints: number; dailyPaidCards: number } | null;
+  // A new fan's starting points (the wallet's default balance, API 2026-12-30). null when unknown.
+  newFanPoints?: number | null;
+  // Bureau Clash's live week (API 2026-12-30), null between weeks: Play shows Clash in "Play now" while set.
+  clashWeek?: { weekNo: number; endsAt: string } | null;
 }
 // 'hidden' is a fault (the game exists but can't work right now): show nothing for it.
 // nextOpensAt is null when the code doesn't know: say "Check back soon".
@@ -10183,9 +10187,10 @@ export interface OpenTodayGames {
   predictions: OpenGameTimes & { stake: { min: number; max: number } | null };
   squares: OpenGameTimes & { squareCost: number; finalPayout: number | null; game: { away: string; home: string; scheduledAt: string } | null;
     openBoards?: number };   // boards open now (2026-12-29); `game` is the one closing soonest
-  pickem: OpenGameTimes & { gameCount: number | null };
-  bingo: OpenGameTimes & { extraCardCost: number | null };
-  oracle: OpenGameTimes;
+  // places, linePoints, blackoutPoints, winPoints (API 2026-12-30): the real points each pays.
+  pickem: OpenGameTimes & { gameCount: number | null; places?: { first: number; second: number; third: number } | null };
+  bingo: OpenGameTimes & { extraCardCost: number | null; linePoints?: number | null; blackoutPoints?: number | null };
+  oracle: OpenGameTimes & { winPoints?: number | null };
 }
 export type OpenTodayResult = { kind: 'missing' } | { kind: 'ok'; open: OpenToday };
 
@@ -10219,9 +10224,12 @@ function parseOpenTodayGames(v: unknown): OpenTodayGames | null {
       game: game && typeof game.away === 'string' && typeof game.home === 'string' && typeof game.scheduledAt === 'string'
         ? { away: game.away, home: game.home, scheduledAt: game.scheduledAt } : null,
       openBoards: numOrNull(g.squares.openBoards) ?? undefined },
-    pickem: { ...pk, gameCount: numOrNull(g.pickem.gameCount) },
-    bingo: { ...b, extraCardCost: numOrNull(g.bingo.extraCardCost) },
-    oracle: o,
+    pickem: { ...pk, gameCount: numOrNull(g.pickem.gameCount), places: (() => {
+      const pl = g.pickem.places as { first?: unknown; second?: unknown; third?: unknown } | null;
+      return pl && isNum(pl.first) && isNum(pl.second) && isNum(pl.third) ? { first: pl.first, second: pl.second, third: pl.third } : null;
+    })() },
+    bingo: { ...b, extraCardCost: numOrNull(g.bingo.extraCardCost), linePoints: numOrNull(g.bingo.linePoints), blackoutPoints: numOrNull(g.bingo.blackoutPoints) },
+    oracle: { ...o, winPoints: numOrNull(g.oracle.winPoints) },
   };
 }
 
@@ -10242,6 +10250,11 @@ export async function getOpenToday(): Promise<OpenTodayResult> {
       pickemContestId: openTodayId(flag('pickem'), b.pickemContestId),
       squaresContestId: openTodayId(flag('squares'), b.squaresContestId),
       games: parseOpenTodayGames(b.games),
+      newFanPoints: numOrNull(b.newFanPoints),
+      clashWeek: (() => {
+        const c = b.clashWeek as { weekNo?: unknown; endsAt?: unknown } | null;
+        return c && isNum(c.weekNo) && typeof c.endsAt === 'string' && !Number.isNaN(Date.parse(c.endsAt)) ? { weekNo: c.weekNo, endsAt: c.endsAt } : null;
+      })(),
       squareBingo: (() => {
         const sb = b.squareBingo as { winPoints?: unknown; dailyPaidCards?: unknown } | null;
         return sb && isNum(sb.winPoints) && isNum(sb.dailyPaidCards) ? { winPoints: sb.winPoints, dailyPaidCards: sb.dailyPaidCards } : null;

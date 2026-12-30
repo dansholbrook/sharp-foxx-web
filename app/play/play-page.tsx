@@ -13,10 +13,11 @@
 //   Bingo                 the big white card: the 5x5 grid, how it works, its points
 //                         (open-today's squareBingo), up to 3 real games and "Get my
 //                         free card". GET /events?bingo=open via home-data.ts.
-//   The five game cards   Who Wins? and Score Squares, then Pick'em, Nightly Draw and
-//                         Beat the Oracle (play-cards.tsx), from GET /arena/open-today's
-//                         `games`: open, closed (faded, with the real next-open time or
-//                         "Check back soon"), or hidden when broken.
+//   Play now              2026-12-30: the bingo card and the five game cards (play-cards.tsx),
+//                         open ones first; a closed card stays bright, says when it opens
+//                         (open-today's nextOpensAt, a week ahead) and links its explainer.
+//   Coming next           the games built but not running by themselves (coming-next.tsx):
+//                         a picture and one line each, no button, no date.
 // When a read is missing or fails, what it would have shown is hidden and the page
 // says today's games can't be shown: never a guess.
 //
@@ -35,6 +36,8 @@ import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay } from '../home/
 import { bingoCardPath, playHref } from './play-links';
 import { BingoGrid, GameGrid, gameCards } from './play-cards';
 import { TodayChecklist, useTodayChecklist } from './today-checklist';
+import { COMING, ComingArt, ComingNextGrid } from './coming-next';
+import { etDateTime } from '../api';
 
 const BINGO_GAMES = 3;
 
@@ -96,7 +99,8 @@ function BingoCard({ day, now, href, points }: {
           <h2 id="play-bingo" className="pbingo-name">Bingo</h2>
           <p className="pbingo-how">A card of 24 things that can happen in one basketball game. Hit five in a row and you&rsquo;ve got bingo.</p>
           <p className="pbingo-cost">{cost}</p>
-          <p className="pgame-closed"><span className="pgame-closed-label">No bingo games this week.</span> Check back soon.</p>
+          <p className="pgame-closed"><span className="pgame-closed-label">No bingo games on the schedule this week.</span></p>
+          <Link href="/play/game/bingo" className="pgame-how-link">How it works <span aria-hidden="true">→</span></Link>
         </div>
       </article>
     );
@@ -142,6 +146,29 @@ function BingoCard({ day, now, href, points }: {
   );
 }
 
+// BUREAU CLASH, while a week is live (open-today's clashWeek): joining a bureau is open, so it
+// sits in "Play now" with the other open games; between weeks it is a "Coming next" card.
+function ClashCard({ endsAt, href }: { endsAt: string; href: (path: string) => string }) {
+  // A week ends at an ET midnight: say "Sunday at midnight ET", not "Monday 12:00 AM ET".
+  const midnight = Number(etDateTime(endsAt, { hour: 'numeric', hourCycle: 'h23' } as Intl.DateTimeFormatOptions)) % 24 === 0 && new Date(endsAt).getUTCMinutes() === 0;
+  const ends = midnight
+    ? `${etDateTime(new Date(new Date(endsAt).getTime() - 60_000).toISOString(), { weekday: 'long' })} at midnight ET`
+    : etDateTime(endsAt, { weekday: 'long', hour: 'numeric', minute: '2-digit', zone: true });
+  return (
+    <article className="pgame" aria-labelledby="pgame-clash">
+      <div className="pgame-art"><ComingArt k="clash" /></div>
+      <div className="pgame-body">
+        <h3 id="pgame-clash" className="pgame-name">Bureau Clash</h3>
+        <p className="pgame-how">{COMING.find((c) => c.key === 'clash')!.how}</p>
+        <p className="pgame-cost">Free to join. <span className="pgame-closes">This week ends {ends}.</span></p>
+        <div className="pgame-foot">
+          <Link href={href('/arena/clash')} className="pubhome-btn-ghost pgame-btn">Join a bureau</Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 function CantShow({ loading }: { loading: boolean }) {
   return (
     <section className="pubhome-section">
@@ -167,7 +194,7 @@ export function PlayPage() {
   const flags = open.state === 'ok' ? open.value : null;
   const loading = bingo.state === 'loading' || open.state === 'loading';
   // What the page shows: the bingo card (whenever its read worked) and every game card.
-  const shown = loading ? null : (bingo.state === 'ok' ? 1 : 0) + (flags ? gameCards(flags, now).length : 0);
+  const shown = loading ? null : (bingo.state === 'ok' ? 1 : 0) + (flags ? gameCards(flags, now).length + (flags.clashWeek ? 1 : 0) : 0);
 
   return (
     <div className="pubhome play">
@@ -179,16 +206,24 @@ export function PlayPage() {
           </p>
         </header>
         <TodayChecklist list={checklist} />
-        {bingo.state === 'ok' && (
-          <section className="pubhome-section" aria-label="Bingo">
-            <BingoCard day={day} now={now} href={href} points={flags?.squareBingo ?? null} />
-          </section>
-        )}
-        {flags && (
-          <section className="pubhome-section" aria-label="More games">
-            <GameGrid open={flags} now={now} href={href} headingLevel={2} />
-          </section>
-        )}
+        {/* PLAY NOW (2026-12-30): the six games that run themselves, open ones first.
+            Bingo's big card leads while it has games; with none it follows the others. */}
+        <section className="pubhome-section play-now" aria-labelledby="play-now">
+          <h2 id="play-now" className="pubhome-section-title">Play now</h2>
+          {bingo.state === 'ok' && day && <BingoCard day={day} now={now} href={href} points={flags?.squareBingo ?? null} />}
+          {flags && (
+            <div className="play-now-grid">
+              <GameGrid open={flags} now={now} href={href} headingLevel={3}
+                openExtra={flags.clashWeek ? [<ClashCard key="clash" endsAt={flags.clashWeek.endsAt} href={href} />] : []} />
+            </div>
+          )}
+          {bingo.state === 'ok' && !day && <div className="play-now-grid"><BingoCard day={null} now={now} href={href} points={flags?.squareBingo ?? null} /></div>}
+        </section>
+        {/* COMING NEXT: built, not yet running by themselves. No button, no date. */}
+        <section className="pubhome-section play-coming" aria-labelledby="play-coming">
+          <h2 id="play-coming" className="pubhome-section-title">Coming next</h2>
+          <ComingNextGrid exclude={flags?.clashWeek ? ['clash'] : []} />
+        </section>
         {(!flags || bingo.state !== 'ok') && (loading || bingo.state === 'error' || bingo.state === 'missing' || open.state === 'error' || open.state === 'missing') && (
           <CantShow loading={loading} />
         )}
