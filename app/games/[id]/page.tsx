@@ -51,6 +51,7 @@ import { useWatchLiveGameEarn } from '../../earn-hooks';
 import { SignUpLink } from '../../sign-in-link';
 import { fanError } from '../../fan-error';
 import { PlayThisGame } from './play-this-game';
+import { tipped, useTipClock } from '../../play/cards-open';
 
 // ---------------------------------------------------------------------------
 // WHAT A FEED GAME CAN HONESTLY SAY ABOUT ITS SCORE. A feed game's score is
@@ -1199,6 +1200,11 @@ export default function GamePage() {
   // change again and a timer left running is a request per viewer forever.
   // ---------------------------------------------------------------------
   const isLiveNow = event?.status === 'live';
+  // THE TIP (2026-12-30): the page re-renders a second after the start time, so its bingo
+  // entry and "Play this game" stop offering a pre-game card (play/cards-open.ts).
+  const [clock, setClock] = useState(() => new Date());
+  useTipClock(clock, setClock, event && !event.startTimeTba ? [event.scheduledAt] : []);
+  const pastStart = !!event && !event.startTimeTba && tipped(event.scheduledAt, clock);
   // GET /events/:id is public, so this runs for a logged-out visitor too.
   useEffect(() => {
     if (!isLiveNow) return;
@@ -1375,6 +1381,7 @@ export default function GamePage() {
                   on a game with Four Corners cards). Self-hiding otherwise. */}
               {isStaff && live && <HalftimeConfirmLink token={token} eventId={id} />}
               <PlayThisGame token={token} eventId={id} onRead={onPlayRead} onPicked={onPlayPicked} finalGame={event.status === 'final'}
+                pastStart={pastStart}
                 away={teamLabel(event.awayInstitution, event.awayTeam) || 'Away team'}
                 home={teamLabel(event.homeInstitution, event.homeTeam) || 'Home team'} />
               {/* The page's own bingo line and the Who Wins? board, next to the plays: what a
@@ -1526,6 +1533,7 @@ export default function GamePage() {
               />
               {isStaff && live && <HalftimeConfirmLink token={token} eventId={id} />}
               <PlayThisGame token={token} eventId={id} onRead={onPlayRead} onPicked={onPlayPicked} finalGame={event.status === 'final'}
+                pastStart={pastStart}
                 away={teamLabel(event.awayInstitution, event.awayTeam) || 'Away team'}
                 home={teamLabel(event.homeInstitution, event.homeTeam) || 'Home team'} />
               {sponsorship && <PresentingSponsorStrip sponsorship={sponsorship} />}

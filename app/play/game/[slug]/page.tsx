@@ -12,6 +12,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { OpenToday } from '../../../api';
 import { useAuth } from '../../../auth-context';
 import { BingoDay, homeSource, pickBingoDay } from '../../../home/home-data';
+import { useTipClock } from '../../cards-open';
 import { BackLink } from '../../../back-link';
 import { SIX_NAMES, SIX_ORDER, SixArt, sixCost, SixSlug, SixTile, sixTiles } from '../../six-games';
 
@@ -98,9 +99,10 @@ export default function GameExplainerPage() {
   const router = useRouter();
   const { token } = useAuth();
   const slug = (SIX_ORDER as readonly string[]).includes(params.slug) ? (params.slug as SixSlug) : null;
-  const [now] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date());
   const [open, setOpen] = useState<OpenToday | null>(null);
   const [day, setDay] = useState<BingoDay | null>(null);
+  useTipClock(now, setNow, (day?.games ?? []).map((g) => g.scheduledAt));
   const [loaded, setLoaded] = useState<{ open: boolean; bingo: boolean }>({ open: false, bingo: false });
 
   useEffect(() => { if (!slug) router.replace('/play'); }, [slug, router]);

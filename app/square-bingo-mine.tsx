@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { bingoCardHref, bingoCardPath } from './play/play-links';
+import { CardsClosedAtTip } from './play/next-open-bingo';
 import { cardPointsTag } from './square-bingo-points';
 import {
   etDateTime,
@@ -169,9 +170,16 @@ export function SquareBingoEntry({ token, event }: { token: string | null; event
   if (!playable) return null;
   const open = status === 'scheduled' || status === 'live';
   const before = status === 'scheduled' && !hasKickedOff(scheduledAt);
+  // PAST THE START (2026-12-30): live, or scheduled with a confirmed start time that has
+  // passed (no live score yet). The card page deals nothing then (its phaseOf), so this
+  // offers no card: it says cards closed at tip-off and names the next game still open. A
+  // second-half card, when one opens, is the "Your plays" block's (play-this-game.tsx), and
+  // the page then leaves this entry out.
+  const pastTip = status === 'live' || (status === 'scheduled' && !event.startTimeTba && hasKickedOff(scheduledAt));
 
   if (!token) {
     if (!open) return null;
+    if (pastTip) return <CardsClosedAtTip token={null} eventId={id} />;
     return (
       <section className="sqb-entry sqb-entry--gated">
         <span className="sqb-entry__title">Bingo</span>
@@ -184,6 +192,7 @@ export function SquareBingoEntry({ token, event }: { token: string | null; event
     );
   }
   if (!open && (held === 'none' || held === null)) return null;
+  if (pastTip && held === 'none') return <CardsClosedAtTip token={token} eventId={id} />;
 
   const sub =
     held === null ? 'A card for this game'

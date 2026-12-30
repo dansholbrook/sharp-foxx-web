@@ -48,6 +48,7 @@ import { MyGamesSections } from '../my-games-sections';
 import { SchoolFinder } from './school-finder';
 import { SampleCard } from './sample-card';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay, scoresList } from './home-data';
+import { useTipClock } from '../play/cards-open';
 import { bingoCardHref, playHref } from '../play/play-links';
 import { SixGrid, sixTiles, waysTitle } from '../play/six-games';
 import { comingLine } from '../play/coming-next';
@@ -338,8 +339,10 @@ export function HomePage() {
   // land on their own pages (app/page.tsx). The buttons follow the session.
   const { token } = useAuth();
   const signedIn = !!token;
-  const [now] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date());
   const { bingo, open, today } = useHomeData(now, token);
+  // At the next bingo game's tip the reads run again, so its "Get my free card" goes.
+  useTipClock(now, setNow, bingo.state === 'ok' ? (bingo.value?.games ?? []).map((g) => g.scheduledAt) : []);
   return (
     <div className="pubhome">
       <main className="pubhome-main">

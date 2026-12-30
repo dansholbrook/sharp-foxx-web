@@ -38,6 +38,7 @@ import Link from 'next/link';
 import { EventListItem, OpenToday, teamLabel } from '../api';
 import { useAuth } from '../auth-context';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay } from '../home/home-data';
+import { useTipClock } from './cards-open';
 import { bingoCardPath, playHref } from './play-links';
 import { BingoGrid, GameGrid, gameCards } from './play-cards';
 import { TodayChecklist, useTodayChecklist } from './today-checklist';
@@ -208,8 +209,10 @@ function CantShow({ loading }: { loading: boolean }) {
 
 export function PlayPage() {
   const { token } = useAuth();
-  const [now] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date());
   const { bingo, open } = usePlayData(now, token);
+  // At the next bingo game's tip the reads run again (play/cards-open.ts).
+  useTipClock(now, setNow, bingo.state === 'ok' ? (bingo.value?.games ?? []).map((g) => g.scheduledAt) : []);
   const checklist = useTodayChecklist(token);
   const href = (path: string) => playHref(path, !!token);
 

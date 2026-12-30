@@ -26707,3 +26707,29 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
   .notif-bell { margin-right: 12px; }
   .notif-bell__badge { top: -7px; right: auto; left: calc(50% + 6px); }
 }
+
+/* ==========================================================================
+   CARDS CLOSED AT TIP-OFF (2026-12-30) -- play/next-open-bingo.tsx, the game page's bingo
+   block past the start time: the panel of .sqb-entry__link, stacked, with the next game
+   that still deals a card and its button.
+   ========================================================================== */
+.sqb-closed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.sqb-closed .sqb-entry__sub { font-size: 0.9rem; color: var(--text); }
+.sqb-closed__next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.sqb-closed__next .sqb-entry__cta { min-height: 44px; display: inline-flex; align-items: center; }

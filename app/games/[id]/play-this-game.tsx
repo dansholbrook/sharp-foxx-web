@@ -42,8 +42,12 @@ const opensWords = (iso: string) => {
   return time.startsWith('12:00 AM') ? day : `${day} at ${time}`;
 };
 
-export function PlayThisGame({ token, eventId, away, home, onRead, onPicked, finalGame }: {
+export function PlayThisGame({ token, eventId, away, home, onRead, onPicked, finalGame, pastStart = false }: {
   token: string | null; eventId: string; away: string; home: string;
+  // The start time has passed by the page's clock (2026-12-30). The block reads again when this
+  // turns true, so a page opened before the tip stops offering a pre-game card at the tip and
+  // shows "Your plays" instead, as during a live game.
+  pastStart?: boolean;
   finalGame?: boolean;   // the game is final: How you did shows the fan's plays
   // Told whether the block is on screen and what it shows, so the page can leave out its
   // own Bingo and Who Wins? entries rather than offer them twice.
@@ -68,7 +72,7 @@ export function PlayThisGame({ token, eventId, away, home, onRead, onPicked, fin
       .then((r) => { if (live && r.kind === 'ok') setOpen(r.open); })
       .catch(() => { /* no "More to play today": nothing guessed */ });
     return () => { live = false; };
-  }, [token, eventId]);
+  }, [token, eventId, pastStart]);
 
   const signedIn = !!token;
   const here = `/games/${encodeURIComponent(eventId)}`;
@@ -94,9 +98,9 @@ export function PlayThisGame({ token, eventId, away, home, onRead, onPicked, fin
     const asked = signedIn && play?.whoWins ? play.whoWins.questionId : (started && mine?.pick?.questionId) || null;
     const covered = started && hasMine;
     onRead?.(play && (any || covered)
-      ? { bingo: showBingo || (covered && !!mine?.bingoCard), whoWins: showWho || (covered && !!mine?.pick), questionId: asked }
+      ? { bingo: showBingo || (covered && !!mine?.bingoCard) || (showPlays && !!play?.bingo), whoWins: showWho || (covered && !!mine?.pick), questionId: asked }
       : null);
-  }, [play, any, showBingo, showWho, signedIn, onRead, started, hasMine, mine]);
+  }, [play, any, showBingo, showWho, showPlays, signedIn, onRead, started, hasMine, mine]);
 
   if (!play || !any) return null;
   if (showPlays) return <YourPlays token={token} eventId={eventId} play={play} away={away} home={home} />;

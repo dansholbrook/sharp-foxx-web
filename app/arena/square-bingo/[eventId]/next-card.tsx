@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { EventListItem, getGames, teamLabel, etDateTime } from '../../../api';
 import { bingoCardHref } from '../../../play/play-links';
+import { cardOpenNow } from '../../../play/cards-open';
 
 export function NextCard({ token, eventId }: { token: string; eventId: string }) {
   const [next, setNext] = useState<EventListItem | null>(null);
@@ -15,7 +16,8 @@ export function NextCard({ token, eventId }: { token: string; eventId: string })
     getGames(token, { bingo: 'open', dateFrom: new Date().toISOString(), limit: 5, include: 'chips' })
       .then((p) => {
         if (!live) return;
-        setNext(p.items.find((e) => e.id !== eventId && e.bingo != null && e.chips?.bingo?.state !== 'in') ?? null);
+        const now = new Date();
+        setNext(p.items.find((e) => e.id !== eventId && cardOpenNow(e, now) && e.chips?.bingo?.state !== 'in') ?? null);
       })
       .catch(() => {});
     return () => { live = false; };

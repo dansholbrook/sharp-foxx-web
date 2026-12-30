@@ -13,6 +13,7 @@
 // its section is hidden. For /events the test is applied.bingo, because an older
 // build drops the unknown filter and answers 200 with every game.
 
+import { cardOpenNow } from '../play/cards-open';
 import {
   BingoFeedResult,
   EventListItem,
@@ -87,13 +88,15 @@ export function homeSource(): Promise<HomeSource> {
 // College games by start time, soonest first. NBA games appear only on a day with
 // no college bingo game left, and that day is used before moving to the next one.
 // A game from before today (a late game at halftime after midnight) counts as today.
+// Only games a card can be dealt for NOW (play/cards-open.ts): a pre-game card closes at
+// the start time even when the read came before it.
 export interface BingoDay { day: string; league: 'cbb' | 'nba'; games: EventListItem[] }
 
 export function pickBingoDay(items: EventListItem[], now: Date): BingoDay | null {
   const today = etDateKey(now.toISOString());
   const byDay = new Map<string, EventListItem[]>();
   const sorted = [...items]
-    .filter((e) => e.bingo != null)
+    .filter((e) => cardOpenNow(e, now))
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt) || a.id.localeCompare(b.id));
   for (const e of sorted) {
     const k = etDateKey(e.scheduledAt);

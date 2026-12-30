@@ -2473,7 +2473,9 @@ export type ChipState = 'play' | 'in' | 'won' | 'lost' | 'closed';
 export interface GameChips {
   eventId: string;
   // points: all the card paid; fourCorners: the part Four Corners at halftime paid (API 2026-12-29).
-  bingo: { state: ChipState; points: number; fourCorners?: number } | null;
+  // halftime: the open card is a second-half card (API 2026-12-30); without it a 'play' card
+  // is a pre-game one, which closes at the start time (play/cards-open.ts).
+  bingo: { state: ChipState; points: number; fourCorners?: number; halftime?: boolean } | null;
   whoWins: { state: ChipState; pick: string | null; points: number } | null;
   squares: { state: ChipState; count: number; points: number; contestId: string | null } | null;
   pointsWon: number;

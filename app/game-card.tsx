@@ -8,6 +8,7 @@
 // The chips come with the read that listed the games (include=chips on GET /events, or
 // GET /events/mine): one read for the page, never one per card. A game that never
 // offered one of the three shows no chip for it (hockey has no bingo card).
+import { tipped } from './play/cards-open';
 import Link from 'next/link';
 import { CardGame, ChipState, GameChips, teamLabel } from './api';
 
@@ -45,13 +46,18 @@ export const homeName = (g: CardGame) => teamLabel(g.homeInstitution, g.homeTeam
 interface Chip { key: string; game: string; text: string; state: ChipState }
 
 // The chip words, one place, so every card says the same thing.
-export function chipList(c: GameChips | null | undefined): Chip[] {
+// `game` and `now` (2026-12-30): a read made before the start time can still be on screen
+// after it. Past the start, a pre-game bingo card and a squares board are closed whatever
+// the read said (play/cards-open.ts); a card on a final game that is not settled yet is
+// waiting on the box score, not just "in".
+export function chipList(c: GameChips | null | undefined, game?: Pick<CardGame, 'scheduledAt' | 'status'>, now: Date = new Date()): Chip[] {
   if (!c) return [];
   const out: Chip[] = [];
+  const pastStart = !!game && tipped(game.scheduledAt, now);
   if (c.bingo) {
-    const s = c.bingo.state;
+    const s: ChipState = c.bingo.state === 'play' && pastStart && !c.bingo.halftime ? 'closed' : c.bingo.state;
     out.push({ key: 'bingo', game: 'Bingo', state: s, text:
-      s === 'play' ? 'Play' : s === 'in' ? 'Card in' : s === 'won' ? (c.bingo.points > 0 ? `Won +${num(c.bingo.points)}` : 'Bingo!')
+      s === 'play' ? 'Play' : s === 'in' ? (game?.status === 'final' ? 'Waiting on the box score' : 'Card in') : s === 'won' ? (c.bingo.points > 0 ? `Won +${num(c.bingo.points)}` : 'Bingo!')
         : s === 'lost' ? 'No bingo' : 'Closed' });
   }
   if (c.whoWins) {
@@ -61,7 +67,7 @@ export function chipList(c: GameChips | null | undefined): Chip[] {
         : s === 'lost' ? 'Missed' : 'Closed' });
   }
   if (c.squares) {
-    const s = c.squares.state;
+    const s: ChipState = c.squares.state === 'play' && pastStart ? 'closed' : c.squares.state;
     const n = c.squares.count;
     out.push({ key: 'sq', game: 'Squares', state: s, text:
       s === 'play' ? 'Play' : s === 'in' ? `${n} ${n === 1 ? 'square' : 'squares'}` : s === 'won' ? `Won +${num(c.squares.points)}`
@@ -74,8 +80,10 @@ export function chipList(c: GameChips | null | undefined): Chip[] {
 // a pick, squares, Won, Missed -- never "Closed" or "Play" for a game they never joined.
 const PLAYED: readonly ChipState[] = ['in', 'won', 'lost'];
 
-export function Chips({ chips, playedOnly = false }: { chips: GameChips | null | undefined; playedOnly?: boolean }) {
-  const list = chipList(chips).filter((c) => !playedOnly || PLAYED.includes(c.state));
+export function Chips({ chips, playedOnly = false, game, now }: {
+  chips: GameChips | null | undefined; playedOnly?: boolean; game?: Pick<CardGame, 'scheduledAt' | 'status'>; now?: Date;
+}) {
+  const list = chipList(chips, game, now).filter((c) => !playedOnly || PLAYED.includes(c.state));
   if (list.length === 0) return null;
   return (
     <ul className="gcard-chips" aria-label="Your games on this game">
@@ -108,7 +116,7 @@ export function GameCard({ game, now, href, playedOnly = false }: { game: CardGa
         <span className="gcard-name"><span className="gcard-at">at </span>{homeName(game)}</span>
         {hasScore && <span className="gcard-score">{game.homeScore}</span>}
       </span>
-      <Chips chips={game.chips} playedOnly={playedOnly} />
+      <Chips chips={game.chips} playedOnly={playedOnly} game={game} />
       {game.chips && game.chips.pointsWon > 0 && (
         <span className="gcard-won">+{num(game.chips.pointsWon)} points on this game</span>
       )}
