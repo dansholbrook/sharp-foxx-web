@@ -18,9 +18,10 @@
 //
 //   no card, pre-tip   "Get my card" — the ONLY write on this page.
 //   no card, live      cards open again at HALFTIME (dealt only from squares still in
-//                      play) until the second half starts. The button asks; the
-//                      server's 409 says which ("ready at halftime", "closed",
-//                      "live data unavailable") and is rendered as written.
+//                      play) until the second half starts. The button shows ONLY while
+//                      the issuer's window is halftime-open (GET /events/:id/play);
+//                      before the break the page says when it opens, and a game with
+//                      no second-half card (Sidearm-only: no live feed) says so.
 //   no card, final     closed. No button.
 //   pre-tip            neutral grid, the patterns, "settles after the final".
 //   live               the full live layout with LIVE TRACKING NOT BUILT stated
@@ -54,6 +55,7 @@ import {
   etDateTime,
   eventStatusLabel,
   getEventWithVerification,
+  getEventPlay,
   getMySquareBingoCard,
   getSquareBingoPoints,
   getSquareBingoResolution,
@@ -200,6 +202,23 @@ export default function SquareBingoPage() {
     return () => clearInterval(timer);
   }, [inPlay, token, eventId, card, loadResolution]);
 
+  // IN PLAY, NO CARD: whether a second-half card can be dealt NOW ('open'), will open at the
+  // break ('halftime'), or is not coming ('none' -- a Sidearm-only game has no live feed, so it
+  // never gets one). The issuer's own window (GET /events/:id/play), re-read on the live poll's
+  // beat, so the button appears at halftime and only then. null = not read yet.
+  const [halfCard, setHalfCard] = useState<'open' | 'halftime' | 'none' | null>(null);
+  const liveNoCard = !loading && event !== null && !card && phaseOf(event, resolution) === 'live';
+  useEffect(() => {
+    if (!liveNoCard) return;
+    let cancelled = false;
+    const read = () => getEventPlay(token, eventId).then((p) => {
+      if (!cancelled) setHalfCard(p.bingo?.window === 'halftime-open' ? 'open' : p.bingoLater === 'halftime' ? 'halftime' : 'none');
+    }, () => {});
+    void read();
+    const timer = setInterval(read, LIVE_POLL_MS);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [liveNoCard, token, eventId]);
+
   async function onIssue() {
     if (!token || issuing) return;
     setIssuing(true);
@@ -313,15 +332,28 @@ export default function SquareBingoPage() {
               <p className="sqb-issue__lead sqb-issue__lead--plain">
                 This game has started, so first-half cards are closed.
               </p>
-              <p className="sqb-issue__points">
-                A second-half card opens at halftime, until the second half starts. It holds only
-                squares that are still in play.
-              </p>
-              {beforeLine && <p className="sqb-issue__points">{beforeLine}</p>}
-              <button type="button" className="sqb-issue__btn" onClick={onIssue} disabled={issuing}>
-                {issuing ? 'Dealing…' : 'Get my card'}
-              </button>
-              {issueError && <p className="sqb-issue__error">{fanError(issueError)}</p>}
+              {halfCard === 'halftime' && (
+                <p className="sqb-issue__points">
+                  A second-half card opens at halftime and stays open until the second half starts.
+                  Come back at the break. It holds only squares that are still in play.
+                </p>
+              )}
+              {halfCard === 'none' && (
+                <p className="sqb-issue__points">There’s no second-half card for this game.</p>
+              )}
+              {halfCard === 'open' && (
+                <>
+                  <p className="sqb-issue__points">
+                    It’s halftime: a second-half card is open until the second half starts. It holds
+                    only squares that are still in play.
+                  </p>
+                  {beforeLine && <p className="sqb-issue__points">{beforeLine}</p>}
+                  <button type="button" className="sqb-issue__btn" onClick={onIssue} disabled={issuing}>
+                    {issuing ? 'Dealing…' : 'Get my card'}
+                  </button>
+                  {issueError && <p className="sqb-issue__error">{fanError(issueError)}</p>}
+                </>
+              )}
               <NextCard token={token} eventId={eventId} />
             </>
           )}

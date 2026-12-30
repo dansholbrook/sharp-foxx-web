@@ -2472,7 +2472,8 @@ export interface GameFilters {
 export type ChipState = 'play' | 'in' | 'won' | 'lost' | 'closed';
 export interface GameChips {
   eventId: string;
-  bingo: { state: ChipState; points: number } | null;
+  // points: all the card paid; fourCorners: the part Four Corners at halftime paid (API 2026-12-29).
+  bingo: { state: ChipState; points: number; fourCorners?: number } | null;
   whoWins: { state: ChipState; pick: string | null; points: number } | null;
   squares: { state: ChipState; count: number; points: number; contestId: string | null } | null;
   pointsWon: number;
@@ -10272,6 +10273,9 @@ export interface EventPlay {
   eventId: string;
   started: boolean;
   bingo: { window: 'open' | 'halftime-open'; league: 'cbb' | 'nba' } | null;
+  // 'halftime' while the first half is on and a second-half card will open at the break; null
+  // otherwise, including a Sidearm-only game, which never gets one.
+  bingoLater?: 'halftime' | null;
   whoWins: { questionId: string; options: { key: string; label: string }[]; stake: number; closesAt: string | null } | null;
   squares: { contestId: string; squareCost: number | null; finalPayout: number | null; closesAt: string } | null;
   // No board yet, but taking the first square starts one (SQUARES_ANY_GAME_ENABLED).

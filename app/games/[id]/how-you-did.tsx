@@ -37,10 +37,17 @@ export function HowYouDid({ token, eventId, final }: { token: string | null; eve
   // Each play once, here, with its one way in: the card, the pick (My picks), the board.
   const rows: Array<{ k: string; game: string; text: string; good: boolean; href: string | null; link: string }> = [];
   if (c.bingo && c.bingo.state !== 'play' && c.bingo.state !== 'closed') {
-    rows.push({ k: 'b', game: 'Bingo', good: c.bingo.state === 'won', text:
-      c.bingo.state === 'won' ? (c.bingo.points > 0 ? `Bingo! +${num(c.bingo.points)} points` : 'Bingo!')
-        : c.bingo.state === 'lost' ? 'No bingo this time.' : 'Your card is still being checked.',
+    // Four Corners at halftime pays on its own, so it gets its own line; the total is unchanged.
+    const corners = c.bingo.fourCorners ?? 0;
+    const full = c.bingo.points - corners;
+    const bingoWon = c.bingo.state === 'won' && (full > 0 || corners === 0);
+    rows.push({ k: 'b', game: 'Bingo', good: bingoWon, text:
+      bingoWon ? (full > 0 ? `Bingo! +${num(full)} points` : 'Bingo!')
+        : c.bingo.state === 'in' ? 'Your card is still being checked.' : 'No bingo this time.',
       href: bingoCardPath(eventId), link: 'See my card' });
+    if (corners > 0) {
+      rows.push({ k: 'fc', game: 'Four Corners', good: true, text: `All four corners by halftime. +${num(corners)} points`, href: null, link: '' });
+    }
   }
   if (c.whoWins && c.whoWins.pick) {
     rows.push({ k: 'w', game: 'Who Wins?', good: c.whoWins.state === 'won', text:

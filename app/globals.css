@@ -26547,3 +26547,9 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
   .sf-page .contest-detail .contest-detail__body.sqboard { margin-top: 8px; }
 }
 .sf-page .yplays-title { color: var(--sf-text); }
+
+/* Halftime confirm (2026-12-29): the back arrow is a BackLink <button>, so the general button
+   rule painted a gold box behind it. A plain arrow, 44px to tap, like every other back link. */
+.htc-head .htc-back { background: transparent; border: 0; box-shadow: none; padding: 0; margin: 0;
+  width: 44px; color: var(--text); text-transform: none; letter-spacing: 0; }
+.htc-head .htc-back:hover, .htc-head .htc-back:focus-visible { background: transparent; color: var(--accent); }

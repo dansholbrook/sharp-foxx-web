@@ -92,7 +92,11 @@ function Hero({ day, now, signedIn }: { day: BingoDay | null; now: Date; signedI
   const open = games.find((g) => g.chips?.bingo?.state !== 'in') ?? null;
   const held = open ? null : games[0] ?? null;
   const first = open ?? held;
-  const title = first && day ? `Play free bingo on ${possessive(dayWord(first, day.day, now))} game.` : 'Play free bingo on college basketball.';
+  // Already carded on every game that day: the headline says so instead of offering a card.
+  const title = held && day ? `Your card is in for ${possessive(dayWord(held, day.day, now))} game.`
+    : first && day ? `Play free bingo on ${possessive(dayWord(first, day.day, now))} game.` : 'Play free bingo on college basketball.';
+  const sub = held ? 'Watch the game. After the final, see every square you hit.'
+    : 'Get your card before tip-off. Watch the game. After the final, see every square you hit.';
   // The next game that has bingo: its card. With none known (loading, missing, failed
   // or empty): /join, which offers "Sign in" too while sign-up is closed.
   const href = first ? bingoCardHref(first.id, signedIn) : signedIn ? '/play' : '/join';
@@ -105,7 +109,7 @@ function Hero({ day, now, signedIn }: { day: BingoDay | null; now: Date; signedI
     <section className="pubhome-hero pubhome-hero--bingo" aria-labelledby="home-hero-title">
       <div className="pubhome-hero-copy">
         <h1 id="home-hero-title" className="pubhome-hero-title">{title}</h1>
-        <p className="pubhome-hero-sub">Get your card before tip-off. Watch the game. After the final, see every square you hit.</p>
+        <p className="pubhome-hero-sub">{sub}</p>
         <div className="pubhome-hero-ctas">
           <Link href={href} className={held ? 'pubhome-btn-ghost' : 'pubhome-btn-primary-lg'}>{label}</Link>
         </div>
