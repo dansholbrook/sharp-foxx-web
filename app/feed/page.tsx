@@ -539,10 +539,9 @@ function FeedIntro() {
     <div className="feed-intro">
       {lifetimeEarned === 0 && (
         <p className="feed-intro__text">
-          SharpFoxx covers the local games the big networks skip, with a
-          correspondent in the building. Follow your teams, call the games with
-          free points, and play the Arena daily — one score, no cash value, and
-          bragging rights on the leaderboard.
+          SharpFoxx covers the local games the big networks skip. Follow your teams,
+          call the games with free points, and play every day — one score, no cash
+          value, and bragging rights on the leaderboard.
         </p>
       )}
     </div>
@@ -889,8 +888,7 @@ export default function FeedPage() {
                   treatment, with the games below it at full size. */}
             {!loading && upcomingEvents.length === 0 && upcomingTracked.length > 0 && (
               <div className="row-empty">
-                Games we track — scores only, not SharpFoxx broadcasts. This row
-                becomes local broadcasts when a correspondent is assigned to one.
+                Games we track — scores only, not SharpFoxx broadcasts.
               </div>
             )}
 

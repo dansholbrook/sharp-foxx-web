@@ -225,7 +225,7 @@ export default function ScoutPage() {
           <p className="scout-hero__kicker">Season-long · The Scout Book</p>
           <h1 className="scout-hero__title">Find them first.</h1>
           <p className="scout-hero__standfirst">
-            Real rising athletes, scouted by our correspondents on the ground.
+            Real rising athletes, scouted by our reporters.
             Draft five and hold them.
           </p>
         </header>

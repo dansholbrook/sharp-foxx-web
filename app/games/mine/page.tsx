@@ -1,0 +1,47 @@
+'use client';
+
+// /games/mine -- MY GAMES (2026-12-29). Every game the fan is in -- a bingo card, a Who
+// Wins? pick or a square -- grouped Live now, Coming up and Finished, each as the one
+// game card. One read (GET /events/mine). Signed out, it sends the visitor to log in and
+// back. (/my-games is the field reps' workspace and stays theirs.)
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { getMyGames, MyGames } from '../../api';
+import { useAuth } from '../../auth-context';
+import { fanError } from '../../fan-error';
+import { loginHrefHere } from '../../safe-next';
+import { MyGamesSections } from '../../my-games-sections';
+
+export default function MyGamesPage() {
+  const router = useRouter();
+  const { token } = useAuth();
+  const [data, setData] = useState<MyGames | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [now] = useState(() => new Date());
+
+  useEffect(() => {
+    if (!token) { router.replace(loginHrefHere()); return; }
+    let live = true;
+    getMyGames(token)
+      .then((d) => { if (live) setData(d); })
+      .catch((e: unknown) => { if (live) setError(e instanceof Error ? e.message : String(e)); });
+    return () => { live = false; };
+  }, [token, router]);
+
+  if (!token) return null;
+  return (
+    <div className="pubhome play">
+      <main className="pubhome-main">
+        <header className="play-head">
+          <h1 className="play-title">My games</h1>
+          <p className="pubhome-hero-sub">Every game you have a card, a pick or a square on.</p>
+        </header>
+        <section className="pubhome-section">
+          {!data && !error && <p className="pubhome-muted" aria-live="polite">Loading your games…</p>}
+          {error && <p className="error" role="alert">{fanError(error)}</p>}
+          {data && <MyGamesSections data={data} now={now} />}
+        </section>
+      </main>
+    </div>
+  );
+}

@@ -156,7 +156,7 @@ function MarketEmpty() {
         D-I school, which the Scout Book excludes on purpose.
       </p>
       <p className="scout-empty__body">
-        No card is filed until a correspondent files one and the athlete has
+        No card is filed until one of our reporters files one and the athlete has
         agreed to be scouted. Both, every time.
       </p>
     </div>
@@ -172,7 +172,7 @@ function MarketNotStarted() {
       <p className="scout-empty__body">
         No Scout Book week is running, so there is nothing to draft and no book
         to keep. When the first week opens, the market fills with prospects our
-        correspondents have scouted and who have agreed to take part.
+        reporters have scouted and who have agreed to take part.
       </p>
     </div>
   );

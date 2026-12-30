@@ -3177,7 +3177,7 @@ export default function GameWorkspacePage() {
 
   return (
     <main className={`feed-home ws-page${liveNow ? ' ws-page--console' : ''}`}>
-      <BackLink fallbackHref="/my-games" fallbackLabel="My Games" />
+      <BackLink fallbackHref="/my-games" fallbackLabel="Games I cover" />
 
       {loading && <div className="card muted">Loading game…</div>}
       {error && <div className="error">{error}</div>}

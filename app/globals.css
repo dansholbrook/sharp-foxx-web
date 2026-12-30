@@ -26384,3 +26384,166 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
   border: 1px solid var(--sf-line, rgba(255,255,255,.2)); background: var(--sf-raised); color: inherit; font: inherit;
 }
 .wwlist-left { display: block; margin-top: .4rem; font-weight: 700; }
+
+/* ==========================================================================
+   THE GAME CARD (2026-12-29) -- app/game-card.tsx. One card on home, Scores, school
+   pages and My games: names, time or score, and a chip each for Bingo, Who Wins? and
+   Squares saying what is true for this fan. Spark (--sf-live) marks LIVE only.
+   ========================================================================== */
+.gcard-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+@media (max-width: 400px) { .gcard-grid { grid-template-columns: minmax(0, 1fr); } }
+.gcard {
+  display: flex; flex-direction: column; gap: 8px; height: 100%; box-sizing: border-box;
+  padding: 16px; border-radius: var(--sf-radius-card); background: var(--sf-card);
+  border: 1px solid var(--sf-line); color: var(--sf-text); text-decoration: none; min-width: 0;
+}
+.gcard:hover, .gcard:focus-visible { border-color: var(--sf-blaze); }
+.gcard--live { border-color: rgba(0, 180, 252, .45); }
+.gcard-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--sf-text-muted); }
+.gcard-when { font-weight: 600; }
+.gcard-when--live { color: var(--sf-live); }
+.gcard-sport { color: var(--sf-text-dim); white-space: nowrap; }
+.gcard-team { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 18px; font-weight: 800; }
+.gcard-team--won .gcard-score { color: var(--sf-blaze); }
+.gcard-name { min-width: 0; overflow-wrap: anywhere; }
+.gcard-at { color: var(--sf-text-dim); font-weight: 600; }
+.gcard-score { font-variant-numeric: tabular-nums; }
+.gcard-chips { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.gchip {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  font-size: 13px; line-height: 1.2; background: var(--sf-raised); border: 1px solid var(--sf-line); max-width: 100%;
+}
+.gchip-game { color: var(--sf-text-muted); font-weight: 600; }
+.gchip-state { font-weight: 700; color: var(--sf-text); overflow-wrap: anywhere; }
+.gchip--play { border-color: var(--sf-blaze); }
+.gchip--play .gchip-state { color: var(--sf-blaze); }
+.gchip--won { background: var(--sf-blaze); border-color: var(--sf-blaze); }
+.gchip--won .gchip-game, .gchip--won .gchip-state { color: var(--sf-ground); }
+.gchip--closed .gchip-state, .gchip--lost .gchip-state { color: var(--sf-text-dim); font-weight: 600; }
+.gcard-won { font-size: 13px; font-weight: 700; color: var(--sf-blaze); }
+
+/* My games and the home band: grouped sections of cards. */
+.mygames-group + .mygames-group { margin-top: 28px; }
+.mygames-group-title { margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sf-blaze); }
+.mygames-group-title--live { color: var(--sf-live); }
+/* Home's My games band sits first, above the hero, for a signed-in fan. */
+.pubhome-section--first { margin-top: 24px; }
+
+/* SCORES (2026-12-29): the search and one Filters button on a row; the filters below it
+   only when opened. */
+.scores-bar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.scores-search { flex: 1 1 240px; margin: 0; }
+.scores-filters-btn { min-height: 44px; }
+.scores-filters { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; padding: 16px;
+  border-radius: var(--sf-radius-card); background: var(--sf-card); border: 1px solid var(--sf-line); }
+.scores-filter-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.scores-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--sf-text-muted); }
+.scores-results { margin-top: 24px; }
+.scores-join { margin-top: 24px; }
+.queue-more { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+
+/* HOW YOU DID (2026-12-29): the fan's result on a final, at the top of the game page. */
+.hyd { margin: 0 0 24px; padding: 20px; border-radius: var(--sf-radius-card); background: var(--sf-card);
+  border: 1px solid var(--sf-blaze); color: var(--sf-text); }
+.hyd-title { margin: 0; font-size: 24px; font-weight: 800; }
+.hyd-score { margin: 4px 0 0; color: var(--sf-text-muted); }
+.hyd-rows { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.hyd-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 12px; padding: 10px 12px;
+  border-radius: var(--sf-radius-control); background: var(--sf-raised); }
+.hyd-row--won { background: rgba(254, 72, 5, .16); }
+.hyd-game { color: var(--sf-text-muted); font-weight: 600; font-size: 14px; }
+.hyd-text { font-weight: 700; overflow-wrap: anywhere; }
+.hyd-total { margin: 16px 0 0; font-size: 17px; }
+.hyd-total b { color: var(--sf-blaze); }
+.hyd-next { margin-top: 20px; display: grid; gap: 10px; }
+.hyd-next-title { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sf-blaze); }
+.hyd-play { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; }
+
+/* TEAM NAMES, NOT SHOUTING (2026-12-29): a pick button carries a team's name; the global
+   button rule's uppercase and tracking turned "Keiser" into KEISER and made long names
+   wrap badly. Every pick button reads in the name's own case. */
+.pdealt-team, .gamepick button, .predict-opt, .predict-card button {
+  text-transform: none; letter-spacing: normal; white-space: normal;
+}
+
+/* ==========================================================================
+   ONE LOOK (2026-12-29). The board, sign-in, join, bingo card and game pages speak the
+   Play page's type: the same big heading, the same muted lede, the same spacing above,
+   no kicker over the title, and the Play page's primary button for the one action.
+   Applied by class here so every page's own markup and behaviour stay as they are.
+   ========================================================================== */
+.sf-page .contest-detail .masthead-title,
+.sf-page .apply-page .masthead-title,
+.sf-page .sqb-head__title {
+  margin: 0; font-size: clamp(36px, 4.4vw, 64px); line-height: 1.04; font-weight: 900; letter-spacing: -0.03em;
+  text-transform: none; color: var(--sf-text);
+}
+.sf-page .contest-detail .masthead-kicker,
+.sf-page .apply-page .masthead-kicker { display: none; }
+.sf-page .contest-detail .masthead-standfirst,
+.sf-page .apply-page .masthead-standfirst {
+  margin: 12px 0 0; font-size: 17px; line-height: 1.5; color: var(--sf-text-muted); max-width: 620px;
+}
+.sf-page .contest-detail .masthead,
+.sf-page .apply-page .masthead { padding-top: var(--sf-gap); border: 0; background: none; margin-bottom: 8px; }
+.sf-page .contest-detail,
+.sf-page .sqb-page,
+.sf-page .game-page { padding-left: var(--sf-gutter); padding-right: var(--sf-gutter); box-sizing: border-box; }
+.sf-page .apply-page button[type="submit"],
+.sf-page .apply-page .apply-confirm__cta {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px;
+  border-radius: var(--sf-radius-control); background: var(--sf-blaze); border: 1px solid var(--sf-blaze);
+  color: var(--sf-ground); font-size: 16px; font-weight: 700; text-transform: none; letter-spacing: normal;
+}
+.sf-page .apply-page button[type="submit"]:hover:not(:disabled) { background: var(--sf-blaze-hover); border-color: var(--sf-blaze-hover); }
+.sf-page .apply-page button[type="submit"]:disabled { opacity: .55; }
+/* The school search on Scores: readable on a phone, and 16px so iOS does not zoom the page in. */
+.sf-page .scores-search input { font-size: 16px; min-height: 44px; padding: 0 14px; }
+.hyd-link { display: inline-block; margin-top: 4px; font-weight: 700; color: var(--sf-blaze); text-decoration: none; }
+.hyd-text { display: flex; flex-direction: column; align-items: flex-start; }
+
+/* ---- YOUR PLAYS (2026-12-29): the live game page, right under the score. Phone first:
+   one row per play, the words then the button, the button full width under 480px so a
+   thumb finds it in a loud gym. ---- */
+.yplays { margin-top: 16px; }
+.yplays-title { margin: 0 0 10px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+.yplays-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.yplays-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  background: var(--sf-card); border-radius: var(--sf-radius-card); padding: 14px 16px;
+}
+.yplays-row--won { box-shadow: inset 0 0 0 1px var(--sf-blaze); }
+.yplays-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.yplays-game { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--sf-text-muted); }
+.yplays-what { font-size: 17px; font-weight: 700; line-height: 1.3; }
+.yplays-extra { font-size: 15px; line-height: 1.4; color: var(--sf-text-muted); }
+.yplays-extra--won { color: var(--sf-blaze); font-weight: 700; }
+.yplays-btn { flex: 0 0 auto; }
+@media (max-width: 479px) {
+  .yplays-btn { flex: 1 1 100%; }
+  .sf-page .game-scoreboard { padding: 16px 12px; }
+}
+.sqb-issue__lead--plain { font-weight: 700; }
+.sqb-next { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-strong); display: grid; gap: 4px; justify-items: start; }
+.sqb-next__lead { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--sf-text-muted); }
+.sqb-next__game { margin: 0; font-size: 18px; font-weight: 800; }
+.sqb-next__when { margin: 0 0 8px; color: var(--sf-text-muted); }
+/* The Score Squares board on a phone (2026-12-29): the whole grid on the first screen. */
+@media (max-width: 479px) {
+  .sf-page .contest-detail .masthead { padding-top: 8px; margin-bottom: 0; }
+  .sf-page .contest-detail .masthead-title { font-size: 30px; }
+  .sf-page .contest-detail .masthead-standfirst { margin-top: 6px; font-size: 15px; }
+  .sf-page .contest-detail .sqboard { margin-top: 12px; padding-top: 0; }
+  .sf-page .contest-detail .sqboard > .sqgrid-note { margin: 0 0 6px; }
+  .sf-page .contest-detail .sqlegend { margin: 0 0 6px; }
+}
+/* A general button rule gave every grid cell a 14px top margin (found 2026-12-29 at 375px:
+   square 29px cells in 43px rows). The cells are a matrix: no margins. */
+.sqgrid .sqgrid-cell { margin: 0; }
+@media (max-width: 479px) {
+  .sf-page .contest-detail { padding-top: 8px; }
+  .sf-page .contest-detail .contest-detail__back { margin: 0; }
+  .sf-page .contest-detail .contest-detail__body.sqboard { margin-top: 8px; }
+}
+.sf-page .yplays-title { color: var(--sf-text); }

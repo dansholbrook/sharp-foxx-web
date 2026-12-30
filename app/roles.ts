@@ -43,12 +43,9 @@ const NAV_ITEMS: NavItem[] = [
   // The athlete's home. Listed first so it leads their (short) nav; filtered out
   // for every other role, so it never reorders anyone else's links.
   { href: '/nil', label: 'My NIL', roles: ['athlete'], group: 'section' },
-  {
-    href: '/feed',
-    label: 'Feed',
-    roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
-    group: 'section',
-  },
+  // FEED AND DISCOVER MOVED TO THE ACCOUNT MENU (2026-12-29, nav.tsx AvatarMenu): the
+  // bar is the fan's games -- Play, My games, Scores, Rankings, Leaderboard (and Leaders
+  // when it is on). Both pages are unchanged and one tap away under the avatar.
   // PLAY: ONE link in place of Contests and Arena (2026-12-27), straight after Feed. /play gathers what is
   // open today -- Square Bingo, Pick'em, Beat the Oracle, Score Squares, Who Wins?,
   // Nightly Draw -- and hides what isn't. /contests and /arena still work for old links
@@ -62,14 +59,13 @@ const NAV_ITEMS: NavItem[] = [
     roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
     group: 'section',
   },
-  // The college map (2k schools / 25.8k teams), open to everyone: a fan browses
-  // for their school, staff plan territory over the rows we don't cover yet.
-  // Sits next to Feed because it's the other "look around" surface -- both are
-  // browse, not work.
+  // MY GAMES (2026-12-29): every game the fan has a card, a pick or a square on
+  // (/games/mine). Not for a field rep, whose bar leads with "Games I cover" (/my-games,
+  // the games they work).
   {
-    href: '/discover',
-    label: 'Discover',
-    roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
+    href: '/games/mine',
+    label: 'My games',
+    roles: ['admin', 'regional_manager', 'athlete', 'viewer'],
     group: 'section',
   },
   // The schedule: every upcoming and live game, filterable. Open to everyone —
@@ -127,9 +123,11 @@ const NAV_ITEMS: NavItem[] = [
   // rep's commission lives. Putting a role's primary surface two taps deep to
   // make the bar tidier would be optimising the wrong thing — a field rep's bar
   // is seven items with these in it, which is not a crowding problem.
+  // "Games I cover" (2026-12-29): the fan's My games (/games/mine) took that name, and an
+  // admin or regional manager sees both in one bar.
   {
     href: '/my-games',
-    label: 'My games',
+    label: 'Games I cover',
     roles: ['admin', 'regional_manager', 'field_rep'],
     group: 'section',
   },
@@ -232,14 +230,15 @@ const LANDING: Array<{ role: Role; href: string }> = [
   { role: 'regional_manager', href: '/field-reps' },
   { role: 'field_rep', href: '/my-games' },
   { role: 'athlete', href: '/nil' },
-  { role: 'viewer', href: '/feed' },
+  // A fan lands on home (2026-12-29), where My games leads; it was /feed.
+  { role: 'viewer', href: '/' },
 ];
 
 export function landingFor(roles: string[]): string {
   for (const { role, href } of LANDING) {
     if (roles.includes(role)) return href;
   }
-  return '/feed';
+  return '/';
 }
 
 // Is this menu link the page being shown? Exact match, except Play, which also covers

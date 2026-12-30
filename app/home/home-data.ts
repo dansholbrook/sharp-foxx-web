@@ -31,9 +31,11 @@ import {
 export type BingoResult = { kind: 'missing' } | { kind: 'ok'; items: EventListItem[] };
 
 export interface HomeSource {
-  bingoGames(now: Date): Promise<BingoResult>;
+  // token: signed in, each game carries the fan's chips, so a game they hold a card on says so.
+  bingoGames(now: Date, token?: string | null): Promise<BingoResult>;
   openToday(): Promise<OpenTodayResult>;
-  todayGames(now: Date): Promise<EventListItem[]>;
+  // token: signed in, each game carries the fan's chips (include=chips); signed out, only what can be played.
+  todayGames(now: Date, token?: string | null): Promise<EventListItem[]>;
   schools(q: string, signal?: AbortSignal): Promise<SchoolLookupResult>;
   // The "Just happened" winners: GET /arena/square-bingo/feed (public, deployed).
   bingoFeed(hours: number): Promise<BingoFeedResult>;
@@ -42,24 +44,25 @@ export interface HomeSource {
 const BINGO_DAYS_AHEAD = 8;
 
 const realSource: HomeSource = {
-  async bingoGames(now) {
+  async bingoGames(now, token = null) {
     // From four hours ago, so a game at halftime is still in the list.
-    const page = await getGames(null, {
+    const page = await getGames(token, {
       bingo: 'open',
       dateFrom: new Date(now.getTime() - 4 * 3600_000).toISOString(),
       dateTo: new Date(now.getTime() + BINGO_DAYS_AHEAD * 86_400_000).toISOString(),
       limit: 100,
+      ...(token ? { include: 'chips' as const } : {}),
     });
     if (page.applied?.bingo !== 'open') return { kind: 'missing' };
     return { kind: 'ok', items: page.items.filter((e) => e.bingo != null) };
   },
   openToday: getOpenToday,
-  async todayGames(now) {
+  async todayGames(now, token = null) {
     const today = etDateKey(now.toISOString());
     const midnight = etWallClockToIso(`${today}T00:00:00`);
     const end = etWallClockToIso(`${today}T23:59:59`);
     if (!today || !midnight || !end) throw new Error('home: could not work out today in ET');
-    const page = await getGames(null, { status: 'scheduled,live,final', dateFrom: midnight, dateTo: end, limit: 100 });
+    const page = await getGames(token, { status: 'scheduled,live,final', dateFrom: midnight, dateTo: end, limit: 100, include: 'chips' });
     return page.items;
   },
   schools: lookupSchools,

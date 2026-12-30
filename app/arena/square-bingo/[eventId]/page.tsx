@@ -41,7 +41,7 @@
 // ============================================================================
 
 import { BackLink } from '../../../back-link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { loginHrefHere } from '../../../safe-next';
@@ -75,6 +75,7 @@ import { cornerWords, fourCornersLine, liveBandText, resultsSource } from '../..
 import { exactSummary, SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns, SquareWins } from './square-card';
 import { fanError } from '../../../fan-error';
 import { Dealt } from './dealt';
+import { NextCard } from './next-card';
 
 // The library version whose words say what they grade ("7 or fewer", "(a tie counts)").
 // A card dealt under an earlier version keeps its old words ("fewer than 7") for good:
@@ -125,6 +126,11 @@ export default function SquareBingoPage() {
   // True only when the card was dealt in THIS visit: shows "Your card is in." and the
   // Who Wins? pick (dealt.tsx) until "See my card". A fan coming back sees the full card.
   const [justDealt, setJustDealt] = useState(false);
+  // ONE TAP, ONE CARD (2026-12-29): a "Get my card" button anywhere links here with ?deal=1
+  // (play-links.ts bingoCardHref), through sign-up when signed out. Arriving with no card
+  // before tip-off, the card is dealt once, here, without a second tap. The ref holds it to
+  // one attempt per visit; the server holds one card per fan per game.
+  const autoDealt = useRef(false);
 
   const loadResolution = useCallback(
     async (c: SquareBingoCard) => {
@@ -215,6 +221,16 @@ export default function SquareBingoPage() {
     }
   }
 
+  useEffect(() => {
+    if (loading || !event || card || !token || autoDealt.current) return;
+    if (typeof window === 'undefined' || new URLSearchParams(window.location.search).get('deal') !== '1') return;
+    autoDealt.current = true;
+    // The ?deal=1 is spent: a refresh or a Back here must not read as a fresh tap.
+    window.history.replaceState(null, '', window.location.pathname);
+    if (event.status === 'scheduled' && !hasKickedOff(event.scheduledAt) && !event.startTimeTba) void onIssue();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, event, card, token]);
+
   async function onCheckAgain() {
     if (!card || checking) return;
     setChecking(true);
@@ -270,7 +286,10 @@ export default function SquareBingoPage() {
 
       {!loading && !error && event && phase && !card && (
         <section className="sqb-issue">
-          {phase === 'pretip' && !event.startTimeTba && (
+          {phase === 'pretip' && !event.startTimeTba && issuing && (
+            <p className="sqb-issue__lead" aria-live="polite">Dealing your card…</p>
+          )}
+          {phase === 'pretip' && !event.startTimeTba && !issuing && (
             <>
               <p className="sqb-issue__lead">
                 Twenty-four squares about this game. Fill a line, the corners, an X or
@@ -291,19 +310,26 @@ export default function SquareBingoPage() {
               one write; its sentence is shown as written. */}
           {phase === 'live' && (
             <>
-              <p className="sqb-issue__lead">
-                Cards open again at halftime, until the second half starts. A halftime card
-                holds only squares that are still in play.
+              <p className="sqb-issue__lead sqb-issue__lead--plain">
+                This game has started, so first-half cards are closed.
+              </p>
+              <p className="sqb-issue__points">
+                A second-half card opens at halftime, until the second half starts. It holds only
+                squares that are still in play.
               </p>
               {beforeLine && <p className="sqb-issue__points">{beforeLine}</p>}
               <button type="button" className="sqb-issue__btn" onClick={onIssue} disabled={issuing}>
                 {issuing ? 'Dealing…' : 'Get my card'}
               </button>
               {issueError && <p className="sqb-issue__error">{fanError(issueError)}</p>}
+              <NextCard token={token} eventId={eventId} />
             </>
           )}
           {phase !== 'pretip' && phase !== 'live' && (
-            <p className="sqb-issue__lead">Cards for this game are closed.</p>
+            <>
+              <p className="sqb-issue__lead sqb-issue__lead--plain">This game is over. Cards for it are closed.</p>
+              <NextCard token={token} eventId={eventId} />
+            </>
           )}
         </section>
       )}

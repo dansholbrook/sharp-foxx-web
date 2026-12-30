@@ -254,8 +254,8 @@ function MyContestsSection({ token }: { token: string }) {
           ever fills, the fan is told what's below it and where the rest live. */}
       {entries.length < total && (
         <p className="muted">
-          Showing your {entries.length} most recent of {total} — older entries are
-          in the <Link href="/contests">contest lobby</Link>.
+          Showing your {entries.length} most recent of {total}. Every game you played is
+          on <Link href="/games/mine">My games</Link>.
         </p>
       )}
     </section>

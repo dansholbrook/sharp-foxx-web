@@ -5,9 +5,9 @@
 // THE DESIGNED HOME PAGE (2026-12-16): home/home-page.tsx. The games list that sat
 // here moved out; /games keeps the full browse, unchanged.
 //
-// A SIGNED-IN VISITOR STILL LANDS WHERE THEY ALWAYS DID: landingFor(roles), the
-// same landing /login sends them to (/feed, or /nil for an athlete). Nothing renders
-// for them here in the meantime, so the page never flashes before the redirect.
+// SIGNED IN: a fan stays here (2026-12-29) -- home leads with My games. Staff and
+// athletes still go to their own landing (landingFor), as /login sends them; nothing
+// renders for them in the meantime, so the page never flashes before the redirect.
 import { markReplace } from './nav-trail';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -19,10 +19,11 @@ export default function HomePage() {
   const router = useRouter();
   const { token, user } = useAuth();
 
+  const landing = token ? landingFor(user?.roles ?? []) : '/';
   useEffect(() => {
-    if (token) { markReplace(); router.replace(landingFor(user?.roles ?? [])); }
-  }, [token, user, router]);
+    if (token && landing !== '/') { markReplace(); router.replace(landing); }
+  }, [token, landing, router]);
 
-  if (token) return null;
+  if (token && landing !== '/') return null;
   return <PublicHome />;
 }

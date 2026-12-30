@@ -149,7 +149,8 @@ function PrizeRow({ row, meId }: { row: SquaresPrizeRow; meId: string | undefine
           <span className="sqprize__fox" aria-hidden="true">
             🦊
           </span>
-          {row.dedicatedNote ?? 'Dedicated to next promotion'}
+          {/* Plain words (2026-12-29); the server's note said "dedicated to the next promotion". */}
+          SharpFoxx square, no points paid
         </span>
       )}
     </li>
@@ -164,7 +165,8 @@ export function SquaresBoard({ contest, onMatchup }: {
   contest: ContestDetail;
   // Tells the page the two teams' short names once the grid has loaded, so its title
   // reads "San Diego State at UCLA" rather than the stored contest title (2026-12-29).
-  onMatchup?: (m: { away: string; home: string }) => void;
+  // The page heading's words: the short matchup, and one line under it (2026-12-29).
+  onMatchup?: (m: { away: string; home: string; lede: string | null }) => void;
 }) {
   const { token, user } = useAuth();
   const { runGated } = useAgeGate();
@@ -234,9 +236,19 @@ export function SquaresBoard({ contest, onMatchup }: {
 
   const shortAway = grid?.event?.awayShort ?? grid?.event?.awayTeam ?? null;
   const shortHome = grid?.event?.homeShort ?? grid?.event?.homeTeam ?? null;
+  // One line: when, the price and what the final pays -- the stored description said it in three.
+  const ledeEv = grid?.event;
+  const ledeRow = grid?.boards.find((b) => b.boardNumber === (grid?.currentBoardNumber ?? 1))?.prizeTable
+    .find((p) => String(p.period) === 'final');
+  const ledeFinal = !ledeRow ? null : 'prospectivePool' in ledeRow ? ledeRow.prospectivePool : ledeRow.basePoints;
+  const lede = grid
+    ? [ledeEv?.status === 'final' ? 'Final' : ledeEv?.status === 'live' ? 'Live now' : ledeEv ? startLabel(ledeEv.scheduledAt, ledeEv.startTimeTba, formatWhen) : null,
+      grid.squareCost > 0 ? `${points(grid.squareCost)} pts a square` : 'Free',
+      ledeFinal != null ? `the final score wins ${points(ledeFinal)}` : null].filter(Boolean).join(' · ')
+    : null;
   useEffect(() => {
-    if (shortAway && shortHome) onMatchup?.({ away: shortAway, home: shortHome });
-  }, [shortAway, shortHome, onMatchup]);
+    if (shortAway && shortHome) onMatchup?.({ away: shortAway, home: shortHome, lede });
+  }, [shortAway, shortHome, lede, onMatchup]);
 
   // Live poll — only while the contest is LIVE (open boards change only on the
   // fan's own taps; final boards are settled), mirroring the scorecard.
@@ -363,14 +375,15 @@ export function SquaresBoard({ contest, onMatchup }: {
         ...g,
         boards: g.boards.map((b) => (b.boardNumber === boardNumber ? fn(b) : b)),
       });
+      // The board's count AND the grid's (the "You own" stat reads the grid's, across boards).
       setGrid((g) =>
         g
-          ? patchBoard(g, (b) => ({
+          ? { ...patchBoard(g, (b) => ({
               ...b,
               claimed: [...b.claimed, { row, col, displayName: null, mine: true }],
               claimedCount: b.claimedCount + 1,
               myClaimCount: b.myClaimCount + 1,
-            }))
+            })), myClaimCount: g.myClaimCount + 1 }
           : g,
       );
 
@@ -429,12 +442,12 @@ export function SquaresBoard({ contest, onMatchup }: {
         // it's unique to this tap).
         setGrid((g) =>
           g
-            ? patchBoard(g, (b) => ({
+            ? { ...patchBoard(g, (b) => ({
                 ...b,
                 claimed: b.claimed.filter((c) => !(c.row === row && c.col === col)),
                 claimedCount: Math.max(0, b.claimedCount - 1),
                 myClaimCount: Math.max(0, b.myClaimCount - 1),
-              }))
+              })), myClaimCount: Math.max(0, g.myClaimCount - 1) }
             : g,
         );
         const msg = err instanceof Error ? err.message : 'Could not claim that square';
@@ -475,6 +488,7 @@ export function SquaresBoard({ contest, onMatchup }: {
         g
           ? {
               ...g,
+              myClaimCount: Math.max(0, g.myClaimCount - 1),
               boards: g.boards.map((b) =>
                 b.boardNumber === boardNumber
                   ? {
@@ -522,121 +536,6 @@ export function SquaresBoard({ contest, onMatchup }: {
 
   return (
     <div className="contest-detail__body sqboard">
-      {/* ---- Header: matchup, time, cost, my count, winnings ---- */}
-      <header className="sqboard-head">
-        <div className="sqboard-matchup">
-          <span className="sqboard-matchup__teams">
-            {away} <span className="sqboard-at">at</span> {home}
-          </span>
-          <span className="sqboard-matchup__when">{whenLine}</span>
-        </div>
-        <div className="sqboard-stats">
-          <div className="sqboard-stat">
-            <span className="sqboard-stat__label">Per square</span>
-            <span className="sqboard-stat__value">
-              {grid.squareCost > 0 ? `${points(grid.squareCost)} pts` : 'Free'}
-            </span>
-          </div>
-          <div className="sqboard-stat">
-            <span className="sqboard-stat__label">
-              {grid.totalBoards > 1 ? 'You own (all boards)' : 'You own'}
-            </span>
-            <span className="sqboard-stat__value">{grid.myClaimCount}</span>
-          </div>
-          <div className="sqboard-stat">
-            <span className="sqboard-stat__label">Boards</span>
-            <span className="sqboard-stat__value">{grid.totalBoards}</span>
-          </div>
-          {revealed && hasScore && (
-            <div className="sqboard-stat">
-              <span className="sqboard-stat__label">Score</span>
-              <span className="sqboard-stat__value">
-                {ev!.awayScore} – {ev!.homeScore}
-              </span>
-            </div>
-          )}
-          {myWinnings > 0 && (
-            <div className="sqboard-stat sqboard-stat--won">
-              <span className="sqboard-stat__label">Your winnings</span>
-              <span className="sqboard-stat__value">{points(myWinnings)} pts</span>
-            </div>
-          )}
-        </div>
-      </header>
-
-      {/* ---- THE BOARD SWITCHER ----
-          Boards fill one at a time, so this doubles as the game's progress bar:
-          every full board behind you was sold out, and exactly one is live. On
-          mobile the pills wrap rather than scroll sideways. */}
-      {grid.totalBoards > 1 || grid.currentBoardNumber != null ? (
-        <nav className="sqboards" aria-label="Score Squares boards">
-          <ul className="sqboards__list">
-            {grid.boards.map((b) => {
-              const shown = b.boardNumber === board.boardNumber;
-              return (
-                <li key={b.boardNumber}>
-                  <button
-                    type="button"
-                    className={[
-                      'sqboards__pill',
-                      shown ? 'sqboards__pill--shown' : '',
-                      b.isCurrent ? 'sqboards__pill--current' : '',
-                      b.status === 'full' ? 'sqboards__pill--full' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    aria-current={shown ? 'true' : undefined}
-                    onClick={() => setViewBoard(b.boardNumber)}
-                  >
-                    <span className="sqboards__name">Board {b.boardNumber}</span>
-                    <span className="sqboards__sep" aria-hidden="true">
-                      ·
-                    </span>
-                    <span className="sqboards__state">{boardStatusLabel(b)}</span>
-                    {b.isCurrent && (
-                      <span className="sqboards__here">← you are here</span>
-                    )}
-                    {b.myClaimCount > 0 && (
-                      <span className="sqboards__mine" title="Your squares on this board">
-                        {b.myClaimCount}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="sqboards__note muted">
-            Boards fill one at a time — board {board.boardNumber} of {grid.totalBoards}
-            {board.status === 'filling'
-              ? ` is taking claims (${board.claimedCount}/100 gone). The next board opens the moment it fills.`
-              : ' is closed to claims.'}
-          </p>
-        </nav>
-      ) : null}
-
-      {/* ---- The prize table for the SHOWN board ---- */}
-      {board.prizeTable.length > 0 && (
-        <section className="sqprize">
-          <h3 className="sqprize__head">
-            Board {board.boardNumber} prizes
-            {grid.totalBoards > 1 && <span className="sqprize__each"> · every board pays this</span>}
-          </h3>
-          <ul className="sqprize__list">
-            {board.prizeTable.map((p) => (
-              <PrizeRow key={String(p.period)} row={p} meId={user?.id} />
-            ))}
-          </ul>
-          <p className="sqprize__note muted">
-            {grid.totalBoards > 1
-              ? 'Each board is its own prize pool over the same game, with its own digits. '
-              : ''}
-            If a period lands on a SharpFoxx square, that prize is dedicated to the next
-            promotion — never paid out, never kept.
-          </p>
-        </section>
-      )}
-
       {/* ---- Status / digit note ---- */}
       {grid.status === 'draft' && (
         <p className="sqgrid-note muted">This squares board isn&apos;t open yet.</p>
@@ -658,9 +557,7 @@ export function SquaresBoard({ contest, onMatchup }: {
 
       {claimable && (
         <p className="sqgrid-note muted">
-          Digits randomize at game start. Tap an open square to claim it
-          {grid.squareCost > 0 ? ` · ${points(grid.squareCost)} pts each` : ''}. Tap your own
-          to release.
+          Tap a square to claim it{grid.squareCost > 0 ? ` (${points(grid.squareCost)} pts)` : ''}, or yours to release it.
         </p>
       )}
       {/* Looking at a closed board while another is taking claims — say so, and
@@ -689,15 +586,14 @@ export function SquaresBoard({ contest, onMatchup }: {
           Board {board.boardNumber}&apos;s digits are locked in
           {grid.totalBoards > 1 ? ' (each board is randomized separately)' : ''}.{' '}
           {grid.status === 'final'
-            ? 'Final results are in the prize table.'
+            ? 'The results are in the points table below.'
             : 'Winning squares light up as each period lands.'}
         </p>
       )}
       {sfBoard && (
         <p className="sqgrid-note muted">
           <span aria-hidden="true">🦊</span> This board locked with {board.sfOwnedCount} square
-          {board.sfOwnedCount === 1 ? '' : 's'} unclaimed — SharpFoxx holds them. If one wins, that
-          prize is dedicated to the next promotion.
+          {board.sfOwnedCount === 1 ? '' : 's'} unclaimed. If one of them wins, nobody gets those points.
         </p>
       )}
 
@@ -736,15 +632,6 @@ export function SquaresBoard({ contest, onMatchup }: {
           WHICH TEAM IS WHICH (2026-12-29): a sentence above the grid, a band across
           its top with the away team, and a band down its side with the home team. The
           tiny corner labels were the only key before and were unreadable at 375px. */}
-      <p className="sqaxis-key">
-        Across the top: <b>{away}</b> (away). Down the side: <b>{home}</b> (home).{' '}
-        {revealed ? 'Each square is the last digit of each team’s final score.' : 'The digits are drawn when the game starts.'}
-      </p>
-      <ul className="sqlegend" aria-label="Square colors">
-        <li><span className="sqlegend-swatch sqlegend-swatch--mine" aria-hidden="true" />Mine</li>
-        <li><span className="sqlegend-swatch sqlegend-swatch--taken" aria-hidden="true" />Other fans</li>
-        <li><span className="sqlegend-swatch sqlegend-swatch--open" aria-hidden="true" />{sfBoard ? 'SharpFoxx' : 'Open'}</li>
-      </ul>
       <div className="sqaxis">
         <span className="sqaxis-top" aria-hidden="true">{away} <span className="sqaxis-arrow">→</span></span>
         <span className="sqaxis-side" aria-hidden="true">{home} <span className="sqaxis-arrow">→</span></span>
@@ -833,6 +720,124 @@ export function SquaresBoard({ contest, onMatchup }: {
         </div>
       </div>
       </div>
+      <ul className="sqlegend" aria-label="Square colors">
+        <li><span className="sqlegend-swatch sqlegend-swatch--mine" aria-hidden="true" />Mine</li>
+        <li><span className="sqlegend-swatch sqlegend-swatch--taken" aria-hidden="true" />Other fans</li>
+        <li><span className="sqlegend-swatch sqlegend-swatch--open" aria-hidden="true" />{sfBoard ? 'SharpFoxx' : 'Open'}</li>
+      </ul>
+      <p className="sqaxis-key">
+        Across the top: <b>{away}</b> (away). Down the side: <b>{home}</b> (home).{' '}
+        {revealed ? 'Each square is the last digit of each team’s final score.' : 'The digits are drawn when the game starts.'}
+      </p>
+      {/* ---- The numbers: cost, my count, boards, winnings. Under the grid (2026-12-29):
+          the page's heading already says the matchup and the time. ---- */}
+      <header className="sqboard-head">
+        <div className="sqboard-stats">
+          <div className="sqboard-stat">
+            <span className="sqboard-stat__label">Per square</span>
+            <span className="sqboard-stat__value">
+              {grid.squareCost > 0 ? `${points(grid.squareCost)} pts` : 'Free'}
+            </span>
+          </div>
+          <div className="sqboard-stat">
+            <span className="sqboard-stat__label">
+              {grid.totalBoards > 1 ? 'You own (all boards)' : 'You own'}
+            </span>
+            <span className="sqboard-stat__value">{grid.myClaimCount}</span>
+          </div>
+          <div className="sqboard-stat">
+            <span className="sqboard-stat__label">Boards</span>
+            <span className="sqboard-stat__value">{grid.totalBoards}</span>
+          </div>
+          {revealed && hasScore && (
+            <div className="sqboard-stat">
+              <span className="sqboard-stat__label">Score</span>
+              <span className="sqboard-stat__value">
+                {ev!.awayScore} – {ev!.homeScore}
+              </span>
+            </div>
+          )}
+          {myWinnings > 0 && (
+            <div className="sqboard-stat sqboard-stat--won">
+              <span className="sqboard-stat__label">Your winnings</span>
+              <span className="sqboard-stat__value">{points(myWinnings)} pts</span>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* ---- THE BOARD SWITCHER ----
+          Boards fill one at a time, so this doubles as the game's progress bar:
+          every full board behind you was sold out, and exactly one is live. On
+          mobile the pills wrap rather than scroll sideways. */}
+      {grid.totalBoards > 1 ? (
+        <nav className="sqboards" aria-label="Score Squares boards">
+          <ul className="sqboards__list">
+            {grid.boards.map((b) => {
+              const shown = b.boardNumber === board.boardNumber;
+              return (
+                <li key={b.boardNumber}>
+                  <button
+                    type="button"
+                    className={[
+                      'sqboards__pill',
+                      shown ? 'sqboards__pill--shown' : '',
+                      b.isCurrent ? 'sqboards__pill--current' : '',
+                      b.status === 'full' ? 'sqboards__pill--full' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    aria-current={shown ? 'true' : undefined}
+                    onClick={() => setViewBoard(b.boardNumber)}
+                  >
+                    <span className="sqboards__name">Board {b.boardNumber}</span>
+                    <span className="sqboards__sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="sqboards__state">{boardStatusLabel(b)}</span>
+                    {b.isCurrent && (
+                      <span className="sqboards__here">← you are here</span>
+                    )}
+                    {b.myClaimCount > 0 && (
+                      <span className="sqboards__mine" title="Your squares on this board">
+                        {b.myClaimCount}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="sqboards__note muted">
+            Boards fill one at a time — board {board.boardNumber} of {grid.totalBoards}
+            {board.status === 'filling'
+              ? ` is taking claims (${board.claimedCount}/100 gone). The next board opens the moment it fills.`
+              : ' is closed to claims.'}
+          </p>
+        </nav>
+      ) : null}
+
+      {/* ---- The prize table for the SHOWN board ---- */}
+      {board.prizeTable.length > 0 && (
+        <section className="sqprize">
+          <h3 className="sqprize__head">
+            Board {board.boardNumber} points
+            {grid.totalBoards > 1 && <span className="sqprize__each"> · every board pays this</span>}
+          </h3>
+          <ul className="sqprize__list">
+            {board.prizeTable.map((p) => (
+              <PrizeRow key={String(p.period)} row={p} meId={user?.id} />
+            ))}
+          </ul>
+          <p className="sqprize__note muted">
+            {grid.totalBoards > 1
+              ? 'Each board pays its own points on the same game, with its own digits. '
+              : ''}
+            If the final score lands on an unclaimed square, nobody wins those points.
+          </p>
+        </section>
+      )}
+
     </div>
   );
 }

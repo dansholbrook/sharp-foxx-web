@@ -304,7 +304,8 @@ export function SiteHeader() {
   const withSearch = pathname === '/feed';
   return (
     <div className={`header-row${withSearch ? ' header-row--search' : ''}`}>
-      <span className="wordmark"><WordmarkText /></span>
+      {/* Home, where a signed-in fan's games lead (2026-12-29). */}
+      <Link href="/" className="wordmark" aria-label="SharpFoxx home"><WordmarkText /></Link>
       {withSearch && <SearchBar />}
       <AppNav />
     </div>

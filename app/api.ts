@@ -319,6 +319,9 @@ export interface EventListItem {
   // cardWindow, 'open' before tip-off or 'halftime-open' -- and the card's league.
   // null when it offers none; absent on an older build.
   bingo?: { window: 'open' | 'halftime-open'; league: 'cbb' | 'nba' } | null;
+  // Only when the read asked for include=chips (2026-12-29): the game card's chips --
+  // what this fan can play or has played on the game. See GameChips.
+  chips?: GameChips | null;
   sport: 'basketball' | 'football' | 'baseball' | 'hockey' | 'soccer' | 'other';
   homeTeamId: string | null;
   awayTeamId: string | null;
@@ -2450,9 +2453,49 @@ export interface GameFilters {
   // strips it and answers with every game, which is why the caller must check
   // applied.bingo before trusting the list.
   bingo?: 'open';
+  // School search and one school's games (2026-12-29).
+  q?: string;
+  institutionId?: string;
+  // Adds each game's chips for the caller (GameChips), in the same read.
+  include?: 'chips';
   limit?: number;
   offset?: number;
 }
+
+// THE GAME CARD'S CHIPS (2026-12-29) -- GET /events?include=chips, GET /events/mine and
+// GET /events/:id/summary (sharp-foxx-api game-chips.service.ts). Per game and per fan:
+//   play    can be played now      in      in, not settled ("Card in", "Picked Keiser")
+//   won     settled, points won    lost    settled, nothing won
+//   closed  offered, not entered, no longer open
+// null: the game never offered it and the fan holds nothing (no chip). Only the
+// caller's own plays; signed out, only what can be played.
+export type ChipState = 'play' | 'in' | 'won' | 'lost' | 'closed';
+export interface GameChips {
+  eventId: string;
+  bingo: { state: ChipState; points: number } | null;
+  whoWins: { state: ChipState; pick: string | null; points: number } | null;
+  squares: { state: ChipState; count: number; points: number; contestId: string | null } | null;
+  pointsWon: number;
+  played: boolean;
+}
+export type CardGame = EventListItem & { chips?: GameChips | null };
+
+// MY GAMES -- every game the fan is in, grouped; `suggested` (up to three) only when
+// they are in none.
+export interface MyGames { live: CardGame[]; upcoming: CardGame[]; finished: CardGame[]; suggested: CardGame[] }
+export const getMyGames = (token: string) => authGet<MyGames>('/events/mine', token);
+
+// HOW YOU DID -- the fan's result on one game and what to play next.
+export interface GameSummary {
+  game: CardGame;
+  played: boolean;
+  pointsWon: number;
+  nextUp: CardGame | null;
+  nextReason: 'team' | 'today' | null;
+  nextTeam: string | null;
+}
+export const getGameSummary = (token: string, eventId: string) =>
+  authGet<GameSummary>(`/events/${encodeURIComponent(eventId)}/summary`, token);
 
 // GET /events envelope as /games reads it. `applied` echoes the skew-sensitive
 // filters the server actually understood, and is OPTIONAL FOR A REASON: an API
@@ -2491,6 +2534,9 @@ export const getGames = (token: string | null, params: GameFilters = {}) => {
   // noise to a query string that means the same thing without it.
   if (params.coverage && params.coverage !== 'all') qs.set('coverage', params.coverage);
   if (params.bingo) qs.set('bingo', params.bingo);
+  if (params.q && params.q.trim()) qs.set('q', params.q.trim());
+  if (params.institutionId) qs.set('institutionId', params.institutionId);
+  if (params.include) qs.set('include', params.include);
   if (params.limit !== undefined) qs.set('limit', String(params.limit));
   if (params.offset) qs.set('offset', String(params.offset));
   const s = qs.toString();
@@ -10228,7 +10274,12 @@ export interface EventPlay {
   bingo: { window: 'open' | 'halftime-open'; league: 'cbb' | 'nba' } | null;
   whoWins: { questionId: string; options: { key: string; label: string }[]; stake: number; closesAt: string | null } | null;
   squares: { contestId: string; squareCost: number | null; finalPayout: number | null; closesAt: string } | null;
-  mine: { bingoCard: boolean; pick: { pickKey: string; label: string; stake: number } | null; squares: number } | null;
+  // No board yet, but taking the first square starts one (SQUARES_ANY_GAME_ENABLED).
+  squaresStart?: boolean;
+  // Not open yet but will be (game day for Who Wins?, the day before for a squares board).
+  whoWinsOpensAt?: string | null;
+  squaresOpensAt?: string | null;
+  mine: { bingoCard: boolean; pick: { questionId?: string; pickKey: string; label: string; stake: number } | null; squares: number; squaresContestId?: string | null } | null;
 }
 export const getEventPlay = (token: string | null, eventId: string) =>
   authGet<EventPlay>(`/events/${encodeURIComponent(eventId)}/play`, token);

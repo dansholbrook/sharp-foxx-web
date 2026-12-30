@@ -25,7 +25,7 @@ export type GameKey = 'pickem' | 'oracle' | 'squares' | 'predictions' | 'bingo';
 export function gamePath(key: GameKey, open: OpenToday): string {
   switch (key) {
     case 'pickem':
-      return open.pickemContestId ? `/contests/${encodeURIComponent(open.pickemContestId)}` : '/contests';
+      return open.pickemContestId ? `/contests/${encodeURIComponent(open.pickemContestId)}` : '/play';
     case 'squares':
       return '/play/squares';
     case 'oracle':
@@ -44,7 +44,10 @@ export function playHref(path: string, signedIn: boolean): string {
   return signedIn ? path : joinHref(path);
 }
 
-// The Bingo card for a game: the card screen, through /join when signed out.
+// The Bingo card for a game, for a "Get my card" button: the card screen, through /join
+// when signed out, with ?deal=1 so the card is dealt on arrival (2026-12-29: one tap, one
+// card -- the card page deals once when the fan holds none and the game has not started;
+// the server holds one card per fan per game, so it can never be two).
 export function bingoCardHref(eventId: string, signedIn: boolean): string {
-  return playHref(bingoCardPath(eventId), signedIn);
+  return playHref(`${bingoCardPath(eventId)}?deal=1`, signedIn);
 }

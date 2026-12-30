@@ -26,16 +26,25 @@
 // A failed read shows nothing (the page's own Bingo and Who Wins? entries below stay).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { EventPlay, getEventPlay, getOpenToday, OpenToday } from '../../api';
+import { etDateTime, EventPlay, getEventPlay, getOpenToday, OpenToday } from '../../api';
+import { YourPlays } from './your-plays';
 import { BingoGrid, gameCards, KeepPlayingRow } from '../../play/play-cards';
-import { bingoCardPath, playHref } from '../../play/play-links';
+import { bingoCardHref, bingoCardPath, playHref } from '../../play/play-links';
 import { playedToday, useTodayChecklist } from '../../play/today-checklist';
 import { WhoWinsPick, WhoWinsPicked } from '../../play/who-wins-pick';
 
 const pts = (n: number) => n.toLocaleString('en-US');
+// "Sat, Jan 2 at 6:05 AM ET": when a game that is not open yet will be.
+// Midnight ET is the day itself: "Fri, Jan 1", not "Fri, Jan 1 at 12:00 AM ET".
+const opensWords = (iso: string) => {
+  const day = etDateTime(iso, { weekday: 'short', month: 'short', day: 'numeric' });
+  const time = etDateTime(iso, { hour: 'numeric', minute: '2-digit', zone: true });
+  return time.startsWith('12:00 AM') ? day : `${day} at ${time}`;
+};
 
-export function PlayThisGame({ token, eventId, away, home, onRead, onPicked }: {
+export function PlayThisGame({ token, eventId, away, home, onRead, onPicked, finalGame }: {
   token: string | null; eventId: string; away: string; home: string;
+  finalGame?: boolean;   // the game is final: How you did shows the fan's plays
   // Told whether the block is on screen and what it shows, so the page can leave out its
   // own Bingo and Who Wins? entries rather than offer them twice.
   onRead?: (shown: { bingo: boolean; whoWins: boolean; questionId: string | null } | null) => void;
@@ -64,20 +73,35 @@ export function PlayThisGame({ token, eventId, away, home, onRead, onPicked }: {
   const signedIn = !!token;
   const here = `/games/${encodeURIComponent(eventId)}`;
   const mine = play?.mine ?? null;
-  const showBingo = !!play && (!!play.bingo || (!!mine?.bingoCard && !play.started));
-  const showWho = !!play && (!!play.whoWins || (!!mine?.pick && !play.started));
-  const showSquares = !!play && !play.started && (!!play.squares || (mine?.squares ?? 0) > 0);
-  const any = showBingo || showWho || showSquares;
+  // ONCE THE GAME STARTS the fan's own plays are one block (YourPlays): the card, the pick,
+  // the squares. A halftime card still open is offered there too. On a final the page's
+  // "How you did" says it all, so this block is gone.
+  const started = !!play?.started;
+  const final = started && !!finalGame;
+  const hasMine = !!mine && (mine.bingoCard || !!mine.pick || mine.squares > 0);
+  const showBingo = !!play && !started && (!!play.bingo || !!mine?.bingoCard);
+  const showWho = !!play && !play.started && (!!play.whoWins || !!mine?.pick || !!play.whoWinsOpensAt);
+  // After tip-off the box stays for a fan holding squares: the way to their board and its digits.
+  const showSquares = !!play && !play.started && (!!play.squares || !!play.squaresStart || !!play.squaresOpensAt || (mine?.squares ?? 0) > 0);
+  const myBoard = play?.squares?.contestId ?? mine?.squaresContestId ?? null;
+  const showPlays = !!play && started && !final && (hasMine || !!play.bingo);
+  const any = showBingo || showWho || showSquares || showPlays;
 
   useEffect(() => {
     // questionId: the question this block asks (signed in), for the board below to leave out.
-    const asked = signedIn && play?.whoWins ? play.whoWins.questionId : null;
-    onRead?.(play && any ? { bingo: showBingo, whoWins: showWho, questionId: asked } : null);
-  }, [play, any, showBingo, showWho, signedIn, onRead]);
+    // After tip-off: the fan's pick is shown here (live) or in How you did (final), so the
+    // board below leaves that question out, and the old bingo line goes.
+    const asked = signedIn && play?.whoWins ? play.whoWins.questionId : (started && mine?.pick?.questionId) || null;
+    const covered = started && hasMine;
+    onRead?.(play && (any || covered)
+      ? { bingo: showBingo || (covered && !!mine?.bingoCard), whoWins: showWho || (covered && !!mine?.pick), questionId: asked }
+      : null);
+  }, [play, any, showBingo, showWho, signedIn, onRead, started, hasMine, mine]);
 
   if (!play || !any) return null;
+  if (showPlays) return <YourPlays token={token} eventId={eventId} play={play} away={away} home={home} />;
 
-  const cardHref = playHref(bingoCardPath(eventId), signedIn);
+  const cardHref = bingoCardHref(eventId, signedIn);
   const winPoints = open?.squareBingo?.winPoints ?? 0;
   // "More to play today": the other games open now, less --
   //   Who Wins? and Score Squares whenever this game's own box for them is shown above,
@@ -95,7 +119,7 @@ export function PlayThisGame({ token, eventId, away, home, onRead, onPicked }: {
 
   return (
     <section className="pthis" aria-labelledby="pthis-title">
-      <h2 id="pthis-title" className="pthis-title">Play this game</h2>
+      <h2 id="pthis-title" className="pthis-title">{play.started ? 'Your plays' : 'Play this game'}</h2>
 
       {showBingo && (
         mine?.bingoCard ? (
@@ -147,6 +171,11 @@ export function PlayThisGame({ token, eventId, away, home, onRead, onPicked }: {
               You picked {mine.pick.label} for {pts(mine.pick.stake)} points. Get {pts(mine.pick.stake * 2)} back if they win.
             </p>
           </div>
+        ) : !play.whoWins && play.whoWinsOpensAt ? (
+          <div className="pdealt-pick pthis-soon" role="group" aria-labelledby="pthis-who">
+            <h3 id="pthis-who" className="pdealt-pick-title">Who wins?</h3>
+            <p className="pdealt-pick-sub">Picks open {opensWords(play.whoWinsOpensAt)}. Come back then to pick a side.</p>
+          </div>
         ) : play.whoWins ? (
           // Signed out: the same two sides; a tap goes to sign-up, then back to this game.
           <div className="pdealt-pick" role="group" aria-labelledby="pthis-who">
@@ -169,7 +198,18 @@ export function PlayThisGame({ token, eventId, away, home, onRead, onPicked }: {
           {mine && mine.squares > 0 ? (
             <>
               <p className="pdealt-done">You have {mine.squares} square{mine.squares === 1 ? '' : 's'} on this game.</p>
-              {play.squares && <Link href={`/contests/${encodeURIComponent(play.squares.contestId)}`} className="pkeep-link">See my squares <span aria-hidden="true">→</span></Link>}
+              {myBoard && <Link href={`/contests/${encodeURIComponent(myBoard)}`} className="pkeep-link">See my squares <span aria-hidden="true">→</span></Link>}
+            </>
+          ) : !play.squares && !play.squaresStart && play.squaresOpensAt ? (
+            <p className="pdealt-pick-sub">The board opens {opensWords(play.squaresOpensAt)}. Pick a square any time after that, up to tip-off.</p>
+          ) : !play.squares && play.squaresStart ? (
+            <>
+              <p className="pdealt-pick-sub">
+                Pick a square on the 10-by-10 board. The square that matches the final score wins points. Closes at tip-off.
+              </p>
+              <Link href={playHref(`/play/squares/game/${encodeURIComponent(eventId)}`, signedIn)} className="pubhome-btn-ghost pgame-btn pthis-btn">
+                Pick my square
+              </Link>
             </>
           ) : play.squares && (
             <>

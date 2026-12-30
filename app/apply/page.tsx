@@ -150,7 +150,7 @@ export default function ApplyPage() {
           <span className="masthead-kicker">Recruiting</span>
           <h1 className="masthead-title">Application received</h1>
           <p className="masthead-standfirst">
-            Thanks for applying to the SharpFoxx network — we&apos;ll be in touch.
+            Thanks for applying to SharpFoxx — we&apos;ll be in touch.
           </p>
         </div>
         <section className="card game apply-confirm">
@@ -169,8 +169,8 @@ export default function ApplyPage() {
   return (
     <main className="apply-page">
       <div className="masthead">
-        <span className="masthead-kicker">Join the network</span>
-        <h1 className="masthead-title">Join the SharpFoxx network</h1>
+        <span className="masthead-kicker">Apply</span>
+        <h1 className="masthead-title">Work with SharpFoxx</h1>
         <p className="masthead-standfirst">
           Two ways in. <strong>Correspondent:</strong> cover local games, publish
           stories, and earn from local ad sales.{' '}

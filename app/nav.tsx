@@ -293,6 +293,13 @@ function AvatarMenu({ onLogout }: { onLogout: () => void }) {
           <Link href="/profile" role="menuitem" className="nav-menu__item">
             My profile
           </Link>
+          {/* Feed and Discover live here since 2026-12-29: the bar is the fan's games. */}
+          <Link href="/feed" role="menuitem" className="nav-menu__item">
+            Feed
+          </Link>
+          <Link href="/discover" role="menuitem" className="nav-menu__item">
+            Discover
+          </Link>
           <Link href="/picks" role="menuitem" className="nav-menu__item">
             My picks and cards
           </Link>

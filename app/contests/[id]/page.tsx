@@ -955,7 +955,7 @@ function SettledVerdict({
               ? 'First place took the points.'
               : `Top ${cardinalWord(payingRanks.length)} took the points.`
             : 'The paid ranks took the points.'}{' '}
-          Next slate&apos;s in the <Link href="/contests">lobby</Link>.
+          The next one is on <Link href="/play">Play</Link>.
         </p>
       )}
     </div>
@@ -1190,7 +1190,7 @@ export default function ContestPage() {
   const [contest, setContest] = useState<ContestDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [squaresMatchup, setSquaresMatchup] = useState<{ away: string; home: string } | null>(null);
+  const [squaresMatchup, setSquaresMatchup] = useState<{ away: string; home: string; lede: string | null } | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -1238,11 +1238,16 @@ export default function ContestPage() {
   const isBracket = contest?.type === 'bracket';
   const chassis = playable || isSurvivor || isBracket;
   const face = contest ? statusFaceKicker(contest) : '';
+  const boardEventId = contest?.type === 'squares' ? ((contest.config as { eventId?: unknown } | null)?.eventId as string | undefined) : undefined;
+  const backHref = boardEventId ? `/games/${encodeURIComponent(boardEventId)}` : '/play';
+  const backLabel = boardEventId ? 'the game' : 'Play';
 
   return (
     <main className="feed-home contest-detail">
       <div className="contest-detail__back">
-        <BackLink fallbackHref="/contests" fallbackLabel="contests" className="link-btn" />
+        {/* EVERY SCREEN LEADS BACK TO ITS GAME (2026-12-29): a Score Squares board goes back
+            to its game's page; any other contest to Play. Never the old lobby. */}
+        <BackLink fallbackHref={backHref} fallbackLabel={backLabel} className="link-btn" />
       </div>
 
       {loading && <div className="card muted">Loading contest…</div>}
@@ -1259,10 +1264,14 @@ export default function ContestPage() {
                   which on older boards spells out "... University Basketball (M)". */}
               {isSquares ? (squaresMatchup ? `${squaresMatchup.away} at ${squaresMatchup.home}` : '\u00a0') : contest.title}
             </h1>
-            {contest.description && (
+            {/* Score Squares: one line from the board (when, price, what the final pays), so
+                the grid is on the first screen at 375px; no "Entered" -- the squares say it. */}
+            {isSquares ? (
+              squaresMatchup?.lede && <p className="masthead-standfirst">{squaresMatchup.lede}</p>
+            ) : contest.description && (
               <p className="masthead-standfirst">{contest.description}</p>
             )}
-            {entered && open && (
+            {entered && open && !isSquares && (
               <span className="contest-entered">Entered ✓</span>
             )}
           </header>
@@ -1290,8 +1299,8 @@ export default function ContestPage() {
             <div className="results-empty">
               <p className="results-empty__title">This contest was canceled</p>
               <p className="results-empty__hint">
-                Nothing more to play here. Browse the{' '}
-                <Link href="/contests">contest lobby</Link> for what&apos;s open.
+                Nothing more to play here. See{' '}
+                <Link href={backHref}>{boardEventId ? 'the game' : 'what you can play today'}</Link>.
               </p>
             </div>
           ) : status === 'draft' ? (

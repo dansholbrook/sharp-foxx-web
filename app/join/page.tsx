@@ -139,7 +139,7 @@ function JoinForm() {
       // Auto-login: establish the session exactly as the login page does, then
       // land the new fan where they were headed (?next=, safe-next.ts), else the feed.
       setSession(res);
-      leaveEntryPage(router, safeNext(params.get('next')) ?? '/feed');
+      leaveEntryPage(router, safeNext(params.get('next')) ?? '/');
     } catch (err) {
       if (err instanceof SignupValidationError) {
         const flat: Record<string, string> = {};
@@ -187,9 +187,8 @@ function JoinForm() {
           <>
             <h1 className="masthead-title">Get closer to the game</h1>
             <p className="masthead-standfirst">
-              SharpFoxx covers the local games the big networks skip — live, with a
-              correspondent on the ground. Create a free account to follow your teams,
-              make picks, and play the contests.
+              Free bingo cards, winner picks and score squares on college and pro games.
+              Create a free account to play and follow your teams.
             </p>
           </>
         )}
@@ -198,7 +197,7 @@ function JoinForm() {
       {refFromUrl && (
         <div className="join-ref-note">
           <span className="join-ref-note__badge">Invite</span>
-          Invited by a SharpFoxx correspondent — your account will be linked to
+          You were invited by someone at SharpFoxx, and your account will be linked to
           them.
         </div>
       )}

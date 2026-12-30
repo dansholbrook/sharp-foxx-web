@@ -529,7 +529,7 @@ export function NotificationBell() {
 // snake_case key.
 function kickerFor(item: NotificationItem): string {
   if (item.audience === 'correspondent') return 'Your desk';
-  if (item.type.startsWith('call_')) return "Correspondent's Call";
+  if (item.type.startsWith('call_')) return "Reporter's Call";
   if (item.type.startsWith('oracle_')) return 'Beat the Oracle';
   if (item.type.startsWith('trail_')) return 'Foxx Trail';
   // THE FIRST TYPE HERE THAT IS NOT AN ARENA GAME. Its kicker is "Contests"
@@ -679,7 +679,7 @@ function NotificationTray({
   return (
     <SlideOver
       onClose={onClose}
-      kicker={filter === 'correspondent' ? 'Your desk' : 'Your games and work'}
+      kicker={filter === 'correspondent' ? 'Your desk' : 'Your games'}
       title="Notifications"
       label="Notifications"
       footer={footer}

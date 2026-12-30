@@ -551,7 +551,7 @@ export default function TeamPage() {
           <p className="results-empty__title">Team not found</p>
           <p className="results-empty__hint">
             This team may have been removed. Head back to the{' '}
-            <Link href={token ? '/feed' : '/games'}>{token ? 'homepage' : 'schedule'}</Link> to browse what&apos;s on.
+            <Link href={token ? '/' : '/games'}>{token ? 'homepage' : 'schedule'}</Link> to browse what&apos;s on.
           </p>
         </div>
       )}

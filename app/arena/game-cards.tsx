@@ -474,7 +474,7 @@ export function CallGameCard({
           <span className="arena-tile__glyph arena-tile__glyph--sub">🎙️</span>
         </>
       }
-      name="The Correspondent's Call"
+      name="The Reporter's Call"
       tagline="One local game a week, five questions from the stands"
     >
       {loading && <TilePlaceholder text="Raising the press box…" />}
@@ -484,7 +484,7 @@ export function CallGameCard({
 
       {!loading && !failed && !call && (
         <p className="arena-tile__state arena-tile__state--quiet">
-          No card this week — the correspondent files Thursday.
+          No card this week — the next one is filed Thursday.
         </p>
       )}
 

@@ -37,6 +37,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BingoFeedItem, EventListItem, etTime, OpenToday, SQUARE_BINGO_PATTERN_LABELS, startLabel, teamLabel } from '../api';
 import { useAuth } from '../auth-context';
+import { getMyGames, MyGames } from '../api';
+import { GameCardGrid } from '../game-card';
+import { MyGamesSections } from '../my-games-sections';
 import { SchoolFinder } from './school-finder';
 import { SampleCard } from './sample-card';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay, scoresList } from './home-data';
@@ -45,7 +48,7 @@ import { gameCards, GameGrid } from '../play/play-cards';
 import { HomeLeaders } from './home-leaders';
 
 const BINGO_CARDS = 6;
-const SCORE_ROWS = 12;
+const SCORE_ROWS = 6;
 const FEED_HOURS = 24;
 const FEED_ITEMS = 8;
 
@@ -55,25 +58,25 @@ function logDev(what: string, err: unknown) {
   if (process.env.NODE_ENV !== 'production') console.error(`home: ${what}`, err);
 }
 
-function useHomeData(now: Date) {
+function useHomeData(now: Date, token: string | null) {
   const [bingo, setBingo] = useState<Load<BingoDay | null>>({ state: 'loading' });
   const [open, setOpen] = useState<Load<OpenToday>>({ state: 'loading' });
   const [today, setToday] = useState<Load<EventListItem[]>>({ state: 'loading' });
   useEffect(() => {
     let live = true;
     homeSource().then((src) => {
-      src.bingoGames(now)
+      src.bingoGames(now, token)
         .then((r) => { if (live) setBingo(r.kind === 'missing' ? { state: 'missing' } : { state: 'ok', value: pickBingoDay(r.items, now) }); })
         .catch((err) => { logDev('bingo games failed to load', err); if (live) setBingo({ state: 'error' }); });
       src.openToday()
         .then((r) => { if (live) setOpen(r.kind === 'missing' ? { state: 'missing' } : { state: 'ok', value: r.open }); })
         .catch((err) => { logDev('open today failed to load', err); if (live) setOpen({ state: 'error' }); });
-      src.todayGames(now)
+      src.todayGames(now, token)
         .then((items) => { if (live) setToday({ state: 'ok', value: items }); })
         .catch((err) => { logDev('today\'s games failed to load', err); if (live) setToday({ state: 'error' }); });
     });
     return () => { live = false; };
-  }, [now]);
+  }, [now, token]);
   return { bingo, open, today };
 }
 
@@ -83,19 +86,30 @@ function possessive(word: string): string {
 
 // ---- hero + sample card ---------------------------------------------------------
 function Hero({ day, now, signedIn }: { day: BingoDay | null; now: Date; signedIn: boolean }) {
-  const first = day?.games[0] ?? null;
+  // Signed in, the games carry the fan's chips: the button is for the next game they have
+  // no card on. Every game that day already carded: "See my card" for the first of them.
+  const games = day?.games ?? [];
+  const open = games.find((g) => g.chips?.bingo?.state !== 'in') ?? null;
+  const held = open ? null : games[0] ?? null;
+  const first = open ?? held;
   const title = first && day ? `Play free bingo on ${possessive(dayWord(first, day.day, now))} game.` : 'Play free bingo on college basketball.';
   // The next game that has bingo: its card. With none known (loading, missing, failed
   // or empty): /join, which offers "Sign in" too while sign-up is closed.
   const href = first ? bingoCardHref(first.id, signedIn) : signedIn ? '/play' : '/join';
+  const label = held ? 'See my card' : 'Get my free card';
+  // Signed in, name the game the button is for, so it never reads as the one they already hold.
+  const forGame = signedIn && first
+    ? `${held ? 'Your card for' : 'For'} ${teamLabel(first.awayInstitution, first.awayTeam) || 'Away team'} ${first.neutralSite ? 'vs' : 'at'} ${teamLabel(first.homeInstitution, first.homeTeam) || 'Home team'}, ${bingoWhen(first, now)}.`
+    : null;
   return (
     <section className="pubhome-hero pubhome-hero--bingo" aria-labelledby="home-hero-title">
       <div className="pubhome-hero-copy">
         <h1 id="home-hero-title" className="pubhome-hero-title">{title}</h1>
         <p className="pubhome-hero-sub">Get your card before tip-off. Watch the game. After the final, see every square you hit.</p>
         <div className="pubhome-hero-ctas">
-          <Link href={href} className="pubhome-btn-primary-lg">Get my free card</Link>
+          <Link href={href} className={held ? 'pubhome-btn-ghost' : 'pubhome-btn-primary-lg'}>{label}</Link>
         </div>
+        {forGame && <p className="pubhome-hero-fine">{forGame}</p>}
         <p className="pubhome-hero-fine">Free to play. You must be 18 or older.</p>
       </div>
       <div className="pubhome-hero-card">
@@ -135,7 +149,9 @@ function BingoGames({ load, now, signedIn }: { load: Load<BingoDay | null>; now:
                     <h3 className="pubhome-bingo-name">{name}</h3>
                     <p className="pubhome-bingo-when">{bingoWhen(e, now)}</p>
                   </div>
-                  <Link href={bingoCardHref(e.id, signedIn)} className="pubhome-btn-primary" aria-label={`Get my card for ${name}`}>Get my card</Link>
+                  {e.chips?.bingo?.state === 'in'
+                    ? <Link href={bingoCardHref(e.id, signedIn)} className="pubhome-btn-ghost" aria-label={`See my card for ${name}`}>See my card</Link>
+                    : <Link href={bingoCardHref(e.id, signedIn)} className="pubhome-btn-primary" aria-label={`Get my card for ${name}`}>Get my card</Link>}
                 </li>
               );
             })}
@@ -234,12 +250,6 @@ function JustHappened() {
 }
 
 // ---- scores and other games -----------------------------------------------------------
-function scoreText(e: EventListItem): string {
-  const has = e.homeScore !== null && e.awayScore !== null;
-  if (e.status === 'live') return has ? `Live · ${e.awayScore}–${e.homeScore}` : 'Live';
-  if (e.status === 'final') return has ? `Final · ${e.awayScore}–${e.homeScore}` : 'Final';
-  return startLabel(e.scheduledAt, e.startTimeTba, (iso) => etTime(iso, { zone: true }));
-}
 
 function Scores({ today, bingo }: { today: Load<EventListItem[]>; bingo: Load<BingoDay | null> }) {
   // Wait for the bingo list too, so a game never shows in both sections.
@@ -257,20 +267,7 @@ function Scores({ today, bingo }: { today: Load<EventListItem[]>; bingo: Load<Bi
         <p className="pubhome-muted">Today&rsquo;s games couldn&rsquo;t be loaded. <Link href="/games" className="pubhome-inline-link">Browse all games</Link>.</p>
       )}
       {!loading && today.state === 'ok' && rows.length === 0 && <p className="pubhome-muted">No other games today.</p>}
-      {rows.length > 0 && (
-        <ul className="pubhome-score-list">
-          {rows.slice(0, SCORE_ROWS).map((e) => (
-            <li key={e.id}>
-              <Link href={`/games/${e.id}`} className="pubhome-score-row">
-                <span className="pubhome-score-name">
-                  {teamLabel(e.awayInstitution, e.awayTeam) || 'Away team'} {e.neutralSite ? 'vs' : 'at'} {teamLabel(e.homeInstitution, e.homeTeam) || 'Home team'}
-                </span>
-                <span className={e.status === 'live' ? 'pubhome-score-when is-live' : 'pubhome-score-when'}>{scoreText(e)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {rows.length > 0 && <GameCardGrid games={rows.slice(0, SCORE_ROWS)} />}
     </section>
   );
 }
@@ -295,16 +292,40 @@ function Footer() {
   );
 }
 
+// MY GAMES, at the top of home for a signed-in fan (2026-12-29): live and coming-up games
+// they are in (or, when none, the last few finished), as game cards; three suggested
+// games when they are in none. One read (GET /events/mine).
+function MyGamesBand({ token, now }: { token: string; now: Date }) {
+  const [data, setData] = useState<MyGames | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    getMyGames(token).then((d) => { if (live) setData(d); }).catch((err) => { logDev('my games failed to load', err); if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [token]);
+  if (failed) return null;
+  return (
+    <section className="pubhome-section pubhome-section--first" aria-labelledby="home-mine">
+      <div className="pubhome-section-head">
+        <h2 id="home-mine" className="pubhome-section-title">My games</h2>
+        <Link href="/games/mine" className="pubhome-section-link">All my games <span aria-hidden="true">→</span></Link>
+      </div>
+      {!data ? <p className="pubhome-muted" aria-live="polite">Loading your games…</p> : <MyGamesSections data={data} now={now} max={4} compact />}
+    </section>
+  );
+}
+
 export function HomePage() {
-  // A signed-in visitor is normally redirected before this page draws (app/page.tsx);
-  // the buttons still follow the session, as on the Play page.
+  // Signed in, a fan sees this page too (2026-12-29), with My games first; staff still
+  // land on their own pages (app/page.tsx). The buttons follow the session.
   const { token } = useAuth();
   const signedIn = !!token;
   const [now] = useState(() => new Date());
-  const { bingo, open, today } = useHomeData(now);
+  const { bingo, open, today } = useHomeData(now, token);
   return (
     <div className="pubhome">
       <main className="pubhome-main">
+        {token && <MyGamesBand token={token} now={now} />}
         <Hero day={bingo.state === 'ok' ? bingo.value : null} now={now} signedIn={signedIn} />
         {/* Renders nothing until the API serves GET /school-lookup. */}
         <SchoolFinder />

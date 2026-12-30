@@ -22,6 +22,7 @@ import { AccessDenied } from '../../nav';
 import { canAccess } from '../../roles';
 import { tierLabel, genderLabel } from '../../tiers';
 import { getInstitution, InstitutionDetail, InstitutionTeam } from '../../api';
+import { SchoolGames } from './school-games';
 import { fanError } from '../../fan-error';
 
 // ---- formatting helpers (mirror the team / athlete-profile pages) ----
@@ -120,7 +121,7 @@ export default function SchoolPage() {
           <p className="results-empty__title">School not found</p>
           <p className="results-empty__hint">
             This school may have been removed. Head back to the{' '}
-            <Link href={token ? '/feed' : '/games'}>{token ? 'homepage' : 'schedule'}</Link> to browse what&apos;s on.
+            <Link href={token ? '/' : '/games'}>{token ? 'homepage' : 'schedule'}</Link> to browse what&apos;s on.
           </p>
         </div>
       )}
@@ -171,6 +172,9 @@ export default function SchoolPage() {
               )}
             </div>
           </section>
+
+          {/* ---- GAMES (2026-12-29): the one game card, with the fan's chips ---- */}
+          <SchoolGames token={token} institutionId={school.id} name={school.name} />
 
           {/* ---- TEAMS, grouped by sport ---- */}
           <section className="card school-section">

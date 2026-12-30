@@ -1,628 +1,291 @@
 'use client';
 
-// The schedule, rendered at /games and (for now) at the public home /. One
-// browsable surface for every game we know about, answering "what can I watch
-// tonight?". Open to every authenticated role AND to logged-out visitors
-// (2026-12-15; public-paths.ts) -- a logged-out visitor sees the same list minus
-// the pick strips, which need a session. It is a fan surface, which is why it renders
-// the home page's game CARDS rather than /discover's QueueTable (a table is for
-// working a queue, not for browsing).
+// /games -- SCORES (rebuilt 2026-12-29). Today's games by default, live first (the
+// server's order: live, then scheduled soonest first, then finals newest first), each as
+// the one game card (game-card.tsx) with the fan's chips. A search by school sits on top;
+// every other filter -- Upcoming or Results instead of today, SharpFoxx games only,
+// sport, state, date range -- is behind one "Filters" button.
 //
-// Two tabs, both server-filtered and server-paged against GET /events
-// ({ items, total }): UPCOMING is status=scheduled,live and RESULTS is
-// status=final. Live games sit at the very top of Upcoming — that's the
-// backend's ordering (live first, then scheduled soonest-first; finals come back
-// most-recent-first), so pinning survives paging instead of being a client-side
-// sort of whatever page 1 happened to contain.
+// ONE READ PER PAGE: GET /events?include=chips brings the games and each one's chips
+// together (and "Show more" one more read per 20). No per-game read. Signed out, the
+// chips say only what can be played.
 //
-// UPCOMING ALSO HOLDS GAMES THAT HAVE STARTED AND HAVE NO FINAL YET, for 24 hours, first
-// in the list and labelled "No final yet" (isAwaitingFinal in api.ts). It used to send
-// upcomingOnly=true, which dropped them at tip-off -- and a Sidearm game, which never goes
-// live, was then on neither tab while fans held cards on it. Rows older than a day are
-// left out by the API itself (stranded.ts).
+// A search looks past today: games from the last week and everything to come, so
+// "Keiser" finds Keiser's next game even on a day they don't play.
 //
-// Two deliberate calls about the honest state of the data — there are very few
-// games in the graph yet:
-//   * The date window defaults to ALL, not "this week". A default window would
-//     hide a schedule whose only games are next month and read as a broken page.
-//   * If the UNFILTERED upcoming tab comes back empty, the page falls back to
-//     recent finals under a "Recent results" header rather than rendering a
-//     blank surface. An empty result that the user filtered their way into still
-//     gets the normal "no games match" state — that one isn't a surprise.
+// Filters and the search are mirrored into the URL, so a link or a refresh keeps them.
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../auth-context';
-import { GamePickStrip, GamePicks, useGamePicks } from '../game-pick-strip';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
-import {
-  isAwaitingFinal,
-  getGames,
-  isFeedGame,
-  etDateTime,
-  etDateKey,
-  etWallClockToIso,
-  teamLabel,
-  EventListItem,
-  startLabel,
-} from '../api';
+import { CardGame, etDateKey, etWallClockToIso, getGames } from '../api';
 import { fanError } from '../fan-error';
+import { GameCardGrid } from '../game-card';
 
 const PAGE_SIZE = 20;
 
-type Tab = 'upcoming' | 'results';
+type When = 'today' | 'upcoming' | 'results';
 type Window = 'week' | 'month' | 'all';
-// The WATCH/PLAY scope toggle. 'all' (default) = every game, ingested feed
-// games included, rendered as the quieter,
-// play-only card; 'foxx' = covered SharpFoxx broadcasts only (?scope=sharpfoxx).
-// The default flipped 2026-12-16: there are no covered games yet, so a covered-
-// only default was a permanently empty page. It maps to the coverage query
-// param, so this is a server
-// filter like the rest -- isFeedEvent still picks the CARD, which is rendering,
-// not filtering. See THE RULE in api.ts (isCoveredEvent/isFeedEvent).
 type Scope = 'foxx' | 'all';
 
-// Unlike the feed's date-only thumbnails, a schedule has to answer "tonight?" —
-// so the tip-off time is part of the card, not just the date. Labelled ET: this
-// is the whole reason a fan is on this page.
-function formatWhen(iso: string): string {
-  return etDateTime(iso, { zone: true }) || iso;
-}
-
-// The sport pg enum, verbatim (same list /discover filters on).
 const SPORTS = ['basketball', 'football', 'baseball', 'hockey', 'soccer', 'other'];
-
-// Static on purpose — same reasoning as /discover: deriving the list would cost
-// a distinct-scan per load to save nothing.
 const STATES = [
   'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID',
   'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO',
   'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA',
   'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
 ];
-
+const WHENS: Array<{ value: When; label: string }> = [
+  { value: 'today', label: 'Today' },
+  { value: 'upcoming', label: 'Upcoming' },
+  { value: 'results', label: 'Results' },
+];
 const WINDOWS: Array<{ value: Window; label: string }> = [
   { value: 'week', label: 'This week' },
   { value: 'month', label: 'This month' },
   { value: 'all', label: 'All dates' },
 ];
 
-// A quick-pick, not two date inputs: this is a fan surface, and "what's on this
-// week" is one click where a pair of date fields is four interactions and a
-// format to get wrong. The window resolves against the tab, since the same chip
-// means opposite directions on the two tabs — "this week" is the next 7 days on
-// Upcoming and the last 7 on Results.
-//
-// Upcoming counts from the START of today rather than from now: a game that
-// tipped off an hour ago is live right now, and a dateFrom of "now" would filter
-// the very games the tab is meant to pin to the top.
-//
-// THE BOUNDARIES ARE ET MIDNIGHTS, not the browser's. These chips build the
-// dateFrom/dateTo the server filters on, so anchoring them to local midnight
-// made "this week" a DIFFERENT SET OF GAMES per viewer: a fan in LA got a window
-// running three hours behind a fan in New York, and a late Sunday game sat
-// inside one and outside the other. The schedule is one schedule.
-function windowRange(win: Window, tab: Tab): { dateFrom?: string; dateTo?: string } {
-  if (win === 'all') return {};
-  const days = win === 'week' ? 7 : 30;
-  const now = new Date();
-  const today = etDateKey(now.toISOString());
-  if (!today) return {};
-
-  if (tab === 'upcoming') {
-    const from = etWallClockToIso(`${today}T00:00:00`);
-    const to = etWallClockToIso(`${shiftDays(today, days)}T23:59:59`);
-    return from && to ? { dateFrom: from, dateTo: to } : {};
-  }
-
-  const from = etWallClockToIso(`${shiftDays(today, -days)}T00:00:00`);
-  return from ? { dateFrom: from, dateTo: now.toISOString() } : {};
-}
-
-// Add (or subtract) days on a bare 'YYYY-MM-DD'. Done in UTC on purpose: this
-// touches no instant, so it walks the calendar without a DST offset ever
-// entering the arithmetic. The result goes back through etWallClockToIso, which
-// is where the ET offset for that particular day gets applied.
 function shiftDays(dayKey: string, days: number): string {
   const [y, m, d] = dayKey.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-// ---- The game card: the home page's TONIGHT card (.sf-game-card), plus what a
-// schedule needs -- the date as well as the time, finals, sport, venue, the pick strip.
-//
-// A FEED GAME (source != null) IS STILL MARKED AS ONE: it is ingested scores, contest
-// material for picks, not a SharpFoxx broadcast, so it says "Scores" and never "Watch".
-// See THE RULE in api.ts. AWAY FIRST, "@ home" second, as on the home page and the
-// game page's scoreboard. ----
-function GameCard({ event, picks }: { event: EventListItem; picks: GamePicks }) {
-  const isFeed = isFeedGame(event);
-  // The school, falling back to the stored name. See teamLabel in api.ts.
-  const home = teamLabel(event.homeInstitution, event.homeTeam) || 'TBD';
-  const away = teamLabel(event.awayInstitution, event.awayTeam) || 'TBD';
-  const { homeScore, awayScore } = event;
-  const hasScore = homeScore !== null && awayScore !== null;
-  const isLive = event.status === 'live';
-  const sep = event.neutralSite ? 'vs' : '@';
-  const when = startLabel(event.scheduledAt, event.startTimeTba, formatWhen);
-  const scoreClass = (ahead: boolean) => `sf-score${isLive && ahead ? ' sf-score-lead' : ''}`;
-
-  return (
-    <article className={`sf-game-card${isLive ? ' sf-game-card-live' : ''}`}>
-      <Link
-        className="sf-game-link"
-        href={`/games/${event.id}`}
-        aria-label={`View ${away} ${sep} ${home}${isFeed ? ' scores' : ''}`}
-      >
-        <div className="sf-game-status sf-game-top">
-          {isLive ? (
-            <span className="sf-live-tag"><span className="sf-live-dot" aria-hidden="true" />LIVE</span>
-          ) : (
-            <span className="sf-game-time">
-              {event.status === 'final' && <span className="sf-game-final">Final · </span>}
-              {isAwaitingFinal(event) && 'No final yet · '}
-              {when}
-            </span>
-          )}
-          <span className="sf-game-sport">{event.sport ?? 'event'}</span>
-        </div>
-        <div className="sf-teams">
-          <div className="sf-team-row">
-            <span className="sf-team-name">{away}</span>
-            {hasScore && <span className={scoreClass(awayScore > homeScore)}>{awayScore}</span>}
-          </div>
-          <div className="sf-team-row">
-            <span className="sf-team-name"><span className="sf-sep" aria-hidden="true">{sep} </span>{home}</span>
-            {hasScore && <span className={scoreClass(homeScore > awayScore)}>{homeScore}</span>}
-          </div>
-        </div>
-        <div className="sf-game-meta">
-          {[isLive ? when : null, event.venue, isFeed ? 'Scores' : event.videoUrl ? '▶ Watch' : null]
-            .filter(Boolean)
-            .join(' · ')}
-        </div>
-      </Link>
-      {/* OUTSIDE THE <Link>, AND IT HAS TO BE: a <button> nested inside an <a> is
-          invalid markup that breaks the tap target on iOS. The strip is a sibling; it
-          renders null when this game carries no question. */}
-      <GamePickStrip eventId={event.id} hasOpenPicks={event.hasOpenPicks} picks={picks} />
-    </article>
-  );
+// The status and date range a choice asks the server for. ET midnights throughout.
+function range(when: When, win: Window, q: string): { status: string; dateFrom?: string; dateTo?: string } {
+  const now = new Date();
+  const today = etDateKey(now.toISOString());
+  if (!today) return { status: 'scheduled,live,final' };
+  const at = (day: string, t: string) => etWallClockToIso(`${day}T${t}`) ?? undefined;
+  if (q.trim() && when === 'today') {
+    return { status: 'scheduled,live,final', dateFrom: at(shiftDays(today, -7), '00:00:00') };
+  }
+  if (when === 'today') return { status: 'scheduled,live,final', dateFrom: at(today, '00:00:00'), dateTo: at(today, '23:59:59') };
+  const days = win === 'week' ? 7 : win === 'month' ? 30 : 0;
+  if (when === 'upcoming') {
+    return days
+      ? { status: 'scheduled,live', dateFrom: at(today, '00:00:00'), dateTo: at(shiftDays(today, days), '23:59:59') }
+      : { status: 'scheduled,live' };
+  }
+  return days ? { status: 'final', dateFrom: at(shiftDays(today, -days), '00:00:00'), dateTo: now.toISOString() } : { status: 'final' };
 }
 
 function Games({ basePath }: { basePath: GamesBasePath }) {
   const router = useRouter();
   const params = useSearchParams();
   const { token, user } = useAuth();
-  // PUBLIC (2026-12-15): a logged-out visitor gets the list too -- GET /events is a
-  // public read and hides demo games from them. Signed in, the role rule applies as
-  // before.
   const allowed = !token || canAccess(user?.roles ?? [], '/games');
 
-  // The URL seeds the filters once, on mount; from there the page owns them and
-  // mirrors back (see the sync effect) — same contract as /discover.
-  const [tab, setTab] = useState<Tab>(
-    params.get('tab') === 'results' ? 'results' : 'upcoming',
-  );
+  const [when, setWhen] = useState<When>(() => {
+    const t = params.get('when') ?? params.get('tab');
+    return t === 'upcoming' || t === 'results' ? t : 'today';
+  });
+  const [q, setQ] = useState(params.get('q') ?? '');
+  const [query, setQuery] = useState(params.get('q') ?? '');   // q, a quarter second after typing stops
   const [sport, setSport] = useState(params.get('sport') ?? '');
   const [stateCode, setStateCode] = useState(params.get('state') ?? '');
   const [win, setWin] = useState<Window>(() => {
     const w = params.get('window');
     return w === 'week' || w === 'month' ? w : 'all';
   });
-  // All games by default; ?scope=sharpfoxx narrows to covered broadcasts.
-  // ?scope=all is still read (old links) and simply names the default.
-  const [scope, setScope] = useState<Scope>(
-    params.get('scope') === 'sharpfoxx' ? 'foxx' : 'all',
-  );
+  const [scope, setScope] = useState<Scope>(params.get('scope') === 'sharpfoxx' ? 'foxx' : 'all');
+  const [open, setOpen] = useState(false);
 
-  const [items, setItems] = useState<EventListItem[]>([]);
+  const [items, setItems] = useState<CardGame[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Recent finals, loaded only when the unfiltered Upcoming tab is empty (see
-  // the file header). null = not in fallback mode.
-  const [fallback, setFallback] = useState<EventListItem[] | null>(null);
-  // Version skew on the coverage filter: we asked for SharpFoxx games and
-  // the API didn't confirm it, so this is a build that predates the parameter
-  // and stripped it. Every row it sent is real, but feed games are mixed in and
-  // `total` counts them. Detection only -- the
-  // rows we'd want gone already consumed slots in this server-built page.
-  const [unfilteredCoverage, setUnfilteredCoverage] = useState(false);
+  const [comingUp, setComingUp] = useState<CardGame[] | null>(null);
+  const [now] = useState(() => new Date());
 
-  // Mirror the live filters into the URL so a view is shareable. replace(), not
-  // push(): filtering shouldn't build history.
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(q), 250);
+    return () => clearTimeout(t);
+  }, [q]);
+
   useEffect(() => {
     const qs = new URLSearchParams();
-    if (tab !== 'upcoming') qs.set('tab', tab);
+    if (query.trim()) qs.set('q', query.trim());
+    if (when !== 'today') qs.set('when', when);
     if (sport) qs.set('sport', sport);
     if (stateCode) qs.set('state', stateCode);
     if (win !== 'all') qs.set('window', win);
     if (scope === 'foxx') qs.set('scope', 'sharpfoxx');
     const s = qs.toString();
     router.replace(s ? `${basePath}?${s}` : basePath, { scroll: false });
-  }, [router, basePath, tab, sport, stateCode, win, scope]);
+  }, [router, basePath, query, when, sport, stateCode, win, scope]);
 
-  const hasFilters = Boolean(sport || stateCode || win !== 'all');
-
-  // Requests can overlap (a state change while a "Show more" is in flight), so
-  // only the newest may touch state — the counter idiom /discover uses, for the
-  // same reason: load() is called from both the filter effect and Show more, so
-  // it can't hang a flag off a single effect's cleanup.
+  const filterCount = [when !== 'today', !!sport, !!stateCode, win !== 'all' && when !== 'today', scope === 'foxx'].filter(Boolean).length;
   const reqSeq = useRef(0);
 
-  const load = useCallback(
-    async (offset: number) => {
-      const seq = ++reqSeq.current;
-      const current = () => seq === reqSeq.current;
-      if (offset === 0) setLoading(true);
-      else setLoadingMore(true);
-      setError(null);
-      try {
-        const range = windowRange(win, tab);
-        // The scope toggle is a SERVER filter: GET /events takes coverage, so
-        // the narrowing happens before paging and `total` counts what the user
-        // asked for. Under 'all' we send nothing -- that's the server default,
-        // and asking for nothing can't come back wrong.
-        const wantsCoverage = scope === 'foxx' ? 'covered' : undefined;
-        const page = await getGames(token, {
-          status: tab === 'upcoming' ? 'scheduled,live' : 'final',
-          sport: sport || undefined,
-          state: stateCode || undefined,
-          ...range,
-          coverage: wantsCoverage,
-          limit: PAGE_SIZE,
-          offset,
-        });
-        if (!current()) return;
-        // Compare the echoed VALUE, never `'coverage' in applied` -- see the
-        // note on GamesPage. Under 'all' there's nothing to confirm.
-        setUnfilteredCoverage(
-          wantsCoverage !== undefined && page.applied?.coverage !== wantsCoverage,
-        );
-        setItems((prev) => (offset === 0 ? page.items : [...prev, ...page.items]));
-        setTotal(page.total);
-
-        // Nothing upcoming and nothing filtered away: show recent finals instead
-        // of a blank page. Only worth asking on the first page of an unfiltered
-        // Upcoming tab — every other empty result is one the user asked for.
-        if (offset === 0 && tab === 'upcoming' && !hasFilters && page.total === 0) {
-          // Same scope as the list it stands in for: offering feed scores under
-          // the SharpFoxx toggle would answer a question nobody asked.
-          const recent = await getGames(token, {
-            status: 'final',
-            coverage: wantsCoverage,
-            limit: PAGE_SIZE,
-          });
-          if (!current()) return;
-          setFallback(recent.items);
-        } else if (offset === 0) {
-          setFallback(null);
-        }
-      } catch (err) {
-        if (!current()) return;
-        setError(err instanceof Error ? err.message : 'Failed to load games');
-      } finally {
-        // A superseded request must not clear the spinner the newer one set.
-        if (current()) {
-          setLoading(false);
-          setLoadingMore(false);
-        }
+  const load = useCallback(async (offset: number) => {
+    const seq = ++reqSeq.current;
+    const current = () => seq === reqSeq.current;
+    if (offset === 0) setLoading(true); else setLoadingMore(true);
+    setError(null);
+    try {
+      const r = range(when, win, query);
+      const page = await getGames(token, {
+        ...r,
+        q: query.trim() || undefined,
+        sport: sport || undefined,
+        state: stateCode || undefined,
+        coverage: scope === 'foxx' ? 'covered' : undefined,
+        include: 'chips',
+        limit: PAGE_SIZE,
+        offset,
+      });
+      if (!current()) return;
+      setItems((prev) => (offset === 0 ? page.items : [...prev, ...page.items]));
+      setTotal(page.total);
+      // Nothing today and nothing narrowed: show what is coming up instead of a blank.
+      if (offset === 0 && when === 'today' && !query.trim() && filterCount === 0 && page.total === 0) {
+        const up = await getGames(token, { status: 'scheduled,live', upcomingOnly: true, include: 'chips', limit: 6 });
+        if (current()) setComingUp(up.items);
+      } else if (offset === 0) {
+        setComingUp(null);
       }
-    },
-    [token, tab, sport, stateCode, win, scope, hasFilters],
-  );
+    } catch (err) {
+      if (current()) setError(err instanceof Error ? err.message : 'Failed to load games');
+    } finally {
+      if (current()) { setLoading(false); setLoadingMore(false); }
+    }
+  }, [token, when, win, query, sport, stateCode, scope, filterCount]);
 
-  // Refetch from the top whenever the query changes (`load`'s identity is the
-  // filter set). Show more calls load(offset) directly and skips this.
   useEffect(() => {
-    if (!allowed) return;
-    load(0);
+    if (allowed) load(0);
   }, [allowed, load]);
 
-  // ---- CASUAL PICKING. One request for the whole page (see game-pick-strip.tsx),
-  // keyed on the rows currently rendered -- so a "Show more" widens the set and
-  // costs one more read rather than one per new card.
-  //
-  // `items` only, not the recent-finals fallback: that list is finals, and the
-  // batch read returns open and locked questions alone. Asking about twenty
-  // settled games would be a request whose answer is always empty.
-  //
-  // Called ABOVE the token/permission early-returns because hooks cannot be
-  // conditional; the hook itself declines to fetch without a token or ids -- so a
-  // logged-out visitor makes no predictions call, and gets the muted "Sign in to
-  // play" strip only on cards whose event says hasOpenPicks (game-pick-strip.tsx).
-  const pickEventIds = useMemo(() => items.map((ev) => ev.id), [items]);
-  const picks = useGamePicks(token ?? '', pickEventIds);
-
   function clearFilters() {
-    setSport('');
-    setStateCode('');
-    setWin('all');
+    setWhen('today'); setSport(''); setStateCode(''); setWin('all'); setScope('all');
   }
 
   if (!allowed) return <AccessDenied />;
-
-  // Nothing to show yet vs. refiltering rows we already have — the second case
-  // dims the grid rather than flashing it out and back.
-  const showSkeleton = loading && items.length === 0;
-  const busy = loading && items.length > 0;
-  const inFallback = fallback !== null && items.length === 0;
-  const noun = tab === 'upcoming' ? 'game' : 'result';
-
-  // Scope narrows on the SERVER (coverage=covered), so `items` is already the
-  // list to render and `total` already counts it -- there is nothing left to
-  // filter here. Nothing between the response and the grid drops rows, which is
-  // what makes "Show more" and "X of Y" mean what they say.
-  const fallbackItems = fallback ?? [];
+  const searching = !!query.trim();
+  const heading = searching ? `Games for “${query.trim()}”`
+    : when === 'today' ? 'Today' : when === 'upcoming' ? 'Upcoming' : 'Results';
 
   return (
-    <main className="feed-home--bleed feed-home gamesdir-page">
-      {/* ---- ROW A: the page's name and the tab it is on, ON ONE LINE.
-          It was two bands -- a masthead (53px) over a tabs row (76px, of which
-          42px was margin) -- for a title and two chips that together are 328px
-          wide and fit on one line even at 390px.
+    <div className="pubhome play">
+      <main className="pubhome-main">
+        <header className="play-head">
+          <h1 className="play-title">Scores</h1>
+        </header>
 
-          THE KICKER IS DELETED rather than hidden. `.masthead--compact` was
-          setting `display: none` on it, which was the right call across six
-          pages in one pass; here the masthead wrapper is gone entirely, so the
-          span would come back. It said "Games" above an h1 that says what's on
-          the games page.
-
-          NO STANDFIRST, unchanged and for the original reason: "every game we
-          cover -- live now, coming up, and just played" only restated the two
-          tabs beside it, and a line that restates its own controls is
-          furniture. ---- */}
-      <div className="page-head">
-        <h1 className="row-title page-head__title">What&apos;s on</h1>
-
-        {/* Tabs. Chips rather than role="tab", matching /discover: each tab is a
-            filtered view of one page, not a persistent panel. */}
-        <div className="gamesdir-tabs" role="group" aria-label="Upcoming games or results">
-        {(['upcoming', 'results'] as Tab[]).map((t) => (
-          <button
-            key={t}
-            type="button"
-            className={`chip${tab === t ? ' chip--on' : ''}`}
-            aria-pressed={tab === t}
-            onClick={() => setTab(t)}
-          >
-              {t === 'upcoming' ? 'Upcoming' : 'Results'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ---- ROW B: every remaining control, one wrapping row, no panel.
-          Scope, sport, state, date and the count were four bands and a bordered
-          box; at laptop width they total ~992px and fit on a single line.
-
-          THE TWO role="group" WRAPPERS SURVIVE THE MERGE, and that is the whole
-          reason this is safe to do. Scope ("which games") and date ("filter by
-          date") are different axes, each keeps its own group and its own
-          aria-label, so a screen reader still announces two groups no matter
-          that they now share a visual row. What was merged is the LAYOUT, never
-          the semantics -- and the tabs stayed up in Row A rather than joining
-          them, so the tab axis is separated by position as well.
-
-          THE PANEL CHROME IS GONE (padding 16, 1px border, --panel background,
-          radius) -- 34px of vertical for a box around controls that do not need
-          one. The flex row, its 14px gap and `align-items: flex-end` STAY: that
-          alignment is what lines the label-over-select fields up with the chips
-          beside them, and it is load-bearing rather than decorative. ---- */}
-      <div className="page-controls">
-        {/* WATCH/PLAY scope toggle: SharpFoxx broadcasts vs. every game
-            incl. ingested feed scores (default). Compact chips, URL-synced like the rest. */}
-        <div
-          className="gamescope-toggle"
-          role="group"
-          aria-label="Which games to show"
-        >
-        {([
-          ['foxx', 'SharpFoxx'],
-          ['all', 'All games'],
-        ] as Array<[Scope, string]>).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            className={`chip${scope === value ? ' chip--on' : ''}`}
-            aria-pressed={scope === value}
-            onClick={() => setScope(value)}
-          >
-            {label}
+        <div className="scores-bar">
+          <label className="glist-search scores-search">
+            <span className="glist-search-label">Search by school</span>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Keiser, Duke, Gonzaga…"
+              autoComplete="off" enterKeyHint="search" />
+          </label>
+          <button type="button" className="pubhome-btn-ghost scores-filters-btn" aria-expanded={open} aria-controls="scores-filters"
+            onClick={() => setOpen((o) => !o)}>
+            Filters{filterCount > 0 ? ` (${filterCount})` : ''}
           </button>
-          ))}
         </div>
 
-        <div className="gamesdir-field">
-          <label htmlFor="gamesdir-sport">Sport</label>
-          <select
-            id="gamesdir-sport"
-            className="gamesdir-input"
-            value={sport}
-            onChange={(e) => setSport(e.target.value)}
-          >
-            <option value="">All sports</option>
-            {SPORTS.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
+        {open && (
+          <div id="scores-filters" className="scores-filters">
+            <div className="scores-filter-row" role="group" aria-label="Which games">
+              {WHENS.map((w) => (
+                <button key={w.value} type="button" className={`chip${when === w.value ? ' chip--on' : ''}`}
+                  aria-pressed={when === w.value} onClick={() => setWhen(w.value)}>{w.label}</button>
+              ))}
+            </div>
+            {when !== 'today' && (
+              <div className="scores-filter-row" role="group" aria-label="Dates">
+                {WINDOWS.map((w) => (
+                  <button key={w.value} type="button" className={`chip${win === w.value ? ' chip--on' : ''}`}
+                    aria-pressed={win === w.value} onClick={() => setWin(w.value)}>{w.label}</button>
+                ))}
+              </div>
+            )}
+            <div className="scores-filter-row" role="group" aria-label="Coverage">
+              {([['all', 'All games'], ['foxx', 'SharpFoxx broadcasts']] as Array<[Scope, string]>).map(([v, label]) => (
+                <button key={v} type="button" className={`chip${scope === v ? ' chip--on' : ''}`}
+                  aria-pressed={scope === v} onClick={() => setScope(v)}>{label}</button>
+              ))}
+            </div>
+            <div className="scores-filter-row">
+              <label className="scores-field">
+                <span>Sport</span>
+                <select className="gamesdir-input" value={sport} onChange={(e) => setSport(e.target.value)}>
+                  <option value="">All sports</option>
+                  {SPORTS.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
+                </select>
+              </label>
+              <label className="scores-field">
+                <span>State</span>
+                <select className="gamesdir-input" value={stateCode} onChange={(e) => setStateCode(e.target.value)}>
+                  <option value="">All states</option>
+                  {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </label>
+            </div>
+            {filterCount > 0 && (
+              <button type="button" className="link-btn" onClick={clearFilters}>Clear filters</button>
+            )}
+          </div>
+        )}
 
-        <div className="gamesdir-field">
-          {/* The home team's state — see the backend note; a road game shows up
-              under the host's state, which is where it's actually played. */}
-          <label htmlFor="gamesdir-state">State</label>
-          <select
-            id="gamesdir-state"
-            className="gamesdir-input"
-            value={stateCode}
-            onChange={(e) => setStateCode(e.target.value)}
-          >
-            <option value="">All states</option>
-            {STATES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
+        <section className="pubhome-section scores-results" aria-label={heading}>
+          <div className="pubhome-section-head">
+            <h2 className="pubhome-section-title">{heading}</h2>
+            {!loading && !error && <span className="pubhome-muted">{total.toLocaleString()} {total === 1 ? 'game' : 'games'}</span>}
+          </div>
+          {error && <p className="error" role="alert">{fanError(error)}</p>}
+          {loading && items.length === 0 && !error && <p className="pubhome-muted" aria-live="polite">Loading games…</p>}
+          {!loading && !error && items.length === 0 && (
+            <div className="play-closed">
+              <h3 className="play-closed-title">
+                {searching ? `No games found for “${query.trim()}”.` : when === 'today' ? 'No games today.' : 'No games match these filters.'}
+              </h3>
+              {filterCount > 0 && <button type="button" className="link-btn" onClick={clearFilters}>Clear filters</button>}
+            </div>
+          )}
+          {items.length > 0 && (
+            <div className={loading ? 'gamesdir-results--busy' : undefined}>
+              <GameCardGrid games={items} now={now} />
+            </div>
+          )}
+          {items.length < total && (
+            <div className="queue-more">
+              <button type="button" className="pubhome-btn-ghost" disabled={loadingMore} onClick={() => load(items.length)}>
+                {loadingMore ? 'Loading…' : 'Show more'}
+              </button>
+              <span className="pubhome-muted">{`Showing ${items.length} of ${total.toLocaleString()}`}</span>
+            </div>
+          )}
+        </section>
 
-        {/* Defaults to All — see the file header. */}
-        <div className="filter-row" role="group" aria-label="Filter by date">
-          {WINDOWS.map((w) => (
-            <button
-              key={w.value}
-              type="button"
-              className={`chip${win === w.value ? ' chip--on' : ''}`}
-              aria-pressed={win === w.value}
-              onClick={() => setWin(w.value)}
-            >
-              {w.label}
-            </button>
-          ))}
-        </div>
-
-        {/* ---- THE COUNT, on the controls row rather than in a band of its own.
-            It is a STATUS OF THESE CONTROLS, not a heading for the results, so
-            it belongs on the line that produced it -- pushed to the far end by
-            `margin-left: auto` and dropping to its own line only when the row
-            wraps.
-
-            SAME GUARDS AS WHERE IT USED TO LIVE (`!showSkeleton && !error &&
-            !inFallback`), because hoisting a node out of a conditional and
-            leaving the conditions behind is how a count starts claiming "0
-            games" over a loading spinner. The fallback branch keeps its own
-            "Recent results" heading and deliberately shows no count -- the
-            number there would describe a list the user did not ask for. ---- */}
-        {!showSkeleton && !error && !inFallback && (
-          <p className="result-count">
-            {`${total.toLocaleString()} ${scope === 'foxx' ? 'SharpFoxx ' : ''}${
-              total === 1 ? noun : `${noun}s`
-            }${hasFilters ? ' match your filters' : ''}`}
+        {comingUp && comingUp.length > 0 && (
+          <section className="pubhome-section" aria-labelledby="scores-coming">
+            <div className="pubhome-section-head">
+              <h2 id="scores-coming" className="pubhome-section-title">Coming up</h2>
+              <button type="button" className="pubhome-section-link link-btn" onClick={() => setWhen('upcoming')}>All upcoming <span aria-hidden="true">→</span></button>
+            </div>
+            <GameCardGrid games={comingUp} now={now} />
+          </section>
+        )}
+        {!token && (
+          <p className="pubhome-muted scores-join">
+            <Link href="/join?next=/games" className="pubhome-inline-link">Join free</Link> to get a bingo card, pick winners and claim squares on any game.
           </p>
         )}
-      </div>
-
-      {error && <div className="error">{fanError(error)}</div>}
-
-      {/* Not an error -- the rows are real -- but the list is wider than was asked for. */}
-      {unfilteredCoverage && !error && (
-        <div className="notice">
-          Showing every game, not just SharpFoxx ones — this API build
-          doesn&apos;t support the coverage filter, so external feed scores are
-          mixed in below and counted in the total. Refresh once the API finishes
-          deploying.
-        </div>
-      )}
-
-      {showSkeleton && !error && <div className="card muted">Loading games…</div>}
-
-      {!showSkeleton && !error && (
-        <div className={busy ? 'gamesdir-results gamesdir-results--busy' : 'gamesdir-results'}>
-          {inFallback ? (
-            // The unfiltered schedule is empty. Say so plainly, then show what we
-            // do have rather than leaving the page blank.
-            <>
-              <div className="results-empty">
-                <p className="results-empty__title">No games scheduled yet</p>
-                <p className="results-empty__hint">
-                  {fallbackItems.length > 0 ? (
-                    <>Nothing upcoming on the calendar. Here&apos;s what was played recently.</>
-                  ) : (
-                    // Genuinely nothing in the graph, either direction. Don't
-                    // promise recent results we can't show.
-                    <>
-                      Nothing upcoming, and nothing played yet — the schedule
-                      fills in as games are added.{token && (
-                        <>
-                          {' '}Try the <Link href="/feed">feed</Link> meanwhile.
-                        </>
-                      )}
-                    </>
-                  )}
-                </p>
-              </div>
-              {fallbackItems.length > 0 && (
-                <>
-                  <h2 className="row-title gamesdir-fallback-title">Recent results</h2>
-                  <div className="sf-game-grid">
-                    {fallbackItems.map((ev) => (
-                      <GameCard key={ev.id} event={ev} picks={picks} />
-                    ))}
-                  </div>
-                </>
-              )}
-            </>
-          ) : (
-            <>
-              {/* The count moved UP to the controls row -- see the note there. */}
-              {items.length === 0 ? (
-                <div className="results-empty">
-                  <p className="results-empty__title">No games match these filters</p>
-                  <p className="results-empty__hint">
-                    Try widening them —{' '}
-                    <button type="button" className="link-btn" onClick={clearFilters}>
-                      clear all filters
-                    </button>
-                    .
-                  </p>
-                </div>
-              ) : (
-                <div className="sf-game-grid">
-                  {items.map((ev) => (
-                    <GameCard key={ev.id} event={ev} picks={picks} />
-                  ))}
-                </div>
-              )}
-
-              {/* OUTSIDE the non-empty branch on purpose. "More rows exist than
-                  we've loaded" is a fact about the response, not about whether
-                  this page happened to render any — nesting it under the grid
-                  makes an empty page the end of the list, with the button that
-                  would fix it hidden by the condition it needs to clear. */}
-              {items.length < total && (
-                <div className="queue-more">
-                  <button
-                    type="button"
-                    className="btn-ghost"
-                    disabled={loadingMore}
-                    onClick={() => load(items.length)}
-                  >
-                    {loadingMore ? 'Loading…' : 'Show more'}
-                  </button>
-                  <span className="muted queue-more__note">
-                    {`Showing ${items.length} of ${total.toLocaleString()}`}
-                  </span>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
-    </main>
+      </main>
+    </div>
   );
 }
 
-// Where the list lives: /games, and -- until the designed home page replaces it --
-// the public home at /. The filters mirror into THAT path's query string.
 export type GamesBasePath = '/' | '/games';
 
-// useSearchParams must render inside a Suspense boundary (Next.js App Router).
 export function GamesBrowse({ basePath }: { basePath: GamesBasePath }) {
   return (
-    <Suspense
-      fallback={
-        <main className="feed-home">
-          <div className="card muted">Loading games…</div>
-        </main>
-      }
-    >
+    <Suspense fallback={<div className="pubhome play"><main className="pubhome-main"><p className="pubhome-muted">Loading games…</p></main></div>}>
       <Games basePath={basePath} />
     </Suspense>
   );

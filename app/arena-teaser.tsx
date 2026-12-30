@@ -272,7 +272,7 @@ function callTeaser(current: CallCurrent | null, now: number): Teaser | null {
     if (mine.whistle !== true && mine.band == null) return null;
     const paid = mine.pointsAwarded ?? 0;
     return {
-      kicker: "The Correspondent's Call",
+      kicker: "The Reporter's Call",
       mark: '📻',
       tone: 'win',
       note: 'Graded from the stands',
@@ -298,11 +298,11 @@ function callTeaser(current: CallCurrent | null, now: number): Teaser | null {
     // a reproach, so the game sits it out.
     if (!filed) return null;
     return {
-      kicker: "The Correspondent's Call",
+      kicker: "The Reporter's Call",
       mark: '📻',
       tone: 'riding',
       note: 'Locked in',
-      lead: <>Your card is in the correspondent&apos;s hands</>,
+      lead: <>Your card is in</>,
       tail: null,
     };
   }
@@ -310,7 +310,7 @@ function callTeaser(current: CallCurrent | null, now: number): Teaser | null {
   // OPEN + already filed. Still a card, because the revisability is news.
   if (filed) {
     return {
-      kicker: "The Correspondent's Call",
+      kicker: "The Reporter's Call",
       mark: '📻',
       tone: 'riding',
       note: 'Filed · editable until kickoff',
@@ -324,7 +324,7 @@ function callTeaser(current: CallCurrent | null, now: number): Teaser | null {
   const msLeft = call.locksAt ? new Date(call.locksAt).getTime() - now : NaN;
   const urgent = Number.isFinite(msLeft) && msLeft > 0 && msLeft <= CALL_URGENT_MS;
   return {
-    kicker: "The Correspondent's Call",
+    kicker: "The Reporter's Call",
     mark: '📻',
     tone: urgent ? 'urgent' : 'open',
     note: urgent ? 'Closes today · free' : 'Free · once a week',

@@ -589,7 +589,7 @@ export default function MyGamesPage() {
           THE H1 STAYS. This is the landing page for the role, and a list page
           still has to say which list you are on. ---- */}
       <div className="page-head">
-        <h1 className="row-title page-head__title">My Games</h1>
+        <h1 className="row-title page-head__title">Games I cover</h1>
         <button
           type="button"
           className="btn-inline"
@@ -621,7 +621,7 @@ export default function MyGamesPage() {
           <span className="game-kicker">Start here</span>
           <h2>Your first game</h2>
           <p className="firstrun__lead">
-            My Games is your home base. Every game you cover runs from here —
+            This is your home base. Every game you cover runs from here —
             add it, go live from the stands, then file the result and the recap.
           </p>
           <ol className="firstrun__steps">

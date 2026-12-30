@@ -1,5 +1,7 @@
 'use client';
 
+import { HowYouDid } from './how-you-did';
+import { HalftimeConfirmLink } from '../../my-games/[eventId]/halftime-link';
 import { BackLink } from '../../back-link';
 import { SquareBingoEntry } from '../../square-bingo-mine';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -354,9 +356,13 @@ function Scoreboard({
           <>
             <InProgressPill />
             <span className="game-scoreboard__asof">
-              {scoreAsOf(event.scoreCheckedAt)
-                ? `Score as of ${scoreAsOf(event.scoreCheckedAt)}`
-                : 'Score not fetched yet'}
+              {/* A score a rep or the result door posted has no fetch time: its own update
+                  time is the "as of". "No score yet" only when there is no score. */}
+              {!hasScore
+                ? 'No score yet'
+                : scoreAsOf(event.scoreCheckedAt ?? (event as { updatedAt?: string | null }).updatedAt ?? null)
+                  ? `Score as of ${scoreAsOf(event.scoreCheckedAt ?? (event as { updatedAt?: string | null }).updatedAt ?? null)}`
+                  : null}
             </span>
           </>
         ) : isLive ? (
@@ -1062,6 +1068,7 @@ export default function GamePage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const { token, user } = useAuth();
+  const isStaff = (user?.roles ?? []).some((r) => r === 'admin' || r === 'regional_manager' || r === 'field_rep');
   // PUBLIC (2026-12-15; public-paths.ts). A logged-out visitor reads the game, its
   // context, its box score and the "More games" rail -- the API's public reads --
   // and nothing else: every guarded call below is SKIPPED without a token (never
@@ -1318,7 +1325,7 @@ export default function GamePage() {
   if (!allowed) return <AccessDenied />;
 
   // Where a missing game points: the feed needs a session; the schedule does not.
-  const homeHref = token ? '/feed' : '/games';
+  const homeHref = token ? '/' : '/games';
 
   return (
     <main className="feed-home game-page">
@@ -1344,6 +1351,7 @@ export default function GamePage() {
             // it's scoreboard -> predictions, nothing else. No video, photos,
             // courtside feed, sponsor strip, or watch language. ----
             <div className="game-main">
+              <HowYouDid token={token} eventId={id} final={event.status === 'final'} />
               {/* Says only what the page can back: no "Live", and no promise of
                   a pick below -- the predictions board self-hides when a game
                   has none, which left this line pointing at nothing. */}
@@ -1362,9 +1370,21 @@ export default function GamePage() {
                 </span>
               </div>
               <Scoreboard event={event} context={context} feed />
-              <PlayThisGame token={token} eventId={id} onRead={onPlayRead} onPicked={onPlayPicked}
+              {/* THE REP'S WAY IN FROM THE GAME (2026-12-29): staff only, and it shows only when
+                  the API lets this person confirm (an admin, or the rep assigned to the game,
+                  on a game with Four Corners cards). Self-hiding otherwise. */}
+              {isStaff && live && <HalftimeConfirmLink token={token} eventId={id} />}
+              <PlayThisGame token={token} eventId={id} onRead={onPlayRead} onPicked={onPlayPicked} finalGame={event.status === 'final'}
                 away={teamLabel(event.awayInstitution, event.awayTeam) || 'Away team'}
                 home={teamLabel(event.homeInstitution, event.homeTeam) || 'Home team'} />
+              {/* The page's own bingo line and the Who Wins? board, next to the plays: what a
+                  fan in the gym came for sits above the box score and the numbers. */}
+              {!playShown?.bingo && <SquareBingoEntry token={token} event={event} />}
+              {token ? (
+                <PredictionsSection key={pickVersion} token={token} eventId={id} live={live} hideQuestionId={playShown?.questionId ?? null} />
+              ) : (
+                !playShown?.whoWins && <PredictionsTeaser hasOpenPicks={event.hasOpenPicks} />
+              )}
               {/* The box score, directly under the score it breaks down. Both
                   self-hide: no periods before a game starts, no form strip
                   without team FKs. */}
@@ -1405,7 +1425,6 @@ export default function GamePage() {
               />
               </>
               )}
-              {context && <TeamContextStrip event={event} context={context} />}
               {token && (
               <>
               {/* BEFORE AND DURING THE GAME: all six, each true while it is
@@ -1472,20 +1491,14 @@ export default function GamePage() {
               )}
               </>
               )}
-              {/* The reason this page exists for a feed game. Renders on every
-                  game (an upcoming one can carry open questions pre-tip) but
-                  only polls while live. */}
-              {!playShown?.bingo && <SquareBingoEntry token={token} event={event} />}
-              {token ? (
-                <PredictionsSection key={pickVersion} token={token} eventId={id} live={live} hideQuestionId={playShown?.questionId ?? null} />
-              ) : (
-                !playShown?.whoWins && <PredictionsTeaser hasOpenPicks={event.hasOpenPicks} />
-              )}
+              {/* Up next, last: the other games come after this one. */}
+              {context && <TeamContextStrip event={event} context={context} />}
             </div>
           ) : (
             // ---- COVERED layout: the full SharpFoxx broadcast experience,
             // unchanged. ----
             <div className="game-main game-main--live-anchor">
+              <HowYouDid token={token} eventId={id} final={event.status === 'final'} />
               {live && pulse.takeover && (
                 <SponsorTakeover
                   // The spot's OWN sponsor first (resolved above from its
@@ -1511,7 +1524,8 @@ export default function GamePage() {
                 period={live ? pulse.period : null}
                 context={context}
               />
-              <PlayThisGame token={token} eventId={id} onRead={onPlayRead} onPicked={onPlayPicked}
+              {isStaff && live && <HalftimeConfirmLink token={token} eventId={id} />}
+              <PlayThisGame token={token} eventId={id} onRead={onPlayRead} onPicked={onPlayPicked} finalGame={event.status === 'final'}
                 away={teamLabel(event.awayInstitution, event.awayTeam) || 'Away team'}
                 home={teamLabel(event.homeInstitution, event.homeTeam) || 'Home team'} />
               {sponsorship && <PresentingSponsorStrip sponsorship={sponsorship} />}
@@ -1519,7 +1533,6 @@ export default function GamePage() {
                   rather than leaving a hole where the box score goes — see
                   PeriodTable. The form strip works the same on both layouts. */}
               <PeriodTable event={event} />
-              {context && <TeamContextStrip event={event} context={context} />}
               {/* Photos ride directly under the video area (single column on
                   mobile puts them right beneath the player). */}
               {/* Photos, predictions, the courtside feed and the coverage list are
@@ -1537,6 +1550,7 @@ export default function GamePage() {
               )}
               {token && live && <LiveFeed items={pulse.feed} />}
               <ShareRow event={event} />
+              {context && <TeamContextStrip event={event} context={context} />}
 
               {token && (
               <section className="game-articles">
@@ -1578,7 +1592,7 @@ export default function GamePage() {
               ) : (
                 <p className="muted">No other games right now.</p>
               )}
-              <Link href={token ? '/feed' : '/games'} className="game-rail-more">
+              <Link href={'/games'} className="game-rail-more">
                 More games →
               </Link>
             </section>

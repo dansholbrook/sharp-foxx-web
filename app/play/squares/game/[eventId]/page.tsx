@@ -17,6 +17,7 @@ import { useAgeGate } from '../../../../age-gate';
 import { usePoints } from '../../../../points-context';
 import { fanError } from '../../../../fan-error';
 import { markReplace } from '../../../../nav-trail';
+import { BackLink } from '../../../../back-link';
 import { loginHrefHere } from '../../../../safe-next';
 import { leagueWord, pts, tipWords } from '../../../game-list';
 
@@ -67,6 +68,8 @@ export default function SquaresGamePage() {
   return (
     <div className="pubhome play">
       <main className="pubhome-main">
+        {/* Leads back to the game (2026-12-29). */}
+        <BackLink fallbackHref={`/games/${encodeURIComponent(eventId)}`} fallbackLabel="the game" />
         <header className="play-head">
           <h1 className="play-title">{game ? <>{away} at {home}</> : 'Score Squares'}</h1>
           {game && (

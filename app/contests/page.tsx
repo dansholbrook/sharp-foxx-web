@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../auth-context';
+import { markReplace } from '../nav-trail';
 import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
 import { loginHrefHere } from '../safe-next';
@@ -132,7 +133,22 @@ function ContestCard({ contest }: { contest: Contest }) {
   );
 }
 
+// NO FAN LANDS ON THE OLD LOBBY (2026-12-29). Everything a fan plays is on Play and on
+// each game's page, so a fan who arrives here by an old link or notification goes to
+// Play. Staff, who run contests from here, keep the lobby.
+const LOBBY_ROLES = ['admin', 'regional_manager', 'field_rep'];
 export default function ContestsPage() {
+  const router = useRouter();
+  const { token, user } = useAuth();
+  const staff = (user?.roles ?? []).some((r) => LOBBY_ROLES.includes(r));
+  useEffect(() => {
+    if (!token || !staff) { markReplace(); router.replace('/play'); }
+  }, [token, staff, router]);
+  if (!token || !staff) return null;
+  return <ContestsLobby />;
+}
+
+function ContestsLobby() {
   const router = useRouter();
   const { token, user } = useAuth();
   const allowed = canAccess(user?.roles ?? [], '/contests');

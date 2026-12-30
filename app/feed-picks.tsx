@@ -607,7 +607,7 @@ export function ContestsBand({ token }: { token: string }) {
     <section className="row feedpicks">
       <div className="feedpicks__head">
         <h2 className="row-title">Contests</h2>
-        <Link href="/contests" className="feedpicks__all">
+        <Link href="/play" className="feedpicks__all">
           All contests →
         </Link>
       </div>
@@ -881,7 +881,7 @@ export function InPlayBand({
     lead === 'pick' || lead === 'card'
       ? { href: '/picks', label: 'All your picks and cards →' }
       : lead === 'contest'
-        ? { href: '/contests', label: 'All contests →' }
+        ? { href: '/play', label: 'All games to play →' }
         : { href: '/games', label: 'All games →' };
 
   return (

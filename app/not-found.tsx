@@ -19,7 +19,7 @@ export default function NotFound() {
           <h1 className="results-empty__title">Page not found</h1>
           <p className="results-empty__hint">
             This page doesn&rsquo;t exist, or it has moved. Try{' '}
-            <Link href={token ? '/feed' : '/'}>{token ? 'your feed' : 'the home page'}</Link>,{' '}
+            <Link href="/">the home page</Link>,{' '}
             <Link href="/games">Games</Link> or <Link href="/rankings">Rankings</Link>.
           </p>
         </div>
