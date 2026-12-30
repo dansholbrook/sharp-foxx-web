@@ -10186,7 +10186,8 @@ export interface OpenGameTimes { state: OpenGameState; closesAt: string | null; 
 export interface OpenTodayGames {
   predictions: OpenGameTimes & { stake: { min: number; max: number } | null };
   squares: OpenGameTimes & { squareCost: number; finalPayout: number | null; game: { away: string; home: string; scheduledAt: string } | null;
-    openBoards?: number };   // boards open now (2026-12-29); `game` is the one closing soonest
+    openBoards?: number;   // boards open now (2026-12-29); `game` is the one closing soonest
+    anyGame?: boolean };   // 2026-12-30: any game today or tomorrow takes a square, not only `game`
   // places, linePoints, blackoutPoints, winPoints (API 2026-12-30): the real points each pays.
   pickem: OpenGameTimes & { gameCount: number | null; places?: { first: number; second: number; third: number } | null };
   bingo: OpenGameTimes & { extraCardCost: number | null; linePoints?: number | null; blackoutPoints?: number | null };
@@ -10223,7 +10224,8 @@ function parseOpenTodayGames(v: unknown): OpenTodayGames | null {
     squares: { ...sq, squareCost: g.squares.squareCost, finalPayout: numOrNull(g.squares.finalPayout),
       game: game && typeof game.away === 'string' && typeof game.home === 'string' && typeof game.scheduledAt === 'string'
         ? { away: game.away, home: game.home, scheduledAt: game.scheduledAt } : null,
-      openBoards: numOrNull(g.squares.openBoards) ?? undefined },
+      openBoards: numOrNull(g.squares.openBoards) ?? undefined,
+      anyGame: g.squares.anyGame === true },
     pickem: { ...pk, gameCount: numOrNull(g.pickem.gameCount), places: (() => {
       const pl = g.pickem.places as { first?: unknown; second?: unknown; third?: unknown } | null;
       return pl && isNum(pl.first) && isNum(pl.second) && isNum(pl.third) ? { first: pl.first, second: pl.second, third: pl.third } : null;
@@ -10275,6 +10277,9 @@ export interface ChecklistGame {
   // closed only, and only when the API knows it.
   nextOpensAt: string | null;
   counts: boolean;
+  // played only (2026-12-30): the fan's own card / pick (eventId) or board / contest (contestId).
+  eventId?: string | null;
+  contestId?: string | null;
 }
 export interface TodayChecklist { date: string; games: ChecklistGame[]; played: number; total: number }
 export const getTodayChecklist = (token: string) => authGet<TodayChecklist>('/arena/today/mine', token);

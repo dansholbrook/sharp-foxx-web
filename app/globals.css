@@ -26675,3 +26675,35 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
   .six-tile-art .pbingo-grid--sm .pbingo-grid-cell { height: 6px; width: 9px; }
 }
 .game-explain-points + .pubhome-muted { margin-top: 14px; }
+
+/* ---- PLAY FIXES (2026-12-30) ---------------------------------------------------------
+   Today's games: every tile is a link (today-checklist.tsx). The name on its own line,
+   the status under it, never cut off; at least 44px tall; hover and keyboard focus. */
+.pcheck-list > li { display: flex; }
+.pcheck-bar { flex: 1; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+  min-height: 44px; text-decoration: none; color: inherit; transition: border-color 0.15s ease, background 0.15s ease; }
+.pcheck-name { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.pcheck-word { text-align: left; font-size: 13px; line-height: 1.3; }
+.pcheck-bar:hover { text-decoration: none; border-color: var(--sf-text-muted); background: var(--sf-raised, var(--sf-card)); }
+.pcheck-bar--played:hover { background: var(--sf-blaze); border-color: var(--sf-text); }
+.pcheck-bar:focus-visible { outline: 3px solid var(--sf-blaze); outline-offset: 2px; }
+.pcheck-bar--played:focus-visible { outline-color: var(--sf-text); }
+.pcheck-bar--closed { opacity: 1; }
+.pcheck-bar--closed .pcheck-word { color: var(--sf-text-muted); }
+.pcheck-list { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+@media (max-width: 480px) {
+  .pcheck-list { grid-template-columns: 1fr 1fr; }
+}
+
+/* Play, Bingo: a game the fan holds a card for says "Card in" (play-page.tsx). */
+.play-bingo-held { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px;
+  background: var(--sf-ground); color: #fff; font-size: 12px; font-weight: 700; }
+.pbingo-for .pubhome-hero-fine { margin: 8px 0 0; color: #4A5568; }
+
+/* Header: the unread count sits above the bell's top-right corner, so the bell and the
+   count both show (it used to cover the glyph). The bell keeps room on its right. */
+.notif-bell__badge { top: -8px; right: auto; left: calc(50% + 5px); }
+@media (max-width: 767px) {
+  .notif-bell { margin-right: 12px; }
+  .notif-bell__badge { top: -7px; right: auto; left: calc(50% + 6px); }
+}

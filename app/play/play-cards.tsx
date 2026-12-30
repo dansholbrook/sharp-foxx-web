@@ -102,7 +102,8 @@ export function gameCard(key: GameKey, open: OpenToday, now: Date): GameCardMode
     }
     case 'squares': {
       const sq = g.squares;
-      if ((sq.openBoards ?? 0) > 1) how = `Claim squares on any of ${sq.openBoards} games. Each square is a pair of final-score digits.`;
+      if (sq.anyGame) how = 'Claim a square on any game today or tomorrow. Each square is a pair of final-score digits.';
+      else if ((sq.openBoards ?? 0) > 1) how = `Claim squares on any of ${sq.openBoards} games. Each square is a pair of final-score digits.`;
       else if (sq.game) how = `Claim a square on ${sq.game.away} at ${sq.game.home}, ${dayWord(sq.game.scheduledAt, now)}.`;
       cost = `${pts(sq.squareCost)} points a square. ${sq.finalPayout != null
         ? `The square that matches the final score wins ${pts(sq.finalPayout)}.`
@@ -253,7 +254,7 @@ export function BingoGrid({ size = 'lg', marks = [] }: { size?: 'lg' | 'sm'; mar
 }
 
 // The explainer slug for each game key (play/six-games.tsx's SixSlug).
-const KEY_SLUG: Record<GameKey, string> = { predictions: 'who-wins', pickem: 'pickem', oracle: 'oracle', squares: 'squares', bingo: 'nightly-draw' };
+export const KEY_SLUG: Record<GameKey, string> = { predictions: 'who-wins', pickem: 'pickem', oracle: 'oracle', squares: 'squares', bingo: 'nightly-draw' };
 
 // ---- the navy card ------------------------------------------------------------------
 export function GameCard({ card, href, headingLevel = 3 }: { card: GameCardModel; href: (path: string) => string; headingLevel?: 2 | 3 }) {

@@ -31,7 +31,8 @@ export function MyGamesSections({ data, now, max, compact }: { data: MyGames; no
       {groups.map((g) => (
         <section key={g.key} className="mygames-group" aria-label={g.title}>
           <h2 className={`mygames-group-title${g.live ? ' mygames-group-title--live' : ''}`}>{g.title}</h2>
-          <GameCardGrid games={cut(g.games)} now={now} />
+          {/* Finished: only what the fan played on each game, no "Closed" chips. */}
+          <GameCardGrid games={cut(g.games)} now={now} playedOnly={g.key === 'done'} />
         </section>
       ))}
     </>

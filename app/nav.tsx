@@ -1,5 +1,6 @@
 'use client';
 
+import { initials } from './initials';
 import {
   ReactNode,
   useCallback,
@@ -248,12 +249,9 @@ function NavMenu({
 // serves it. Initials on the accent ground cost nothing and carry the one thing
 // the circle needs to carry: which account you are currently signed in as,
 // which matters here because staff switch between them constantly.
-function initialsFor(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '?';
-  if (words.length === 1) return words[0].slice(0, 1).toUpperCase();
-  return (words[0][0] + words[words.length - 1][0]).toUpperCase();
-}
+// The squares board's rule (app/initials.ts, 2026-12-30): letters only, anything in
+// brackets dropped, so "Dan (admin)" is "DA", never "D(".
+const initialsFor = (name: string) => initials(name);
 
 // The account menu. Identical for every signed-in role, which is why its items
 // are written out here rather than filtered out of roles.ts.

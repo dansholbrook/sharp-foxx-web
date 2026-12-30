@@ -70,8 +70,12 @@ export function chipList(c: GameChips | null | undefined): Chip[] {
   return out;
 }
 
-export function Chips({ chips }: { chips: GameChips | null | undefined }) {
-  const list = chipList(chips);
+// `playedOnly` (My games, Finished; 2026-12-30): only what the fan played -- Card in,
+// a pick, squares, Won, Missed -- never "Closed" or "Play" for a game they never joined.
+const PLAYED: readonly ChipState[] = ['in', 'won', 'lost'];
+
+export function Chips({ chips, playedOnly = false }: { chips: GameChips | null | undefined; playedOnly?: boolean }) {
+  const list = chipList(chips).filter((c) => !playedOnly || PLAYED.includes(c.state));
   if (list.length === 0) return null;
   return (
     <ul className="gcard-chips" aria-label="Your games on this game">
@@ -85,7 +89,7 @@ export function Chips({ chips }: { chips: GameChips | null | undefined }) {
   );
 }
 
-export function GameCard({ game, now, href }: { game: CardGame; now?: Date; href?: string }) {
+export function GameCard({ game, now, href, playedOnly = false }: { game: CardGame; now?: Date; href?: string; playedOnly?: boolean }) {
   const st = statusLine(game, now);
   const hasScore = game.homeScore != null && game.awayScore != null && (game.status === 'live' || game.status === 'final');
   const awayWon = game.status === 'final' && hasScore && game.awayScore! > game.homeScore!;
@@ -104,7 +108,7 @@ export function GameCard({ game, now, href }: { game: CardGame; now?: Date; href
         <span className="gcard-name"><span className="gcard-at">at </span>{homeName(game)}</span>
         {hasScore && <span className="gcard-score">{game.homeScore}</span>}
       </span>
-      <Chips chips={game.chips} />
+      <Chips chips={game.chips} playedOnly={playedOnly} />
       {game.chips && game.chips.pointsWon > 0 && (
         <span className="gcard-won">+{num(game.chips.pointsWon)} points on this game</span>
       )}
@@ -112,10 +116,10 @@ export function GameCard({ game, now, href }: { game: CardGame; now?: Date; href
   );
 }
 
-export function GameCardGrid({ games, now }: { games: CardGame[]; now?: Date }) {
+export function GameCardGrid({ games, now, playedOnly = false }: { games: CardGame[]; now?: Date; playedOnly?: boolean }) {
   return (
     <ul className="gcard-grid">
-      {games.map((g) => <li key={g.id}><GameCard game={g} now={now} /></li>)}
+      {games.map((g) => <li key={g.id}><GameCard game={g} now={now} playedOnly={playedOnly} /></li>)}
     </ul>
   );
 }

@@ -21,6 +21,11 @@
 // When a read is missing or fails, what it would have shown is hidden and the page
 // says today's games can't be shown: never a guess.
 //
+// CARDS THE FAN HOLDS (2026-12-30): signed in, the bingo games carry the fan's chips
+// (include=chips). A game they hold a card for says "Card in" and goes after the games they
+// can still get one for; the button is for the next game they hold no card on (the home
+// hero's rule, nextBingoGame). Holding all of them: "See my card" for the first.
+//
 // THE BINGO RULES ARE THE HOME PAGE'S (pickBingoDay, dayWord, bingoWhen), not a copy:
 // college games first, NBA only on a day with no college game left, and today /
 // tonight / a weekday by the first game's start.
@@ -55,13 +60,13 @@ function logDev(what: string, err: unknown) {
   if (process.env.NODE_ENV !== 'production') console.error(`play: ${what}`, err);
 }
 
-function usePlayData(now: Date) {
+function usePlayData(now: Date, token: string | null) {
   const [bingo, setBingo] = useState<Load<BingoDay | null>>({ state: 'loading' });
   const [open, setOpen] = useState<Load<OpenToday>>({ state: 'loading' });
   useEffect(() => {
     let live = true;
     homeSource().then((src) => {
-      src.bingoGames(now)
+      src.bingoGames(now, token)
         .then((r) => { if (live) setBingo(r.kind === 'missing' ? { state: 'missing' } : { state: 'ok', value: pickBingoDay(r.items, now) }); })
         .catch((err) => { logDev('bingo games failed to load', err); if (live) setBingo({ state: 'error' }); });
       src.openToday()
@@ -69,7 +74,7 @@ function usePlayData(now: Date) {
         .catch((err) => { logDev('open today failed to load', err); if (live) setOpen({ state: 'error' }); });
     });
     return () => { live = false; };
-  }, [now]);
+  }, [now, token]);
   return { bingo, open };
 }
 
@@ -79,6 +84,12 @@ function possessive(word: string): string {
 
 function matchup(e: EventListItem): string {
   return `${teamLabel(e.awayInstitution, e.awayTeam) || 'Away team'} ${e.neutralSite ? 'vs' : 'at'} ${teamLabel(e.homeInstitution, e.homeTeam) || 'Home team'}`;
+}
+
+const holds = (e: EventListItem) => (e as EventListItem & { chips?: { bingo?: { state?: string } | null } | null }).chips?.bingo?.state === 'in';
+// The next game the fan holds no card on: the home hero's rule (games in start order).
+export function nextBingoGame(day: BingoDay | null): EventListItem | null {
+  return day?.games.find((g) => !holds(g)) ?? null;
 }
 
 // ---- bingo: the big white card ----------------------------------------------------
@@ -107,7 +118,11 @@ function BingoCard({ day, now, href, points }: {
   }
   const first = day.games[0];
   const word = dayWord(first, day.day, now);
-  const shown = day.games.slice(0, BINGO_GAMES);
+  // Games the fan can still get a card for first, then the ones they hold ("Card in").
+  const ordered = [...day.games.filter((g) => !holds(g)), ...day.games.filter(holds)];
+  const shown = ordered.slice(0, BINGO_GAMES);
+  const next = nextBingoGame(day);
+  const target = next ?? first;
   const more = day.games.length - shown.length;
   return (
     <article className="pbingo" aria-labelledby="play-bingo">
@@ -121,11 +136,16 @@ function BingoCard({ day, now, href, points }: {
         <ul className="play-bingo-list">
           {shown.map((e) => {
             const name = matchup(e);
+            const held = holds(e);
             return (
               <li key={e.id}>
-                <Link href={href(bingoCardPath(e.id))} className="play-bingo-game" aria-label={`Get my card for ${name}, ${bingoWhen(e, now)}`}>
+                <Link href={href(bingoCardPath(e.id))} className={`play-bingo-game${held ? ' play-bingo-game--held' : ''}`}
+                  aria-label={`${held ? 'See my card for' : 'Get my card for'} ${name}, ${bingoWhen(e, now)}`}>
                   <span className="play-bingo-name">{name}</span>
-                  <span className="play-bingo-when">{bingoWhen(e, now)}</span>
+                  <span className="play-bingo-when">
+                    {held && <span className="play-bingo-held">Card in</span>}
+                    {bingoWhen(e, now)}
+                  </span>
                 </Link>
               </li>
             );
@@ -137,9 +157,12 @@ function BingoCard({ day, now, href, points }: {
           </Link>
         )}
         <div className="pbingo-cta">
-          <Link href={href(bingoCardPath(first.id))} className="pubhome-btn-primary-lg" aria-label={`Get my free card for ${matchup(first)}`}>
-            Get my free card
-          </Link>
+          {next
+            ? <Link href={href(`${bingoCardPath(next.id)}?deal=1`)} className="pubhome-btn-primary-lg" aria-label={`Get my free card for ${matchup(next)}`}>Get my free card</Link>
+            : <Link href={href(bingoCardPath(target.id))} className="pubhome-btn-ghost" aria-label={`See my card for ${matchup(target)}`}>See my card</Link>}
+        </div>
+        <div className="pbingo-for">
+          <p className="pubhome-hero-fine">{next ? 'For' : 'Your card for'} {matchup(target)}, {bingoWhen(target, now)}.</p>
         </div>
       </div>
     </article>
@@ -186,7 +209,7 @@ function CantShow({ loading }: { loading: boolean }) {
 export function PlayPage() {
   const { token } = useAuth();
   const [now] = useState(() => new Date());
-  const { bingo, open } = usePlayData(now);
+  const { bingo, open } = usePlayData(now, token);
   const checklist = useTodayChecklist(token);
   const href = (path: string) => playHref(path, !!token);
 
@@ -205,7 +228,7 @@ export function PlayPage() {
             Start with bingo. It&rsquo;s free. New fans get 1,000 points for the games that cost points. Points have no cash value. 18 or older.
           </p>
         </header>
-        <TodayChecklist list={checklist} />
+        <TodayChecklist list={checklist} open={flags} bingoNext={nextBingoGame(day)?.id ?? null} />
         {/* PLAY NOW (2026-12-30): the six games that run themselves, open ones first.
             Bingo's big card leads while it has games; with none it follows the others. */}
         <section className="pubhome-section play-now" aria-labelledby="play-now">
