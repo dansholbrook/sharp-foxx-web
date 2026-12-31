@@ -19,7 +19,8 @@ import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { notFound, useRouter } from 'next/navigation';
 import { useAuth } from '../auth-context';
-import { deleteComparison, etDateTime, getStatsMine, getStatsOverview, StatsMine, StatsOverview } from '../api';
+import { deleteComparison, etDateTime, getNflOverview, getStatsMine, getStatsOverview, NflOverview, StatsMine, StatsOverview } from '../api';
+import { NflLeaderCards } from './football';
 import { gamesWord, one, shortDate, siteWord, useStatsHub } from './stats-data';
 import { HotColdList, LastNightList, LeaderCards, MatchupList, Spotlight } from './stats-lists';
 
@@ -150,13 +151,20 @@ export default function StatsHome() {
   const { token } = useAuth();
   const [slug, setSlug] = useState<string | null>(null);
   const [ov, setOv] = useState<StatsOverview | null | undefined>(undefined);
+  const [nfl, setNfl] = useState<NflOverview | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const sport = hub ? hub.sports.find((s) => s.slug === slug) ?? hub.sports[0] : null;
+  const football = sport?.family === 'football';
 
   useEffect(() => {
     if (!sport) return;
     let live = true;
-    setOv(undefined);
+    setOv(undefined); setNfl(null);
+    // NFL (NFL_STATS_ENABLED): its leaders only -- no hot and cold, matchups or last night yet.
+    if (sport.family === 'football') {
+      getNflOverview().then((o) => { if (live) { setNfl(o); setOv(null); setErr(null); } }).catch((e) => { if (live) { setOv(null); setErr(String(e?.message ?? e)); } });
+      return () => { live = false; };
+    }
     getStatsOverview(sport.slug).then((o) => { if (live) setOv(o); }).catch((e) => { if (live) { setOv(null); setErr(String(e?.message ?? e)); } });
     return () => { live = false; };
   }, [sport?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -181,8 +189,10 @@ export default function StatsHome() {
       {/* The sport shown below, then its night: the biggest performance up top, big numbers in
           the team's colors, and the leaders as cards (2026-12-30, second pass). */}
       {switcher}
-      {ov === undefined && <p className="pubhome-muted">Loading {sport!.shortLabel}…</p>}
-      {ov === null && <p className="error">{err}</p>}
+      {ov === undefined && !nfl && <p className="pubhome-muted">Loading {sport!.shortLabel}…</p>}
+      {ov === null && !football && <p className="error">{err}</p>}
+      {football && !nfl && err && <p className="error">{err}</p>}
+      {football && nfl && nfl.leaders.boards.some((b) => b.rows.length > 0) && <NflLeaderCards leaders={nfl.leaders} />}
       {ov?.spotlight && <Spotlight s={ov.spotlight} />}
       {hub.puzzle && (
         <Link href="/stats/puzzle" className="stats-puzzle-cta">
@@ -223,11 +233,11 @@ export default function StatsHome() {
           <Link key={s.slug} href={`/stats/${s.slug}`} className="stats-sport">
             <span className="stats-sport__name">{s.label}</span>
             <span className="stats-sport__meta">{s.season} season · {s.players.toLocaleString('en-US')} players · {s.teams} teams</span>
-            <span className="stats-sport__go">Leaders, teams, players, game finder ›</span>
+            <span className="stats-sport__go">{s.family === 'football' ? 'Standings, leaders, players, teams, injuries ›' : 'Leaders, teams, players, game finder ›'}</span>
           </Link>
         ))}
       </nav>
-      <p className="stats-foot">From the box scores we store. <Link href="/stats/compare/players">Compare players</Link> · <Link href="/stats/compare/teams">Compare teams</Link></p>
+      <p className="stats-foot">From the game box scores. <Link href="/stats/compare/players">Compare players</Link> · <Link href="/stats/compare/teams">Compare teams</Link></p>
     </main>
   );
 }

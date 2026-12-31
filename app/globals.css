@@ -27418,3 +27418,18 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 .team-hero .team-banner__monogram { font-size: 1.75rem; }
 /* A losing streak is red, not the winning-streak green (2026-12-30 follow-up). */
 .snews__item--streak.snews__item--lost { border-left-color: #FF7A7A; }
+
+/* ==========================================================================
+   NFL IN THE STATS SECTION (2026-12-30, app/stats/football.tsx), behind NFL_STATS_ENABLED.
+   Divisions one per row (thirteen columns do not fit two across); the injury status as a small chip
+   (Out and Doubtful in the losing-streak red, Questionable amber, Probable plain).
+   ========================================================================== */
+.nfl-conf { margin-top: 18px; }
+.nfl-divs { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.nfl-divs .stand-group { margin: 0; min-width: 0; }
+.nfl-updated { font-weight: 600; margin: 4px 0 10px; }
+.nfl-injury { margin: 8px 0 14px; }
+.nfl-status { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .85em; font-weight: 600; border: 1px solid currentColor; }
+.nfl-status--out, .nfl-status--doubtful { color: #FF7A7A; }
+.nfl-status--questionable { color: #F5B841; }
+.nfl-status--probable { color: inherit; opacity: .8; }

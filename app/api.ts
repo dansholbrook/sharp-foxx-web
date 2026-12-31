@@ -10425,8 +10425,10 @@ export async function lookupSchools(q: string, signal?: AbortSignal): Promise<Sc
 export interface StatsStatDef { key: string; label: string; short: string; plain: string }
 export interface StatsSportSummary {
   slug: string; label: string; shortLabel: string; season: string | null; players: number; teams: number;
-  tabs: { standings: boolean; leaders: boolean; scores: boolean; teams: boolean; players: boolean; compare: boolean; hotCold: boolean; finder: boolean; rating?: boolean };
+  tabs: { standings: boolean; leaders: boolean; scores: boolean; teams: boolean; players: boolean; compare: boolean; hotCold: boolean; finder: boolean; rating?: boolean; injuries?: boolean };
   stats: StatsStatDef[];
+  // 'football' (NFL, NFL_STATS_ENABLED): the page draws the football tabs. Absent: basketball.
+  family?: 'basketball' | 'football';
 }
 // Advanced stats (ADVANCED_STATS_ENABLED): names and one plain line each. null while off.
 export type StatsAdvancedKey = 'pace' | 'offensiveRating' | 'defensiveRating' | 'netRating' | 'effectiveFgPct' | 'trueShootingPct' | 'usagePct' | 'reboundPct' | 'turnoverPct';
@@ -10573,6 +10575,52 @@ export interface StatsPuzzleResult {
   answer: { id: string; name: string; team: StatsRef | null; position: string | null } | null; share: string | null;
 }
 export const getStatsPuzzleToday = () => authGet<StatsPuzzleToday>('/stats/puzzle/today', null);
+
+// ---- NFL (2026-12-30, NFL_STATS_ENABLED and STATS_HUB_ENABLED) -----------------------------
+// Season totals from the game box scores (regular season); records from the provider's
+// standings; injuries with the time of the last update (none shown once it is 12 hours old).
+export interface NflTeamBrief { id: string; name: string; colors: StatsTeamColors }
+export interface NflPlayerBrief { id: string; name: string; position: string | null; team: NflTeamBrief | null }
+export interface NflCol { key: string; label: string; short: string; plain?: string; digits?: number }
+export interface NflBoard { key: string; label: string; group: string; digits: number; plain: string | null; rule: string; rows: { player: NflPlayerBrief; games: number; value: number }[] }
+export interface NflLeaders { season: string | null; note: string; boards: NflBoard[] }
+export interface NflOverview { sport: { slug: string; label: string }; family: 'football'; leaders: NflLeaders }
+export interface NflPlayers {
+  season: string | null; group: string; groups: { key: string; label: string }[]; columns: NflCol[]; sort: string; dir: 'asc' | 'desc';
+  qualifiedOnly: boolean; qualifyRule: string | null; total: number; offset: number;
+  rows: { player: NflPlayerBrief; games: number; values: Record<string, number | null> }[]; teams: NflTeamBrief[];
+}
+export interface NflTeams {
+  season: string | null; columns: NflCol[]; recordsAsOf: string | null; recordsNote?: string;
+  rows: { team: NflTeamBrief; games: number; record: { wins: number; losses: number; ties: number } | null; possessionPerGame: number | null; values: Record<string, number | null> }[];
+}
+export interface NflStandingRow {
+  team: NflTeamBrief | null; wins: number; losses: number; ties: number; pct: number | null; pointsFor: number; pointsAgainst: number; diff: number;
+  home: string; away: string; division: string; conference: string; streak: string | null; divisionRank: number | null; clinched: string | null;
+}
+export interface NflStandings { season: string | null; asOf: string | null; note: string; conferences: { name: string; divisions: { name: string; rows: NflStandingRow[] }[] }[] }
+export interface NflInjuryRow {
+  player: NflPlayerBrief; status: string; bodyPart: string | null; practice: string | null; rosterStatus: string | null;
+  injuredSince: string | null; statusSince: string | null;
+}
+export interface NflInjuries { available: boolean; updatedAt: string | null; note: string; teams: { team: NflTeamBrief | null; players: NflInjuryRow[] }[] }
+export interface NflPlayerView {
+  player: NflPlayerBrief; season: string | null; games: number; note: string;
+  groups: { key: string; label: string; columns: NflCol[]; values: Record<string, number | null> }[];
+  log: {
+    week: number; day: string; home: boolean; opponent: NflTeamBrief | null; eventId: string | null; result: 'W' | 'L' | 'T'; score: string; played: boolean; started: boolean;
+    line: Record<string, number | null>;
+  }[];
+  injury: (NflInjuryRow & { updatedAt: string }) | null;
+}
+export const getNflOverview = () => authGet<NflOverview>('/stats/nfl', null);
+export const getNflLeaders = () => authGet<NflLeaders>('/stats/nfl/leaders', null);
+export const getNflPlayers = (f: { group?: string; team?: string; q?: string; sort?: string; dir?: 'asc' | 'desc'; qualified?: 'true' | 'false'; offset?: number; limit?: number }) =>
+  authGet<NflPlayers>(`/stats/nfl/players${qs(f)}`, null);
+export const getNflPlayer = (id: string) => authGet<NflPlayerView>(`/stats/nfl/players/${encodeURIComponent(id)}`, null);
+export const getNflTeams = () => authGet<NflTeams>('/stats/nfl/teams', null);
+export const getNflStandings = () => authGet<NflStandings>('/stats/nfl/standings', null);
+export const getNflInjuries = (team?: string) => authGet<NflInjuries>(`/stats/nfl/injuries${qs({ team })}`, null);
 // Public: no account needed, so no Authorization header (a logged-out fan plays too). A GET:
 // checking guesses stores nothing.
 export async function postStatsPuzzleGuess(day: string, guesses: string[]): Promise<StatsPuzzleResult> {
