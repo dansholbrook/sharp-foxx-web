@@ -59,6 +59,7 @@ import {
   getMySquareBingoCard,
   getSquareBingoPoints,
   getSquareBingoResolution,
+  getSquareBingoLive,
   squareBingoPoints,
   squareBingoFourCorners,
   hasKickedOff,
@@ -69,6 +70,7 @@ import {
   EventDetail,
   EventWithVerification,
   SquareBingoCard,
+  SquareBingoLiveOn,
   SquareBingoPoints,
   SquareBingoResolution,
 } from '../../../api';
@@ -76,6 +78,7 @@ import { beforeCardLine, cardPointsLine } from '../../../square-bingo-points';
 import { cornerWords, fourCornersLine, liveBandText, resultsSource } from '../../../square-bingo-four-corners';
 import { exactSummary, SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns, SquareWins } from './square-card';
 import { fanError } from '../../../fan-error';
+import { liveBand } from '../../../square-bingo-live';
 import { Dealt } from './dealt';
 import { NextCard } from './next-card';
 
@@ -178,6 +181,23 @@ export default function SquareBingoPage() {
       cancelled = true;
     };
   }, [token, router, allowed, eventId]);
+
+  // LIVE SQUARE BINGO (2026-12-30): while the game is on and the fan holds a card, the card's
+  // live layer (GET .../cards/:id/live) on the same 30s beat. Display only. While the API's
+  // switch is off it answers { enabled: false }, `live` stays null and the page draws exactly
+  // what it drew before. A failed read keeps the last answer; the band's own "paused" covers a
+  // feed that stopped. Fans read our table, never the feed: no request here reaches the school.
+  const [live, setLive] = useState<SquareBingoLiveOn | null>(null);
+  const liveOn = card !== null && event !== null && phaseOf(event, resolution) === 'live';
+  const cardId = card?.id ?? null;
+  useEffect(() => {
+    if (!liveOn || !token || !cardId) { setLive(null); return; }
+    let cancelled = false;
+    const read = () => getSquareBingoLive(token, cardId).then((v) => { if (!cancelled) setLive(v.enabled ? v : null); }, () => {});
+    void read();
+    const timer = setInterval(read, LIVE_POLL_MS);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [liveOn, token, cardId]);
 
   // While the game is in play, re-read the EVENT so the page reaches final by
   // itself. Never the card, never the resolution.
@@ -376,10 +396,22 @@ export default function SquareBingoPage() {
         <>
           {/* Renders nothing unless the API says remind (unverified, before the half). */}
           <VerifyReminder token={token} verification={event.verification} />
-          {phase === 'live' && (
+          {phase === 'live' && !live && (
             <p className="sqb-band sqb-band--live">
               {liveBandText(fourCorners)}
             </p>
+          )}
+          {phase === 'live' && live && (() => {
+            const b = liveBand(live);
+            return (
+              <div className={`sqb-band sqb-band--livefeed sqb-band--livefeed-${b.tone}`} role="status" aria-live="polite">
+                <p className="sqb-livefeed__title">{b.title}</p>
+                <p className="sqb-livefeed__text">{b.text}</p>
+              </div>
+            );
+          })()}
+          {phase === 'live' && live?.fiveInARow && (
+            <p className="sqb-band sqb-band--fiveso" role="status">{live.message ?? 'Five in a row so far!'} Live, not final: the final box score decides.</p>
           )}
           {/* How a square counts, shown while the fan checks it against the scoreboard --
               before it settles, not after. A numeric square needs no note: its words say
@@ -457,12 +489,12 @@ export default function SquareBingoPage() {
           )}
 
           <div className="sqb-card">
-            <SquareCard card={card} resolution={resolution} phase={phase} selected={selected} onSelect={setSelected} />
-            <SquareDetail card={card} resolution={resolution} phase={phase} selected={selected} />
+            <SquareCard card={card} resolution={resolution} phase={phase} selected={selected} onSelect={setSelected} live={live} />
+            <SquareDetail card={card} resolution={resolution} phase={phase} selected={selected} live={live} teams={{ home, away }} />
           </div>
 
           <SquarePatterns card={card} resolution={resolution} phase={phase} />
-          <SquareList card={card} resolution={resolution} phase={phase} />
+          <SquareList card={card} resolution={resolution} phase={phase} live={live} teams={{ home, away }} />
 
           <p className="sqb-fineprint">
             <Link href="/arena/square-bingo">All my bingo cards</Link>

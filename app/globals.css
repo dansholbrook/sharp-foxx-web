@@ -26733,3 +26733,37 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
   font-size: 0.88rem;
 }
 .sqb-closed__next .sqb-entry__cta { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* ==========================================================================
+   LIVE SQUARE BINGO (2026-12-30) -- square-card.tsx / page.tsx with the API's live layer on
+   (SQUARE_BINGO_LIVE_ENABLED). Display only: a LIT square is "live, not final", so it is a tint
+   and a border, never the solid fill a final hit wears (.sqb-cell--hit). The band's title uses
+   --sf-live because it says LIVE; paused and halftime are plain. Off, none of these classes is
+   drawn and the card is exactly as before.
+   ========================================================================== */
+.sqb-cell--lit {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.22);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 600;
+}
+.sqb-cell__count {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.sqb-cell--lit .sqb-cell__count { color: var(--text); }
+.sqb-list__item--lit .sqb-list__state { color: var(--accent); }
+.sqb-band--livefeed { display: flex; flex-direction: column; gap: 2px; }
+.sqb-livefeed__title { margin: 0; font-weight: 700; font-size: 0.9rem; }
+.sqb-livefeed__text { margin: 0; font-size: 0.84rem; color: var(--muted); }
+.sqb-band--livefeed-live .sqb-livefeed__title { color: var(--sf-live, var(--accent)); }
+.sqb-band--livefeed-paused { border-color: var(--border-strong); }
+.sqb-band--livefeed-paused .sqb-livefeed__title { color: var(--text); }
+.sqb-band--fiveso {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.12);
+  font-weight: 600;
+}

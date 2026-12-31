@@ -8800,6 +8800,33 @@ export const getSquareBingoCard = (token: string, id: string) =>
 export const getSquareBingoResolution = (token: string, id: string) =>
   authGet<SquareBingoResolved>(`${squareBingoCardPath(id)}/resolution`, token);
 
+// LIVE SQUARE BINGO (API live-bingo/live-card.ts LiveCardView): during a Sidearm game, which
+// squares the school's live stats have lit, progress on counts, and where the game is. DISPLAY
+// ONLY -- never a result: the card is graded from the final box score as before. While the API's
+// SQUARE_BINGO_LIVE_ENABLED is off the answer is { enabled: false } and the page is unchanged.
+export type SquareBingoLiveStatus = 'waiting' | 'live' | 'halftime' | 'paused' | 'game-over';
+export interface SquareBingoLiveCell {
+  index: number;
+  lit: boolean;                                   // two accepted reads agree it has happened
+  waitsFor: 'final' | 'four-corners' | null;      // can still change until the final / shown by Four Corners
+  current?: number; target?: number; unit?: string; leader?: string;
+}
+export interface SquareBingoLiveOn {
+  enabled: true;
+  status: SquareBingoLiveStatus;
+  label: 'Live, not final';
+  lastUpdateAt: string | null;
+  lastReadAt: string | null;
+  period: number | null; clockS: number | null;
+  score: { home: number; away: number } | null;
+  cells: SquareBingoLiveCell[];
+  fiveInARow: boolean;
+  message: string | null;
+}
+export type SquareBingoLive = SquareBingoLiveOn | { enabled: false };
+export const getSquareBingoLive = (token: string, id: string) =>
+  authGet<SquareBingoLive>(`${squareBingoCardPath(id)}/live`, token);
+
 // ---- Rendering helpers -----------------------------------------------------
 
 export const SQUARE_BINGO_FREE_INDEX = 12;

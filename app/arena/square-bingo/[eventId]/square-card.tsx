@@ -43,10 +43,21 @@ import {
   squareBingoFourCorners,
   SquareBingoCard,
   SquareBingoCellResult,
+  SquareBingoLiveCell,
+  SquareBingoLiveOn,
   SquareBingoResolution,
   SquareBingoSquareCell,
 } from '../../../api';
 import { cornerMark, cornerWords, fourCornersLegendNote, resultsSource } from '../../../square-bingo-four-corners';
+import { liveCellWords, progressShort, progressWords } from '../../../square-bingo-live';
+
+// LIVE SQUARE BINGO (2026-12-30): while the game is on and the API's live layer is switched on,
+// `live` carries which squares the school's live stats have lit and the counts so far. Display
+// only: a lit square is "live, not final", never a result. null (the switch off, or no answer)
+// draws the card exactly as before, hatched slot and all.
+type LiveMap = Map<number, SquareBingoLiveCell> | null;
+const liveMapOf = (phase: SquareCardPhase, live: SquareBingoLiveOn | null | undefined): LiveMap =>
+  phase === 'live' && live ? new Map(live.cells.map((c) => [c.index, c])) : null;
 
 // What the page knows about the game, as the card must render it.
 //   pretip   before tip-off: nothing to show but the squares
@@ -144,14 +155,17 @@ export function SquareCard({
   phase,
   selected,
   onSelect,
+  live,
 }: {
   card: SquareBingoCard;
   resolution: SquareBingoResolution | null;
   phase: SquareCardPhase;
   selected: number | null;
   onSelect: (index: number | null) => void;
+  live?: SquareBingoLiveOn | null;
 }) {
   const settled = phase === 'final' ? resolution : null;
+  const lm = liveMapOf(phase, live);
   const online = cellsOnCompletedLines(card, settled);
   // FOUR CORNERS AT HALFTIME: a decided corner shows its halftime result from the break on
   // -- the server's, never worked out here. At the final the resolution carries the same
@@ -175,6 +189,7 @@ export function SquareCard({
           'sqb-cell',
           r ? `sqb-cell--${r.result}` : '',
           phase === 'live' ? 'sqb-cell--live' : '',
+          lm?.get(cell.index)?.lit ? 'sqb-cell--lit' : '',
           online.has(cell.index) ? 'sqb-cell--online' : '',
           cell.corner ? 'sqb-cell--corner' : '',
           selected === cell.index ? 'sqb-cell--selected' : '',
@@ -183,7 +198,11 @@ export function SquareCard({
         ]
           .filter(Boolean)
           .join(' ');
-        const state = r ? resultWords(r, card.pushesFill, cell.exactFill) : fcc ? `Four Corners: ${cornerWords(fcc)}.` : phaseWords(phase);
+        const lc = lm?.get(cell.index);
+        const lp = lm ? progressWords(lc) : null;
+        const state = r ? resultWords(r, card.pushesFill, cell.exactFill) : fcc ? `Four Corners: ${cornerWords(fcc)}.`
+          : lm ? `${liveCellWords(lc)}${lp ? `. ${lp}` : ''}` : phaseWords(phase);
+        const short = lm ? progressShort(lc) : null;
         return (
           <button
             key={cell.index}
@@ -200,7 +219,8 @@ export function SquareCard({
                 confirmed daub (sharp-foxx-api docs/square-bingo/FINDINGS.md §19). Nothing feeds
                 it yet, so it is hatched rather than absent: the live state is
                 designed, visibly unimplemented, and will not be retrofitted. */}
-            {phase === 'live' && <span className="sqb-cell__slot" aria-hidden="true" />}
+            {phase === 'live' && !lm && <span className="sqb-cell__slot" aria-hidden="true" />}
+            {lm && short && <span className="sqb-cell__count" aria-hidden="true">{short}</span>}
           </button>
         );
       })}
@@ -216,13 +236,18 @@ export function SquareDetail({
   resolution,
   phase,
   selected,
+  live,
+  teams,
 }: {
   card: SquareBingoCard;
   resolution: SquareBingoResolution | null;
   phase: SquareCardPhase;
   selected: number | null;
+  live?: SquareBingoLiveOn | null;
+  teams?: { home: string; away: string };
 }) {
   const cell = selected === null ? null : card.cells[selected];
+  const lm = liveMapOf(phase, live);
   const fc = squareBingoFourCorners(card.fourCorners);
   if (!cell || cell.free) {
     return (
@@ -238,8 +263,11 @@ export function SquareDetail({
     <section className="sqb-detail" aria-live="polite">
       <p className="sqb-detail__text">{cell.text}</p>
       <p className={`sqb-detail__state${r ? ` sqb-detail__state--${r.result}` : ''}`}>
-        {r ? resultWords(r, card.pushesFill, cell.exactFill) : fcc ? cornerWords(fcc) : phaseWords(phase)}
+        {r ? resultWords(r, card.pushesFill, cell.exactFill) : fcc ? cornerWords(fcc) : lm ? liveCellWords(lm.get(cell.index)) : phaseWords(phase)}
       </p>
+      {lm && !fcc && progressWords(lm.get(cell.index), teams) && (
+        <p className="sqb-detail__meta">So far: {progressWords(lm.get(cell.index), teams)}</p>
+      )}
       {fcc ? (
         <p className="sqb-detail__meta">
           {fc?.kind === 'naia'
@@ -264,12 +292,17 @@ export function SquareList({
   card,
   resolution,
   phase,
+  live,
+  teams,
 }: {
   card: SquareBingoCard;
   resolution: SquareBingoResolution | null;
   phase: SquareCardPhase;
+  live?: SquareBingoLiveOn | null;
+  teams?: { home: string; away: string };
 }) {
   const squares = card.cells.filter((c): c is SquareBingoSquareCell => !c.free);
+  const lm = liveMapOf(phase, live);
   const fc = squareBingoFourCorners(card.fourCorners);
   const fcAt = (i: number) => (fc?.rule === 'halftime' ? fc.corners.find((c) => c.index === i && c.result !== null) ?? null : null);
   return (
@@ -281,13 +314,20 @@ export function SquareList({
           const row = Math.floor(cell.index / 5) + 1;
           const col = (cell.index % 5) + 1;
           return (
-            <li key={cell.index} className={`sqb-list__item${r ? ` sqb-list__item--${r.result}` : ''}`}>
+            <li key={cell.index} className={`sqb-list__item${r ? ` sqb-list__item--${r.result}` : ''}${!r && lm?.get(cell.index)?.lit ? ' sqb-list__item--lit' : ''}`}>
               <span className="sqb-list__pos">
                 Row {row}, square {col}
               </span>
               <span className="sqb-list__text">{cell.text}</span>
               {r ? <span className="sqb-list__state">{resultWords(r, card.pushesFill, cell.exactFill)}</span>
-                : fcAt(cell.index) && <span className="sqb-list__state">Four Corners: {cornerWords(fcAt(cell.index)!)}</span>}
+                : fcAt(cell.index) ? <span className="sqb-list__state">Four Corners: {cornerWords(fcAt(cell.index)!)}</span>
+                : lm && (lm.get(cell.index)?.lit || progressWords(lm.get(cell.index), teams)) && (
+                  <span className="sqb-list__state">
+                    {lm.get(cell.index)?.lit ? 'Lit, live, not final' : ''}
+                    {lm.get(cell.index)?.lit && progressWords(lm.get(cell.index), teams) ? ' · ' : ''}
+                    {progressWords(lm.get(cell.index), teams) ?? ''}
+                  </span>
+                )}
             </li>
           );
         })}
