@@ -1,0 +1,184 @@
+'use client';
+
+// ============================================================================
+// STATS (/stats, 2026-12-30) -- the Stats section's home, behind STATS_HUB_ENABLED. Open to
+// logged-out visitors (public-paths.ts BROWSE), on the new look.
+//
+//   1. A sport picker (only sports with real stats: GET /stats/hub) and a search box.
+//   2. Signed in: Your Stats -- the players and teams the fan follows (last game, whether
+//      they play today, hot or cold) and their saved comparisons. Signed out: last night's
+//      best games instead.
+//   3. For the sport chosen below the picker: tonight's best matchups, stat leaders, and
+//      who's hot and cold, each with the rule it uses.
+// Off, or no sport with stats: the not-found page. Facts only: never who to pick.
+// ============================================================================
+
+import { FormEvent, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { notFound, useRouter } from 'next/navigation';
+import { useAuth } from '../auth-context';
+import { deleteComparison, etDateTime, getStatsMine, getStatsOverview, StatsMine, StatsOverview } from '../api';
+import { gamesWord, one, shortDate, siteWord, useStatsHub } from './stats-data';
+import { HotColdList, LastNightList, LeaderCards, MatchupList, Spotlight } from './stats-lists';
+
+function SearchBox() {
+  const router = useRouter();
+  const [q, setQ] = useState('');
+  const go = (e: FormEvent) => { e.preventDefault(); if (q.trim().length >= 2) router.push(`/search?q=${encodeURIComponent(q.trim())}`); };
+  return (
+    <form className="stats-search" role="search" onSubmit={go}>
+      <label className="sr-only" htmlFor="stats-q">Search players, teams and games</label>
+      <input id="stats-q" type="search" className="stats-search__input" placeholder="Players, teams, games" value={q} onChange={(e) => setQ(e.target.value)} />
+      <button type="submit" className="stats-search__btn">Search</button>
+    </form>
+  );
+}
+
+function YourStats({ token }: { token: string }) {
+  const [mine, setMine] = useState<StatsMine | null | undefined>(undefined);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    getStatsMine(token).then((m) => { if (live) setMine(m); }).catch((e) => { if (live) { setMine(null); setErr(String(e?.message ?? e)); } });
+    return () => { live = false; };
+  }, [token]);
+  if (mine === undefined) return <section className="stats-card"><p className="pubhome-muted">Loading your stats…</p></section>;
+  if (!mine) return <section className="stats-card"><p className="error">Your stats didn&apos;t load: {err}</p></section>;
+  const none = mine.players.length === 0 && mine.teams.length === 0;
+  const remove = (id: string) => deleteComparison(token, id).then(() => setMine({ ...mine, comparisons: mine.comparisons.filter((c) => c.id !== id) })).catch((e) => setErr(String(e?.message ?? e)));
+  return (
+    <section className="stats-card stats-mine" aria-labelledby="stats-mine-h">
+      <h2 id="stats-mine-h" className="stats-h2">Your Stats</h2>
+      {err && <p className="error">{err}</p>}
+      {none && <p className="pubhome-muted">Follow a player from their page, or a team, and their last game and tonight&apos;s game show here.</p>}
+      {mine.players.length > 0 && (
+        <ul className="stats-mine__list">
+          {mine.players.map((p) => (
+            <li key={p.id} className="stats-mine__row">
+              <div className="stats-mine__who">
+                <Link href={`/players/${p.id}`} className="stats-strong">{p.name}</Link>
+                {p.team && <span className="stats-dim"> · {p.team.name}</span>}
+                {p.form === 'hot' && <span className="stats-tag stats-tag--hot">Hot</span>}
+                {p.form === 'cold' && <span className="stats-tag stats-tag--cold">Cold</span>}
+              </div>
+              {p.lastGame && (
+                <div className="stats-mine__last">
+                  Last game: <Link href={`/games/${p.lastGame.eventId}#box-score`}>{p.lastGame.points} pts, {p.lastGame.rebounds} reb, {p.lastGame.assists} ast {siteWord(p.lastGame.site)} {p.lastGame.opponent}</Link>
+                  <span className="stats-dim"> · {shortDate(p.lastGame.date)}</span>
+                </div>
+              )}
+              {p.season && <div className="stats-dim">Season: {one(p.season.points)} pts over {gamesWord(p.season.games)}</div>}
+              {p.tonight && <div className="stats-mine__tonight">Plays today: <Link href={`/games/${p.tonight.eventId}`}>{p.tonight.site ? siteWord(p.tonight.site) : p.tonight.home ? 'vs' : 'at'} {p.tonight.opponent}</Link>{!p.tonight.startTimeTba && <> · {etDateTime(p.tonight.scheduledAt, { hour: 'numeric', minute: '2-digit', zone: true })}</>}</div>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {mine.teams.length > 0 && (
+        <ul className="stats-mine__list">
+          {mine.teams.map((t) => (
+            <li key={t.id} className="stats-mine__row">
+              <div className="stats-mine__who"><Link href={`/teams/${t.id}`} className="stats-strong">{t.name}</Link></div>
+              {t.lastGame && <div className="stats-mine__last">Last game: <Link href={`/games/${t.lastGame.eventId}`}>{t.lastGame.result} {siteWord(t.lastGame.site)} {t.lastGame.opponent}</Link><span className="stats-dim"> · {shortDate(t.lastGame.date)}</span></div>}
+              {t.tonight && <div className="stats-mine__tonight">Plays today: <Link href={`/games/${t.tonight.eventId}`}>{t.tonight.site ? siteWord(t.tonight.site) : t.tonight.home ? 'vs' : 'at'} {t.tonight.opponent}</Link></div>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {mine.players.some((p) => p.form) && <p className="stats-rule">{mine.formRule}</p>}
+      {mine.comparisons.length > 0 && (
+        <>
+          <h3 className="stats-h3">Saved comparisons</h3>
+          <ul className="stats-saved">
+            {mine.comparisons.map((c) => (
+              <li key={c.id}>
+                <Link href={`/stats/compare/${c.kind}?a=${c.a.id}&b=${c.b.id}`}>{c.a.name} vs {c.b.name}</Link>
+                <button type="button" className="stats-linkbtn" onClick={() => remove(c.id)} aria-label={`Remove ${c.a.name} vs ${c.b.name}`}>Remove</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function StatsHome() {
+  const hub = useStatsHub();
+  const { token } = useAuth();
+  const [slug, setSlug] = useState<string | null>(null);
+  const [ov, setOv] = useState<StatsOverview | null | undefined>(undefined);
+  const [err, setErr] = useState<string | null>(null);
+  const sport = hub ? hub.sports.find((s) => s.slug === slug) ?? hub.sports[0] : null;
+
+  useEffect(() => {
+    if (!sport) return;
+    let live = true;
+    setOv(undefined);
+    getStatsOverview(sport.slug).then((o) => { if (live) setOv(o); }).catch((e) => { if (live) { setOv(null); setErr(String(e?.message ?? e)); } });
+    return () => { live = false; };
+  }, [sport?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (hub === null) notFound();
+  if (hub === undefined) return <main className="stats-page"><p className="pubhome-muted">Loading…</p></main>;
+
+  const switcher = hub.sports.length > 1 && (
+    <div className="stats-switch" role="tablist" aria-label="Sport shown below">
+      {hub.sports.map((s) => (
+        <button key={s.slug} type="button" role="tab" aria-selected={s.slug === sport!.slug} className="stats-switch__tab" onClick={() => setSlug(s.slug)}>{s.shortLabel}</button>
+      ))}
+    </div>
+  );
+  return (
+    <main className="stats-page stats-home">
+      <header className="stats-head">
+        <h1 className="stats-h1">Stats</h1>
+        <SearchBox />
+      </header>
+
+      {/* The sport shown below, then its night: the biggest performance up top, big numbers in
+          the team's colors, and the leaders as cards (2026-12-30, second pass). */}
+      {switcher}
+      {ov === undefined && <p className="pubhome-muted">Loading {sport!.shortLabel}…</p>}
+      {ov === null && <p className="error">{err}</p>}
+      {ov?.spotlight && <Spotlight s={ov.spotlight} />}
+      {/* Signed in: the fan's own players and teams straight after the night's best. */}
+      {token && <YourStats token={token} />}
+      {ov && ov.leaders.boards.some((b) => b.rows.length > 0) && <LeaderCards boards={ov.leaders.boards} sport={ov.sport.slug} season={ov.leaders.season} rule={ov.leaders.boards[0]?.rule} />}
+
+      {ov && (
+        <div className="stats-grid">
+          {!token && ov.lastNight.games.length > 0 && (
+            <section className="stats-card" aria-labelledby="ln-h">
+              <h2 id="ln-h" className="stats-h2">Last night&apos;s best games</h2>
+              <LastNightList data={ov.lastNight} />
+            </section>
+          )}
+          {ov.matchups.games.length > 0 && (
+            <section className="stats-card" aria-labelledby="mu-h">
+              <h2 id="mu-h" className="stats-h2">Today&apos;s matchups</h2>
+              <MatchupList data={ov.matchups} />
+            </section>
+          )}
+          {(ov.hot.length > 0 || ov.cold.length > 0) && (
+            <section className="stats-card stats-card--wide" aria-labelledby="hc-h">
+              <h2 id="hc-h" className="stats-h2">Who&apos;s hot and cold</h2>
+              <HotColdList hot={ov.hot} cold={ov.cold} />
+              <p className="stats-rule">{ov.hotColdRule}</p>
+            </section>
+          )}
+        </div>
+      )}
+
+      <nav className="stats-sports" aria-label="Every sport with stats">
+        {hub.sports.map((s) => (
+          <Link key={s.slug} href={`/stats/${s.slug}`} className="stats-sport">
+            <span className="stats-sport__name">{s.label}</span>
+            <span className="stats-sport__meta">{s.season} season · {s.players.toLocaleString('en-US')} players · {s.teams} teams</span>
+            <span className="stats-sport__go">Leaders, teams, players, game finder ›</span>
+          </Link>
+        ))}
+      </nav>
+      <p className="stats-foot">From the box scores we store. <Link href="/stats/compare/players">Compare players</Link> · <Link href="/stats/compare/teams">Compare teams</Link></p>
+    </main>
+  );
+}

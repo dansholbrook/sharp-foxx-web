@@ -48,6 +48,7 @@
 // other sport render nothing -- not a heading over an empty shell.
 // ============================================================================
 
+import Link from 'next/link';
 import { ProviderBoxScore, ProviderBoxSide, ProviderBoxStats } from './api';
 import { PlayerName } from './player-name';
 
@@ -102,14 +103,14 @@ function SideTable({ side, provider, note, display }: { side: ProviderBoxSide; p
   if (!side.totalsPublished) {
     return (
       <div className="boxscore__side">
-        <h3 className="boxscore__team">{team}</h3>
+        <h3 className="boxscore__team"><Link href={`/teams/${side.teamId}`} className="boxscore__teamlink">{team}</Link></h3>
         <p className="boxscore__unpublished">{provider} published no player lines and no team totals for {team} in this game.</p>
       </div>
     );
   }
   return (
     <div className="boxscore__side">
-      <h3 className="boxscore__team">{team}</h3>
+      <h3 className="boxscore__team"><Link href={`/teams/${side.teamId}`} className="boxscore__teamlink">{team}</Link></h3>
       {note && <p className="boxscore__unpublished">{note}</p>}
       {minutes && <p className="boxscore__unpublished">{minutes}</p>}
       <div className="boxscore__scroll">

@@ -15,6 +15,7 @@ import { usePoints } from './points-context';
 import { NotificationBell } from './notifications-context';
 import { isNavCurrent, navLinksFor } from './roles';
 import { useNightlyLeaders } from './leaders/leaders-data';
+import { useStatsHub } from './stats/stats-data';
 import {
   getMasseyImportStatus, getNilReviewQueue, getReviewQueue, getSettleStatus,
   getIngestStatus, MASSEY_REVIEW_CHANGED, points, SETTLE_REVIEW_CHANGED,
@@ -375,7 +376,8 @@ export function AppNav() {
   }
 
   const leaders = useNightlyLeaders();
-  const { sections, console: consoleLinks } = navLinksFor(user?.roles ?? [], { leaders: !!leaders });
+  const statsHub = useStatsHub();
+  const { sections, console: consoleLinks } = navLinksFor(user?.roles ?? [], { leaders: !!leaders, stats: !!statsHub });
 
   // Badge the Review link with the queue count. One best-effort fetch per page
   // view (no polling); a failure or an empty queue simply shows no badge. Only

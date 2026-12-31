@@ -26,6 +26,8 @@ const BROWSE: RegExp[] = [
   /^\/play\/game\/[^/]+$/, // one game explained (play/game/[slug]), 2026-12-30: where a closed tile goes
   /^\/leaders$/,         // Nightly Leaders (leaders/page.tsx), 2026-12-29
   /^\/search$/,          // the header search's full results (search/page.tsx), 2026-12-30
+  /^\/stats(\/[^/]+)?$/, // the Stats section (stats/), 2026-12-30, behind STATS_HUB_ENABLED
+  /^\/stats\/compare\/(players|teams)$/,
   /^\/players\/[^/]+$/,  // a provider player's page, open since 2026-12-29 (noindex: players/[id]/layout.tsx)
 ];
 
@@ -76,6 +78,8 @@ const NEW_LOOK: RegExp[] = [
   /^\/profile$/,
   /^\/picks$/,
   /^\/search$/,
+  /^\/stats(\/[^/]+)?$/,
+  /^\/stats\/compare\/(players|teams)$/,
   /^\/(teams|schools|players|conferences|athletes|articles)\/[^/]+$/,
   /^\/account\/(notifications|password)$/,
 ];

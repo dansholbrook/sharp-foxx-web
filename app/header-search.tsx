@@ -94,6 +94,8 @@ export function HeaderSearch() {
     if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => (a <= 0 ? flat.length - 1 : a - 1)); }
   }
 
+  // /stats has its own big search box: one search on the page, not two (2026-12-30).
+  if (pathname === '/stats') return null;
   let n = -1;
   return (
     <div ref={box} className={`hsearch${panel ? ' hsearch--open' : ''}`}>

@@ -34,6 +34,9 @@ import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
 import { canAccess } from '../../roles';
 import { BackLink } from '../../back-link';
+import { useStatsTeam } from '../../stats/team-summary';
+import { teamTheme, themeVars } from '../../stats/stats-data';
+import { CompareWithLink, FollowPlayerButton, NextGamePlay, SPORT_OF_PLAYER_LEAGUE, StatsTrailFor } from '../../stats/stats-ui';
 import { etDateTime, getPlayer, PlayerGameRow, PlayerRecent, PlayerSeason, PlayerView, ProviderBoxStats } from '../../api';
 import { fanError } from '../../fan-error';
 
@@ -218,11 +221,11 @@ function RecentSection({ v, s, r }: { v: PlayerView; s: PlayerSeason; r: PlayerR
   return (
     <section className="card team-section">
       <span className="game-kicker">Form</span>
-      <h2 className="team-section__title">Last {r.games} games against the season</h2>
+      <h2 className="team-section__title">{r.games === 1 ? 'Last game' : `Last ${r.games} games`} against the season</h2>
       <p className="tseason__lead">{lead}</p>
       <table className="tseason__table precent__table">
         <thead>
-          <tr><th scope="col" /><th scope="col" className="tseason__num">Last {r.games}</th><th scope="col" className="tseason__num">Season</th><th scope="col"><span className="sr-only">Change</span></th></tr>
+          <tr><th scope="col" /><th scope="col" className="tseason__num">{r.games === 1 ? 'Last game' : `Last ${r.games}`}</th><th scope="col" className="tseason__num">Season</th><th scope="col"><span className="sr-only">Change</span></th></tr>
         </thead>
         <tbody>
           {rows.map((row) => (
@@ -238,7 +241,7 @@ function RecentSection({ v, s, r }: { v: PlayerView; s: PlayerSeason; r: PlayerR
       {r.minutesGames < r.games && (
         <p className="tseason__foot">Minutes over {games(r.minutesGames)} of the {r.games}: in the others the team&apos;s minutes don&apos;t add up, so they are withheld.</p>
       )}
-      <p className="tseason__foot">▲ higher and ▼ lower in the last {r.games} than over the season.</p>
+      <p className="tseason__foot">▲ higher and ▼ lower in the {r.games === 1 ? 'last game' : `last ${r.games}`} than over the season.</p>
     </section>
   );
 }
@@ -331,6 +334,9 @@ export default function PlayerPage() {
     if (allowed) load(token);
   }, [token, allowed, load]);
 
+  // The team's colors on the header while Stats is on (2026-12-30), checked for reading.
+  const statsTeam = useStatsTeam(view?.team?.id ?? null);
+  const theme = statsTeam ? teamTheme(statsTeam.colors) : null;
   if (!token && !anonymousOk) return null;
   if (!allowed) return <AccessDenied />;
   // Back the way the person came; with no in-app history, the player's team page
@@ -346,7 +352,9 @@ export default function PlayerPage() {
   return (
     <main className="feed-home team-page">
       {back}
-      <section className="card team-section">
+      {/* The Stats trail (2026-12-30), only while the Stats section is on. */}
+      <StatsTrailFor sport={SPORT_OF_PLAYER_LEAGUE[p.league] ?? null} team={view.team} player={p.name} />
+      <section className={`card team-section${theme?.own ? ' phead--team' : ''}`} style={theme?.own ? themeVars(theme) : undefined}>
         <span className="game-kicker">{LEAGUE_LABEL[p.league] ?? p.league}</span>
         <h1 className="team-section__title">{p.name}</h1>
         <p className="tseason__lead">
@@ -357,14 +365,20 @@ export default function PlayerPage() {
           <p className="tseason__foot">Team shown is the team of the most recent game.</p>
         ) : null}
         {missingLine(view) && <p className="pmissing" role="note">{missingLine(view)}</p>}
+        <div className="stats-actions">
+          <FollowPlayerButton token={token} playerId={p.id} />
+          {SPORT_OF_PLAYER_LEAGUE[p.league] && <CompareWithLink kind="players" a={p.id} />}
+        </div>
       </section>
+      <NextGamePlay token={token} teamId={view.team?.id ?? null} />
       {view.season ? <SeasonSection v={view} s={view.season} /> : (
         <section className="card team-section">
           <span className="game-kicker">Season</span>
           <p className="tseason__note">{view.seasonNote}</p>
         </section>
       )}
-      {view.season && view.recent && <RecentSection v={view} s={view.season} r={view.recent} />}
+      {/* One game played: last game against the season compares a game with itself, so not shown. */}
+      {view.season && view.recent && view.season.games > 1 && <RecentSection v={view} s={view.season} r={view.recent} />}
       <GameLog v={view} />
     </main>
   );

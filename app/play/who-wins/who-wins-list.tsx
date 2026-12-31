@@ -12,6 +12,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { WhoWinsGame, WhoWinsList as List } from '../../api';
 import { WhoWinsPick } from '../who-wins-pick';
+import { CompareGameLink } from '../../stats/stats-ui';
 import { leagueWord, pts, tipWords } from '../game-list';
 
 function leftWords(left: number, perDay: number): string {
@@ -27,6 +28,7 @@ function GameRow({ token, g, now, out, onPicked }: {
     <p className="glist-when wwlist-when">
       {tipWords(g.scheduledAt, g.startTimeTba, now)} · {leagueWord(g.league)}
       <Link href={`/games/${encodeURIComponent(g.eventId)}`} className="wwlist-game">Game page</Link>
+      <CompareGameLink eventId={g.eventId} className="wwlist-game" />
     </p>
   );
   const plain = (line: string) => (

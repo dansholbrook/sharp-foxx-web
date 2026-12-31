@@ -33,7 +33,7 @@ function Row({ r, stat }: { r: LeaderRow; stat: LeaderStat }) {
       <span className="lead-who">
         <Link href={`/players/${r.player.id}`} className="lead-player">{r.player.name}</Link>
         <span className="lead-meta">
-          <span className="lead-team">{r.team.name}</span>{' '}
+          <Link href={`/teams/${r.team.id}`} className="lead-team">{r.team.name}</Link>{' '}
           <Link href={`/games/${r.eventId}`} className="lead-opp">{opponentWords(r)}</Link>
           {r.minutes !== null && <span className="lead-min"> · {r.minutes} min</span>}
         </span>

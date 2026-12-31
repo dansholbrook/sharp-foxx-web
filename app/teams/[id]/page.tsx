@@ -22,6 +22,9 @@ import { FollowButton } from '../../follow-button';
 import { BackLink } from '../../back-link';
 import { SocialLinksRow } from '../../social-links';
 import { TeamSeason } from '../../team-season';
+import { CompareWithLink, NextGamePlay, sportOfTeam, StatsTrailFor } from '../../stats/stats-ui';
+import { StatsTeamSummaryCard, useStatsTeam } from '../../stats/team-summary';
+import { teamTheme, themeVars } from '../../stats/stats-data';
 import {
   getTeamSeason,
   TeamSeasonView,
@@ -354,6 +357,9 @@ export default function TeamPage() {
   // so a failure costs these sections, not the page -- and SAYS so (seasonError)
   // rather than leaving the page looking like a team with no season.
   const [season, setSeason] = useState<TeamSeasonView | null>(null);
+  // While Stats is on (2026-12-30): record, points, last 5 and top players lead the page, in the team's colors.
+  const statsTeam = useStatsTeam(id);
+  const statsTheme = statsTeam ? teamTheme(statsTeam.colors) : null;
   const [seasonError, setSeasonError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -541,6 +547,8 @@ export default function TeamPage() {
     <main className="feed-home team-page">
       {/* Teams live on Discover, which needs a session; logged out, the section is Games. */}
       <BackLink fallbackHref={token ? '/discover?tab=teams' : '/games'} fallbackLabel={token ? 'teams' : 'games'} />
+      {/* The Stats trail (2026-12-30), only while the Stats section is on. */}
+      {team && <StatsTrailFor sport={sportOfTeam(team)} team={{ id: team.id, name: teamHeading(team) }} />}
 
       {loading && <div className="card muted">Loading team…</div>}
       {error && <div className="error">{fanError(error)}</div>}
@@ -561,7 +569,7 @@ export default function TeamPage() {
           {/* No team logos exist yet — a branded gradient banner stands in.
               Logo upload is a future enhancement (a media purpose + a column). */}
           <section className="team-hero">
-            <div className="team-banner team-banner--fallback">
+            <div className={`team-banner team-banner--fallback${statsTheme?.own ? ' team-banner--team' : ''}`} style={statsTheme?.own ? themeVars(statsTheme) : undefined}>
               <span className="team-banner__monogram" aria-hidden="true">
                 {initialsOf(teamHeading(team))}
               </span>
@@ -597,9 +605,13 @@ export default function TeamPage() {
               <SocialLinksRow links={team.socialLinks} />
               {/* Following needs a session, and the count behind the button is a
                   guarded read: signed in only. */}
-              {token && followEntry && (
-                <FollowButton entry={followEntry} className="team-follow" />
-              )}
+              {/* Follow and Compare side by side. */}
+              <div className="team-actions">
+                {token && followEntry && (
+                  <FollowButton entry={followEntry} className="team-follow" />
+                )}
+                {sportOfTeam(team) && <CompareWithLink kind="teams" a={team.id} />}
+              </div>
             </div>
           </section>
 
@@ -612,27 +624,38 @@ export default function TeamPage() {
               <p className="tseason__note">The season could not be loaded. Try again in a minute.</p>
             </section>
           )}
+          {statsTeam && <StatsTeamSummaryCard data={statsTeam} />}
+          {/* The Play buttons still open on this team's next game (2026-12-30). */}
+          <NextGamePlay token={token} teamId={team.id} />
           <TeamSeason view={season} team={teamHeading(team)} />
 
           {/* ---- STAT STRIP ---- */}
-          {!season?.available && (
+          {/* With the Stats summary above, a tile that would say 0 is dropped, and the strip
+              with it when all three would (2026-12-30). Without it, as before. */}
+          {!season?.available && (!statsTeam || finals.length > 0 || (token && (coverage.length > 0 || roster.length > 0))) && (
           <section className="team-stats">
+            {(!statsTeam || finals.length > 0) && (
             <div className="team-stat">
               <span className="team-stat__value">{finals.length}</span>
               <span className="team-stat__label">Games covered</span>
             </div>
+            )}
             {/* Articles and roster come from guarded reads a logged-out visitor
                 never makes -- a 0 there would be a claim, not a count. */}
             {token && (
               <>
+                {(!statsTeam || coverage.length > 0) && (
                 <div className="team-stat">
                   <span className="team-stat__value">{coverage.length}</span>
                   <span className="team-stat__label">Articles</span>
                 </div>
+                )}
+                {(!statsTeam || roster.length > 0) && (
                 <div className="team-stat">
                   <span className="team-stat__value">{roster.length}</span>
                   <span className="team-stat__label">On roster</span>
                 </div>
+                )}
               </>
             )}
           </section>

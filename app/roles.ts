@@ -36,7 +36,7 @@ interface NavItem {
   roles: Role[];
   group: NavGroup;
   // Shown only when the feature has something to show (navLinksFor's `available`).
-  needs?: 'leaders';
+  needs?: 'leaders' | 'stats';
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -58,6 +58,15 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Play',
     roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
     group: 'section',
+  },
+  // STATS (2026-12-30): the Stats section (stats/page.tsx), beside Play. Shown only while
+  // STATS_HUB_ENABLED is on and a sport has real stats (stats/stats-data.ts).
+  {
+    href: '/stats',
+    label: 'Stats',
+    roles: ['admin', 'regional_manager', 'field_rep', 'athlete', 'viewer'],
+    group: 'section',
+    needs: 'stats',
   },
   // MY GAMES (2026-12-29): every game the fan has a card, a pick or a square on
   // (/games/mine). Not for a field rep, whose bar leads with "Games I cover" (/my-games,
@@ -248,6 +257,7 @@ const PLAY_PAGES = /^\/(play|contests)(\/|$)|^\/arena(\/(?!call(\/|$))|$)/;
 export function isNavCurrent(href: string, pathname: string | null): boolean {
   if (!pathname) return false;
   if (href === '/play') return PLAY_PAGES.test(pathname);
+  if (href === '/stats') return /^\/stats(\/|$)/.test(pathname);
   return pathname === href;
 }
 
@@ -263,7 +273,7 @@ export interface NavLink {
 //
 // `console` is empty for every fan role, which is how nav.tsx knows not to
 // render the Console trigger at all — there is no such thing as an empty menu.
-export function navLinksFor(roles: string[], available: { leaders?: boolean } = {}): {
+export function navLinksFor(roles: string[], available: { leaders?: boolean; stats?: boolean } = {}): {
   sections: NavLink[];
   console: NavLink[];
 } {

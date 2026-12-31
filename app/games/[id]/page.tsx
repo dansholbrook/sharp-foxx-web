@@ -51,6 +51,7 @@ import { useWatchLiveGameEarn } from '../../earn-hooks';
 import { SignUpLink } from '../../sign-in-link';
 import { fanError } from '../../fan-error';
 import { PlayThisGame } from './play-this-game';
+import { CompareTeamsLink } from '../../stats/stats-ui';
 import { tipped, useTipClock } from '../../play/cards-open';
 
 // ---------------------------------------------------------------------------
@@ -1376,6 +1377,8 @@ export default function GamePage() {
                 </span>
               </div>
               <Scoreboard event={event} context={context} feed />
+              {/* Compare the two teams (2026-12-30), only while the Stats section is on. */}
+              <div className="stats-game-compare"><CompareTeamsLink a={event.awayTeamId} b={event.homeTeamId} /></div>
               {/* THE REP'S WAY IN FROM THE GAME (2026-12-29): staff only, and it shows only when
                   the API lets this person confirm (an admin, or the rep assigned to the game,
                   on a game with Four Corners cards). Self-hiding otherwise. */}
@@ -1531,6 +1534,7 @@ export default function GamePage() {
                 period={live ? pulse.period : null}
                 context={context}
               />
+              <div className="stats-game-compare"><CompareTeamsLink a={event.awayTeamId} b={event.homeTeamId} /></div>
               {isStaff && live && <HalftimeConfirmLink token={token} eventId={id} />}
               <PlayThisGame token={token} eventId={id} onRead={onPlayRead} onPicked={onPlayPicked} finalGame={event.status === 'final'}
                 pastStart={pastStart}
