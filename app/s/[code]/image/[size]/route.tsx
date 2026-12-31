@@ -2,11 +2,14 @@
 // /s/<code>/image/tall (1080x1920, for stories). The public page's link preview uses the
 // square one. Reads the creation without counting an open (no ev/d), so a preview fetched
 // by a messaging app or a social site is not counted as a visit.
+// Drawn once per creation and size, then reused (../picture-cache.ts); the creation itself is
+// still read on every request, so a deleted or taken-down one stops at once.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { getShareCreation } from '../../../../api';
 import { ART_PX, ArtSize, ShareArt } from '../../../share-art';
+import { cachedPicture, forgetPictures, pictureKey } from '../picture-cache';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,11 +29,22 @@ export async function GET(_req: Request, { params }: { params: { code: string; s
   try {
     c = await getShareCreation(params.code, null);
   } catch {
+    forgetPictures(params.code);
     return new Response('Not found', { status: 404 });
   }
-  const res = new ImageResponse(<ShareArt c={c} size={size} />, { ...ART_PX[size], fonts: await loadFonts() });
-  // A creation never changes once made; a take-down or delete must still reach phones and
-  // link previews quickly, so browsers keep the picture one minute at most.
-  res.headers.set('Cache-Control', 'public, max-age=60');
-  return res;
+  // Everything ShareArt draws, and nothing else (votes and counts are not drawn).
+  const key = pictureKey(c.code, size, [c.kind, c.title, c.snapshot, c.statsAsOf, c.by]);
+  const { bytes, drawn } = await cachedPicture(key, async () => {
+    const img = new ImageResponse(<ShareArt c={c} size={size} />, { ...ART_PX[size], fonts: await loadFonts() });
+    return img.arrayBuffer();
+  });
+  return new Response(bytes, {
+    headers: {
+      'Content-Type': 'image/png',
+      // A creation never changes once made; a take-down or delete must still reach phones
+      // and link previews quickly, so browsers keep the picture one minute at most.
+      'Cache-Control': 'public, max-age=60',
+      'X-Share-Picture': drawn ? 'drawn' : 'reused',
+    },
+  });
 }
