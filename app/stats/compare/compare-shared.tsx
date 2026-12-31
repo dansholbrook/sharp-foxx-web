@@ -1,5 +1,6 @@
 'use client';
 
+import { MakePictureButton } from '../../s/share-studio-on';
 // The two compare pages' shared pieces (2026-12-30): the row with its mark, the share link
 // and the Save button. A MARK SAYS WHICH NUMBER IS LARGER (or, for turnovers and points
 // allowed, smaller) -- never who is better or who to pick.
@@ -53,6 +54,8 @@ export function ShareAndSave({ token, kind, a, b, title }: { token: string | nul
       <button type="button" className="stats-go" onClick={share}>Share</button>
       <button type="button" className="stats-linkbtn" onClick={copy}>Copy link</button>
       {token && <button type="button" className="stats-linkbtn" onClick={save} disabled={saved}>{saved ? 'Saved' : 'Save to Your Stats'}</button>}
+      {/* Share Studio (SHARE_STUDIO_ENABLED): this pair as a picture fans can vote on. */}
+      <MakePictureButton query={{ kind: kind === 'players' ? 'compare_players' : 'compare_teams', a, b }} label="Make a picture" className="stats-linkbtn" />
       {msg && <span className="stats-dim" role="status">{msg}</span>}
     </div>
   );

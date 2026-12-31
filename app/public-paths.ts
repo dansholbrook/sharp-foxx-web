@@ -28,6 +28,8 @@ const BROWSE: RegExp[] = [
   /^\/search$/,          // the header search's full results (search/page.tsx), 2026-12-30
   /^\/stats(\/[^/]+)?$/, // the Stats section (stats/), 2026-12-30, behind STATS_HUB_ENABLED
   /^\/stats\/compare\/(players|teams)$/,
+  /^\/s\/[^/]+$/,        // a Share Studio creation (s/[code]), 2026-12-30, behind SHARE_STUDIO_ENABLED
+  /^\/share\/new$/,      // Share Studio's making page: a visitor sees what it is and Join free / Log in
   /^\/players\/[^/]+$/,  // a provider player's page, open since 2026-12-29 (noindex: players/[id]/layout.tsx)
 ];
 
@@ -80,6 +82,8 @@ const NEW_LOOK: RegExp[] = [
   /^\/search$/,
   /^\/stats(\/[^/]+)?$/,
   /^\/stats\/compare\/(players|teams)$/,
+  /^\/s\/[^/]+$/,        // Share Studio: a creation's public page and the making page
+  /^\/share\/new$/,
   /^\/(teams|schools|players|conferences|athletes|articles)\/[^/]+$/,
   /^\/account\/(notifications|password)$/,
 ];

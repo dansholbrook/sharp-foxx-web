@@ -1,4 +1,5 @@
 'use client';
+import { MakePictureButton } from '../s/share-studio-on';
 
 // ============================================================================
 // NIGHTLY LEADERS (/leaders, 2026-12-29) -- GET /leaders/nightly. Open to logged-out
@@ -122,6 +123,7 @@ export default function LeadersPage() {
         <header className="play-head">
           <h1 className="play-title">Leaders</h1>
           <p className="lead-sub">The top five in points, rebounds, assists and threes, from each night&rsquo;s box scores.</p>
+          <MakePictureButton query={{ kind: 'leaderboard', sport: 'nba' }} label="Make your own leaderboard" />
         </header>
         {data === undefined && <p className="pubhome-muted lead-loading" aria-live="polite">Loading leaders…</p>}
         {data && (

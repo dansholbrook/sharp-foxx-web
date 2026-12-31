@@ -1,5 +1,6 @@
 'use client';
 
+import { MakePictureButton } from '../../s/share-studio-on';
 // The team hub (/teams/[id]) — the fan surface that ties a team's games,
 // coverage, photos, and roster together. Open to every authenticated role incl.
 // viewers/fans (see roles.ts); reached by links (an athlete's affiliation line, a
@@ -612,6 +613,7 @@ export default function TeamPage() {
                   <FollowButton entry={followEntry} className="team-follow" />
                 )}
                 {sportOfTeam(team) && <CompareWithLink kind="teams" a={team.id} />}
+                {sportOfTeam(team) && <MakePictureButton query={{ kind: 'compare_teams', a: team.id }} label="Share" className="stats-linkbtn" />}
               </div>
             </div>
           </section>

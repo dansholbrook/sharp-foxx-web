@@ -75,6 +75,7 @@ import {
   SquareBingoResolution,
 } from '../../../api';
 import { beforeCardLine, cardPointsLine } from '../../../square-bingo-points';
+import { MakePictureButton } from '../../../s/share-studio-on';
 import { cornerWords, fourCornersLine, liveBandText, resultsSource } from '../../../square-bingo-four-corners';
 import { exactSummary, SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns, SquareWins } from './square-card';
 import { fanError } from '../../../fan-error';
@@ -456,6 +457,11 @@ export default function SquareBingoPage() {
             <p className={`sqb-band sqb-band--points${pointsLine.tone === 'won' ? ' sqb-band--points-won' : ''}`} role="status">
               {pointsLine.text}
             </p>
+          )}
+          {/* Share Studio (SHARE_STUDIO_ENABLED): a paid card can be a brag card. The API
+              checks again that it is this fan's own winning card. */}
+          {card && points?.state === 'paid' && (
+            <MakePictureButton query={{ kind: 'brag_bingo', card: card.id }} label="Brag about it" />
           )}
           {/* FOUR CORNERS AT HALFTIME (square-bingo-four-corners.ts): its rule, then at the
               break each corner's result in words. Shown whatever the phase: a halftime

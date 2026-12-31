@@ -1,4 +1,5 @@
 'use client';
+import { MakePictureButton } from '../../s/share-studio-on';
 
 // /stats/puzzle -- GUESS THE PLAYER (job 3, GUESS_PLAYER_ENABLED on the API). One puzzle a
 // day for everyone. The first clue is free; each wrong guess opens the next; six guesses.
@@ -117,6 +118,7 @@ export default function PuzzlePage() {
           <div className="puzzle-end__actions">
             <button type="button" className="pubhome-btn-primary" onClick={share}>{copied ? 'Copied' : 'Share your score'}</button>
             <Link href={`/players/${result.answer.id}`} className="pubhome-btn-ghost">See the stats</Link>
+            <MakePictureButton query={{ kind: 'brag_puzzle' }} label="Make a brag card" />
           </div>
           <p className="pubhome-muted">A new puzzle every day.</p>
         </section>

@@ -1,4 +1,6 @@
 'use client';
+import { useShareStudioOn } from '../s/share-studio-on';
+import { deleteShare, getMyShares, ShareMineItem } from '../api';
 
 // ============================================================================
 // STATS (/stats, 2026-12-30) -- the Stats section's home, behind STATS_HUB_ENABLED. Open to
@@ -98,7 +100,48 @@ function YourStats({ token }: { token: string }) {
           </ul>
         </>
       )}
+      <MyCreations token={token} />
     </section>
+  );
+}
+
+// MY CREATIONS (Share Studio, SHARE_STUDIO_ENABLED): what this fan made, with how it is
+// doing, and Delete. Hidden while Share Studio is off.
+function MyCreations({ token }: { token: string }) {
+  const on = useShareStudioOn();
+  const [items, setItems] = useState<ShareMineItem[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    getMyShares(token).then((r) => { if (live) setItems(r.creations); }).catch((e) => { if (live) setErr(String(e?.message ?? e)); });
+    return () => { live = false; };
+  }, [on, token]);
+  if (!on) return null;
+  const remove = (id: string) => {
+    if (!window.confirm('Delete this for good? Its link will stop working.')) return;
+    deleteShare(token, id).then(() => setItems((l) => (l ?? []).filter((x) => x.id !== id))).catch((e) => setErr(String(e?.message ?? e)));
+  };
+  return (
+    <div id="my-creations" className="stats-creations">
+      <h3 className="stats-h3">My creations</h3>
+      {err && <p className="error">{err}</p>}
+      {items && items.length === 0 && <p className="pubhome-muted">Nothing yet. Make a player card, a head to head or a top 5 to share.</p>}
+      {items && items.length > 0 && (
+        <ul className="stats-saved">
+          {items.map((c) => (
+            <li key={c.id}>
+              <Link href={`/s/${c.code}`}>{c.title}</Link>
+              <span className="stats-dim">
+                {c.takenDown ? ' · taken down' : ` · ${c.counts.opens} open${c.counts.opens === 1 ? '' : 's'} · ${c.counts.shares} share${c.counts.shares === 1 ? '' : 's'}${c.counts.votes ? ` · ${c.counts.votes} vote${c.counts.votes === 1 ? '' : 's'}` : ''}${c.counts.signups ? ` · ${c.counts.signups} joined` : ''}`}
+              </span>
+              <button type="button" className="stats-linkbtn" onClick={() => remove(c.id)} aria-label={`Delete ${c.title}`}>Delete</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href="/share/new" className="pubhome-btn-ghost">Make something to share</Link>
+    </div>
   );
 }
 

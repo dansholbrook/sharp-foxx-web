@@ -1,5 +1,6 @@
 'use client';
 
+import { MakePictureButton } from '../../s/share-studio-on';
 // ============================================================================
 // A PROVIDER PLAYER'S PAGE (/players/[id]) -- from GET /players/:id. The id is
 // provider_players.id, reached from a name in a box score. NOT an athlete page:
@@ -377,6 +378,7 @@ export default function PlayerPage() {
         <div className="stats-actions">
           <FollowPlayerButton token={token} playerId={p.id} />
           {SPORT_OF_PLAYER_LEAGUE[p.league] && <CompareWithLink kind="players" a={p.id} />}
+          {SPORT_OF_PLAYER_LEAGUE[p.league] && <MakePictureButton query={{ kind: 'player', player: p.id }} label="Share" className="stats-linkbtn" />}
         </div>
       </section>
       <NextGamePlay token={token} teamId={view.team?.id ?? null} />

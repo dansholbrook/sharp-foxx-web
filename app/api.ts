@@ -10598,3 +10598,76 @@ export const followPlayer = (token: string, id: string) => authPost<{ following:
 export const unfollowPlayer = (token: string, id: string) => authDeleteJson<{ following: boolean }>(`/stats/follows/players/${encodeURIComponent(id)}`, token);
 export const saveComparison = (token: string, kind: 'players' | 'teams', a: string, b: string) => authPost<{ id: string; saved: true }>('/stats/comparisons', token, { kind, a, b });
 export const deleteComparison = (token: string, id: string) => authDeleteJson<{ deleted: true }>(`/stats/comparisons/${encodeURIComponent(id)}`, token);
+
+// ---- SHARE STUDIO (2026-12-30), behind SHARE_STUDIO_ENABLED ---------------------------
+// sharp-foxx-api share-studio.service.ts. The numbers in a snapshot are display strings made
+// by the server from stored stats or the fan's own settled results; never typed here.
+export type ShareKind = 'player' | 'compare_players' | 'compare_teams' | 'top5' | 'starting5' | 'leaderboard' | 'brag_bingo' | 'brag_picks' | 'brag_puzzle';
+export interface ShareColors { primary: string | null; secondary: string | null }
+export interface ShareSide { id: string; name: string; sub: string; colors: ShareColors }
+export interface ShareStat { label: string; value: string }
+export interface ShareSnapshot {
+  kind: ShareKind;
+  sport: { slug: string; label: string } | null;
+  season: string | null;
+  colors: ShareColors;
+  headline: string;
+  player?: ShareSide & { games: number; big: ShareStat[]; more: ShareStat[] };
+  compare?: { a: ShareSide; b: ShareSide; rows: { label: string; a: string; b: string; better: 'a' | 'b' | null }[]; note: string | null; votable: true };
+  list?: { statLabel: string; rows: { rank: number; id: string; name: string; sub: string; value: string; colors: ShareColors }[]; note: string };
+  five?: { players: { id: string; name: string; sub: string; line: string; colors: ShareColors }[]; combined: ShareStat[]; note: string };
+  brag?: { big: string; bigLabel: string; lines: string[]; marks?: ('right' | 'wrong')[] };
+  link: string | null;
+}
+export interface ShareVotes { a: number; b: number; mine: 'a' | 'b' | null }
+export interface ShareCreation {
+  code: string; kind: ShareKind; title: string; snapshot: ShareSnapshot; statsAsOf: string | null; createdAt: string;
+  by: string; mine: boolean; votes: ShareVotes | null;
+  ownId: string | null;               // the fan's own creation only: for Delete
+}
+export type ShareSpec =
+  | { kind: 'player'; playerId: string }
+  | { kind: 'compare_players'; a: string; b: string }
+  | { kind: 'compare_teams'; a: string; b: string }
+  | { kind: 'top5'; stat: string; playerIds: string[] }
+  | { kind: 'starting5'; playerIds: string[] }
+  | { kind: 'leaderboard'; sport: string; weights: Record<'points' | 'rebounds' | 'assists' | 'steals' | 'blocks' | 'threes' | 'turnovers', number>; minGames?: number }
+  | { kind: 'brag_bingo'; cardId: string }
+  | { kind: 'brag_picks'; date: string }
+  | { kind: 'brag_puzzle'; day: string; guesses: string[] };
+export interface ShareMineItem {
+  id: string; code: string; kind: ShareKind; title: string; statsAsOf: string | null; createdAt: string; takenDown: boolean;
+  counts: { shares: number; opens: number; signups: number; votes: number };
+}
+export interface ShareBragOptions {
+  bingo: { cardId: string; day: string; points: number; game: string }[];
+  picks: { date: string; right: number; total: number }[];
+  puzzle: { day: string } | null;
+}
+export interface ShareAdminReport {
+  id: string; code: string; kind: string; title: string; by: string; createdAt: string; takenDownAt: string | null; takedownReason: string | null;
+  reports: number; openReports: number; reasons: string[]; lastReport: string;
+}
+export interface ShareAdminSummary {
+  byKind: { kind: string; made: number; shares: number; opens: number; signups: number }[];
+  top: { code: string; title: string; kind: string; opens: number; signups: number }[];
+}
+export const getShareStatus = () => authGet<{ enabled: boolean }>('/share/status', null);
+// One creation. `ev` and `d` (a device id) count an open or a share, once per device per day.
+export const getShareCreation = (code: string, token: string | null, track?: { ev: 'open' | 'share' | 'copy' | 'save'; d: string }) =>
+  authGet<ShareCreation>(`/share/c/${encodeURIComponent(code)}${track ? qs(track) : ''}`, token);
+export const previewShare = (token: string, title: string, spec: ShareSpec) =>
+  authPost<{ title: string; titleProblem: string | null; snapshot: ShareSnapshot; statsAsOf: string | null }>('/share/preview', token, { title, spec });
+export const createShare = (token: string, title: string, spec: ShareSpec) => authPost<{ id: string; code: string; url: string }>('/share/creations', token, { title, spec });
+export const getMyShares = (token: string) => authGet<{ creations: ShareMineItem[] }>('/share/mine', token);
+export const deleteShare = (token: string, id: string) => authDeleteJson<{ deleted: true }>(`/share/creations/${id}`, token);
+export const voteShare = (token: string, code: string, side: 'a' | 'b') => authPost<ShareVotes>(`/share/c/${encodeURIComponent(code)}/vote`, token, { side });
+export const reportShare = (token: string, code: string, reason: 'offensive' | 'wrong' | 'spam' | 'other', note?: string) =>
+  authPost<{ reported: true }>(`/share/c/${encodeURIComponent(code)}/report`, token, note ? { reason, note } : { reason });
+export const joinedFromShare = (token: string, code: string) => authPost<{ credited: boolean }>(`/share/c/${encodeURIComponent(code)}/joined`, token, {});
+export const getShareBragOptions = (token: string) => authGet<ShareBragOptions>('/share/brag-options', token);
+export const getShareAdminReports = (token: string) => authGet<{ items: ShareAdminReport[] }>('/share/admin/reports', token);
+export const getShareAdminSummary = (token: string) => authGet<ShareAdminSummary>('/share/admin/summary', token);
+export const takeDownShare = (token: string, id: string, reason: string) => authPost<{ takenDown: true }>(`/share/admin/creations/${id}/takedown`, token, { reason });
+export const restoreShare = (token: string, id: string) => authPost<{ restored: true }>(`/share/admin/creations/${id}/restore`, token, {});
+export const dismissShareReports = (token: string, id: string) => authPost<{ dismissed: true }>(`/share/admin/creations/${id}/dismiss`, token, {});

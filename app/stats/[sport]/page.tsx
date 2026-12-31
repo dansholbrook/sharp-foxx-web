@@ -1,5 +1,6 @@
 'use client';
 
+import { MakePictureButton } from '../../s/share-studio-on';
 // ============================================================================
 // ONE SPORT (/stats/<sport>, 2026-12-30) -- tabs: Leaders, Scores, Teams, Players, Hot and
 // cold, Game finder, Compare (and Standings once a later build supplies it). A tab shows
@@ -53,6 +54,7 @@ function LeadersTab({ sport }: { sport: string }) {
     <>
       <div className="stats-boards">{data.boards.map((b) => <div key={b.key}><LeaderBoardCard board={b} /><p className="stats-rule">{b.rule}</p></div>)}</div>
       <p className="stats-rule">{data.season} season, regular season and postseason. Per-game figures are season totals divided by games; percentages are made over attempted from season totals.</p>
+      <div className="share-cta"><MakePictureButton query={{ kind: 'leaderboard', sport }} label="Make your own leaderboard" /></div>
     </>
   );
 }
