@@ -31,7 +31,7 @@ export function GamesRow({ a, b, label = 'Games' }: { a: number; b: number; labe
   );
 }
 
-export function ShareAndSave({ token, kind, a, b, title, sport }: { token: string | null; kind: 'players' | 'teams'; a: string; b: string; title: string; sport?: 'nfl' }) {
+export function ShareAndSave({ token, kind, a, b, title, sport }: { token: string | null; kind: 'players' | 'teams'; a: string; b: string; title: string; sport?: 'nfl' | 'nhl' }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const url = typeof window !== 'undefined' ? `${window.location.origin}/stats/compare/${kind}?${sport ? `sport=${sport}&` : ''}a=${a}&b=${b}` : '';

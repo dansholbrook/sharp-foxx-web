@@ -618,7 +618,7 @@ export default function TeamPage() {
                 {token && followEntry && (
                   <FollowButton entry={followEntry} className="team-follow" />
                 )}
-                {sportOfTeam(team) && <CompareWithLink kind="teams" a={team.id} sport={sportOfTeam(team) === 'nfl' ? 'nfl' : undefined} />}
+                {sportOfTeam(team) && <CompareWithLink kind="teams" a={team.id} sport={sportOfTeam(team) === 'nfl' ? 'nfl' : sportOfTeam(team) === 'nhl' ? 'nhl' : undefined} />}
                 {sportOfTeam(team) && <MakePictureButton query={{ kind: 'compare_teams', a: team.id }} label="Share" className="stats-linkbtn" />}
               </div>
             </div>

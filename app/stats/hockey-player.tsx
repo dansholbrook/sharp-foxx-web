@@ -7,15 +7,18 @@
 // assists, plus-minus; a goalie's wins, save %, goals-against average, shutouts), the
 // injury status with its update time, season totals, the playoffs apart, and the game log.
 // On a phone the log is a list: opponent and result on one line, the numbers under it.
-// Follow, Compare and Share are not built for the NHL yet. Kept out of search engines
-// for now (layout.tsx): the approval named NFL and basketball player pages.
+// NHL finish (2026-12-30): Follow (Your Stats), Compare with… (NHL Compare) and Share (Share
+// Studio) under the numbers, as on the NFL page. Open to search engines: SportsDataIO's
+// approval covers player pages in every sport (the noindex layout is gone).
 // ============================================================================
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { etDateTime, getNhlPlayer, NhlCol, NhlPlayerView, StatsSportSummary } from '../api';
 import { gamesWord, shortDate, teamTheme, themeVars } from './stats-data';
-import { StatsTrail } from './stats-ui';
+import { CompareWithLink, FollowPlayerButton, StatsTrail } from './stats-ui';
+import { useAuth } from '../auth-context';
+import { MakePictureButton } from '../s/share-studio-on';
 import { fmtHockey, mmss } from './hockey';
 
 type LogRow = NhlPlayerView['log'][number];
@@ -116,6 +119,7 @@ function GameLog({ title, rows, kind }: { title: string; rows: LogRow[]; kind: '
 }
 
 export function HockeyPlayer({ sport, id }: { sport: StatsSportSummary; id: string }) {
+  const { token } = useAuth();
   const [v, setV] = useState<NhlPlayerView | null | undefined>(undefined);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -150,6 +154,11 @@ export function HockeyPlayer({ sport, id }: { sport: StatsSportSummary; id: stri
         )}
         {v.main && <p className="spot__rule">{v.main.label}, this season: {v.main.numbers.map((x) => `${x.short} ${x.label.toLowerCase()}`).join(', ')}.</p>}
       </section>
+      <div className="stats-actions">
+        <FollowPlayerButton token={token} playerId={v.player.id} />
+        <CompareWithLink kind="players" a={v.player.id} sport="nhl" />
+        <MakePictureButton query={{ kind: 'player', player: v.player.id }} label="Share" className="stats-linkbtn" />
+      </div>
 
       {v.injury && (
         <p className="nfl-injury">

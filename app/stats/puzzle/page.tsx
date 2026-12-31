@@ -71,7 +71,7 @@ export default function PuzzlePage() {
     } catch { /* closed the share sheet */ }
   }
 
-  const ansHref = result?.answer ? (today && today.available && today.sport === 'nfl' ? `/stats/nfl/players/${result.answer.id}` : `/players/${result.answer.id}`) : '#';
+  const ansHref = result?.answer ? (today && today.available && (today.sport === 'nfl' || today.sport === 'nhl') ? `/stats/${today.sport}/players/${result.answer.id}` : `/players/${result.answer.id}`) : '#';
   return (
     <main className="stats-page puzzle-page">
       <StatsTrail crumbs={[{ href: '/stats', label: 'Stats' }, { label: 'Guess the Player' }]} />
@@ -112,7 +112,7 @@ export default function PuzzlePage() {
         </div>
       )}
 
-      {/* NFL days (Mondays and Thursdays, 2026-12-30): the answer's page is the NFL one. */}
+      {/* NFL days (Mondays and Thursdays) and NHL days (Tuesdays and Saturdays), 2026-12-30: the answer's page is that league's. */}
       {over && result?.answer && (
         <section className={result.solved ? 'puzzle-end puzzle-end--won' : 'puzzle-end'}>
           <p className="puzzle-end__big">{result.solved ? `Got it in ${result.guessesUsed}!` : 'Out of guesses.'}</p>

@@ -21,7 +21,7 @@ import { notFound, useRouter } from 'next/navigation';
 import { useAuth } from '../auth-context';
 import { deleteComparison, etDateTime, getNflOverview, getNhlOverview, getStatsMine, getStatsOverview, NflOverview, NhlOverview, StatsMine, StatsOverview } from '../api';
 import { NflLeaderCards } from './football';
-import { NhlLeaderCards } from './hockey';
+import { fmtHockey, NhlLeaderCards } from './hockey';
 import { gamesWord, one, shortDate, siteWord, useStatsHub } from './stats-data';
 import { HotColdList, LastNightList, LeaderCards, MatchupList, Spotlight } from './stats-lists';
 
@@ -60,11 +60,12 @@ function YourStats({ token }: { token: string }) {
           {mine.players.map((p) => (
             <li key={p.id} className="stats-mine__row">
               <div className="stats-mine__who">
-                <Link href={p.football || p.sport?.slug === 'nfl' ? `/stats/nfl/players/${p.id}` : `/players/${p.id}`} className="stats-strong">{p.name}</Link>
+                <Link href={p.football || p.sport?.slug === 'nfl' ? `/stats/nfl/players/${p.id}` : p.hockey || p.sport?.slug === 'nhl' ? `/stats/nhl/players/${p.id}` : `/players/${p.id}`} className="stats-strong">{p.name}</Link>
                 {p.team && <span className="stats-dim"> · {p.team.name}</span>}
                 {p.form === 'hot' && <span className="stats-tag stats-tag--hot">Hot</span>}
                 {p.form === 'cold' && <span className="stats-tag stats-tag--cold">Cold</span>}
                 {p.football?.injury && <span className={`nfl-status nfl-status--${p.football.injury.toLowerCase()}`}>{p.football.injury}</span>}
+                {p.hockey?.injury && <span className={`nfl-status nfl-status--${p.hockey.injury.toLowerCase()}`}>{p.hockey.injury}</span>}
               </div>
               {/* An NFL player (2026-12-30): the last game's line and the season's main numbers. */}
               {p.football?.lastGame && (
@@ -73,6 +74,14 @@ function YourStats({ token }: { token: string }) {
                   <span className="stats-dim"> · {p.football.lastGame.result} · {p.football.lastGame.weekLabel}</span>
                 </div>
               )}
+              {/* An NHL player (2026-12-30): the same, from the hockey box scores. */}
+              {p.hockey?.lastGame && (
+                <div className="stats-mine__last">
+                  Last game: {p.hockey.lastGame.eventId ? <Link href={`/games/${p.hockey.lastGame.eventId}`}>{p.hockey.lastGame.line} {p.hockey.lastGame.home ? 'vs' : 'at'} {p.hockey.lastGame.opponent}</Link> : <>{p.hockey.lastGame.line} {p.hockey.lastGame.home ? 'vs' : 'at'} {p.hockey.lastGame.opponent}</>}
+                  <span className="stats-dim"> · {p.hockey.lastGame.result} · {p.hockey.lastGame.dateLabel}</span>
+                </div>
+              )}
+              {p.hockey?.main && <div className="stats-dim">Season: {p.hockey.main.numbers.slice(0, 3).map((x) => `${fmtHockey(x.value, x)} ${x.short}`).join(', ')} ({p.hockey.main.label.toLowerCase()}) over {gamesWord(p.hockey.games)}</div>}
               {p.football?.main && <div className="stats-dim">Season: {p.football.main.numbers.slice(0, 3).map((x) => `${x.value === null ? '–' : x.digits ? x.value.toFixed(x.digits) : x.value.toLocaleString('en-US')} ${x.short}`).join(', ')} ({p.football.main.label.toLowerCase()}) over {gamesWord(p.football.games)}</div>}
               {p.lastGame && (
                 <div className="stats-mine__last">
@@ -104,7 +113,7 @@ function YourStats({ token }: { token: string }) {
           <ul className="stats-saved">
             {mine.comparisons.map((c) => (
               <li key={c.id}>
-                <Link href={`/stats/compare/${c.kind}?${c.sport === 'nfl' ? 'sport=nfl&' : ''}a=${c.a.id}&b=${c.b.id}`}>{c.a.name} vs {c.b.name}</Link>
+                <Link href={`/stats/compare/${c.kind}?${c.sport === 'nfl' || c.sport === 'nhl' ? `sport=${c.sport}&` : ''}a=${c.a.id}&b=${c.b.id}`}>{c.a.name} vs {c.b.name}</Link>
                 <button type="button" className="stats-linkbtn" onClick={() => remove(c.id)} aria-label={`Remove ${c.a.name} vs ${c.b.name}`}>Remove</button>
               </li>
             ))}

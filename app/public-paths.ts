@@ -29,6 +29,7 @@ const BROWSE: RegExp[] = [
   /^\/stats(\/[^/]+)?$/, // the Stats section (stats/), 2026-12-30, behind STATS_HUB_ENABLED
   /^\/stats\/compare\/(players|teams)$/,
   /^\/stats\/nfl\/players\/[^/]+$/, // an NFL player (stats/[sport]/players/[id]), 2026-12-30, behind NFL_STATS_ENABLED
+  /^\/stats\/nhl\/players\/[^/]+$/, // an NHL player, the same page, 2026-12-30, behind NHL_STATS_ENABLED; open to search engines
   /^\/s\/[^/]+$/,        // a Share Studio creation (s/[code]), 2026-12-30, behind SHARE_STUDIO_ENABLED
   /^\/share\/new$/,      // Share Studio's making page: a visitor sees what it is and Join free / Log in
   /^\/players\/[^/]+$/,  // a provider player's page, open since 2026-12-29, indexed since 2026-12-30
@@ -84,6 +85,7 @@ const NEW_LOOK: RegExp[] = [
   /^\/stats(\/[^/]+)?$/,
   /^\/stats\/compare\/(players|teams)$/,
   /^\/stats\/nfl\/players\/[^/]+$/, // an NFL player (stats/[sport]/players/[id]), 2026-12-30, behind NFL_STATS_ENABLED
+  /^\/stats\/nhl\/players\/[^/]+$/, // an NHL player, the same page, 2026-12-30, behind NHL_STATS_ENABLED; open to search engines
   /^\/s\/[^/]+$/,        // Share Studio: a creation's public page and the making page
   /^\/share\/new$/,
   /^\/(teams|schools|players|conferences|athletes|articles)\/[^/]+$/,

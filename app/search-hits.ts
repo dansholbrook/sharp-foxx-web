@@ -47,7 +47,7 @@ export function searchHits(r: SiteSearchResult): SearchGroup[] {
     {
       kind: 'players', title: 'Players',
       items: r.players.enabled ? r.players.items.map((p) => ({
-        key: `p-${p.id}`, href: p.league === 'nfl' ? `/stats/nfl/players/${p.id}` : `/players/${p.id}`, title: p.name,
+        key: `p-${p.id}`, href: p.league === 'nfl' || p.league === 'nhl' ? `/stats/${p.league}/players/${p.id}` : `/players/${p.id}`, title: p.name,
         sub: [p.position, p.school ?? p.team?.name ?? 'Team not known', p.leagueLabel].filter(Boolean).join(' · '),
       })) : [],
     },

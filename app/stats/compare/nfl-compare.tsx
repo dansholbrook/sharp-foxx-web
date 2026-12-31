@@ -54,7 +54,7 @@ export function NflComparePlayers() {
   useEffect(() => { setGroup(null); }, [a, b]);
   // Picking a basketball player leaves NFL Compare for the basketball one.
   const go = (na: string | null, nb: string | null, league?: string) => {
-    const q = new URLSearchParams(); if (league === undefined || league === 'nfl') q.set('sport', 'nfl'); if (na) q.set('a', na); if (nb) q.set('b', nb);
+    const q = new URLSearchParams(); if (league === undefined || league === 'nfl') q.set('sport', 'nfl'); else if (league === 'nhl') q.set('sport', 'nhl'); if (na) q.set('a', na); if (nb) q.set('b', nb);
     router.replace(`/stats/compare/players?${q.toString()}`, { scroll: false });
   };
   const chosen = (side: 'a' | 'b') => (data ? { id: data[side].player.id, name: data[side].player.name } : null);
@@ -121,8 +121,8 @@ export function NflCompareTeams() {
   const a = params.get('a'), b = params.get('b');
   const [st, setSt] = useState<NflSeasonType>('regular');
   const { data, err } = useCompare<NflCompareTeamsView>(getNflCompareTeams, a, b, st);
-  const go = (na: string | null, nb: string | null, nfl = true) => {
-    const q = new URLSearchParams(); if (nfl) q.set('sport', 'nfl'); if (na) q.set('a', na); if (nb) q.set('b', nb);
+  const go = (na: string | null, nb: string | null, nfl = true, other?: string | null) => {
+    const q = new URLSearchParams(); if (nfl) q.set('sport', 'nfl'); else if (other === 'nhl') q.set('sport', 'nhl'); if (na) q.set('a', na); if (nb) q.set('b', nb);
     router.replace(`/stats/compare/teams?${q.toString()}`, { scroll: false });
   };
   const chosen = (side: 'a' | 'b') => (data ? { id: data[side].team.id, name: data[side].team.name } : null);
@@ -134,8 +134,8 @@ export function NflCompareTeams() {
       <StatsTrail crumbs={[{ href: '/stats', label: 'Stats' }, { href: '/stats/nfl', label: 'NFL' }, { label: 'Compare teams' }]} />
       <h1 className="stats-h1">Compare NFL teams</h1>
       <div className="cmp-pickers">
-        <TeamPicker label={data ? 'Change the first team' : 'First team'} chosen={chosen('a')} onPick={(t) => { const nfl = sportOfTeam(t) === 'nfl'; go(t.id, nfl ? b : null, nfl); }} />
-        <TeamPicker label={data ? 'Change the second team' : 'Second team'} chosen={chosen('b')} onPick={(t) => { const nfl = sportOfTeam(t) === 'nfl'; go(nfl ? a : null, t.id, nfl); }} />
+        <TeamPicker label={data ? 'Change the first team' : 'First team'} chosen={chosen('a')} onPick={(t) => { const s = sportOfTeam(t); const nfl = s === 'nfl'; go(t.id, nfl ? b : null, nfl, s); }} />
+        <TeamPicker label={data ? 'Change the second team' : 'Second team'} chosen={chosen('b')} onPick={(t) => { const s = sportOfTeam(t); const nfl = s === 'nfl'; go(nfl ? a : null, t.id, nfl, s); }} />
       </div>
       {(!a || !b) && <p className="pubhome-muted">Pick two NFL teams to see them side by side.</p>}
       {a && b && a === b && <p className="error">Pick two different teams.</p>}

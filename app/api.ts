@@ -10517,7 +10517,10 @@ export interface StatsMine {
     tonight: StatsNextGame | null; form: 'hot' | 'cold' | 'steady' | null; formChange: number | null;
     // An NFL player (NFL_STATS_ENABLED): season main numbers and the last game's line.
     football?: { sport: { slug: string; label: string }; team: NflTeamBrief | null; games: number; main: { label: string; numbers: NflNumber[] } | null;
-      lastGame: { eventId: string | null; date: string; weekLabel: string; opponent: string; home: boolean; result: string; line: string } | null; injury: string | null } | null }[];
+      lastGame: { eventId: string | null; date: string; weekLabel: string; opponent: string; home: boolean; result: string; line: string } | null; injury: string | null } | null;
+    // An NHL player (NHL_STATS_ENABLED, 2026-12-30): the same, from the hockey box scores.
+    hockey?: { sport: { slug: string; label: string }; team: NhlTeamBrief | null; games: number; main: { label: string; numbers: NflNumber[] } | null;
+      lastGame: { eventId: string | null; date: string; dateLabel: string; opponent: string; home: boolean; result: string; line: string } | null; injury: string | null } | null }[];
   teams: { id: string; name: string; lastGame: { eventId: string; date: string; opponent: string; site?: StatsSite; result: string } | null; tonight: StatsNextGame | null }[];
   comparisons: { id: string; kind: 'players' | 'teams'; sport?: string | null; a: StatsRef; b: StatsRef; savedAt: string }[];
   formRule: string;
@@ -10572,7 +10575,7 @@ export interface StatsNews { stories: StatsStory[]; rule: string }
 export const getStatsNews = (f: { sport?: string; team?: string; player?: string; limit?: number }) => authGet<StatsNews>(`/stats/news${qs(f)}`, null);
 export interface StatsPuzzleClue { n: number; label: string; text: string }
 export type StatsPuzzleToday =
-  | { day: string; number: number; available: true; maxGuesses: number; clues: StatsPuzzleClue[]; rule: string; sport?: 'nba' | 'nfl' }
+  | { day: string; number: number; available: true; maxGuesses: number; clues: StatsPuzzleClue[]; rule: string; sport?: 'nba' | 'nfl' | 'nhl' }
   | { day: string; number: number; available: false; note: string };
 export interface StatsPuzzleResult {
   day: string; number: number; solved: boolean; guessesUsed: number; over: boolean;
@@ -10714,6 +10717,19 @@ export const getNhlPlayers = (f: { seasonType?: NhlSeasonType; group?: string; t
 export const getNhlPlayer = (id: string) => authGet<NhlPlayerView>(`/stats/nhl/players/${encodeURIComponent(id)}`, null);
 export const getNhlTeams = (seasonType?: NhlSeasonType) => authGet<NhlTeams>(`/stats/nhl/teams${qs({ seasonType })}`, null);
 export const getNhlTeam = (id: string) => authGet<NhlTeamView>(`/stats/nhl/teams/${encodeURIComponent(id)}`, null);
+// NHL Compare (2026-12-30): skaters and goalies by group, teams by record, points and per game.
+export interface NhlComparePlayersView {
+  season: string | null; seasonType: NhlSeasonType; open: string | null; lowerIsBetter: string[]; note: string;
+  groups: { key: string; label: string; columns: NhlCol[]; both: boolean }[];
+  a: NhlCompareSide; b: NhlCompareSide;
+}
+export interface NhlCompareSide { player: NhlPlayerBrief; games: number; has: string[]; main: string | null; values: Record<string, Record<string, number | null>> }
+export interface NhlCompareTeamsView {
+  season: string | null; seasonType: NhlSeasonType; columns: NhlCol[]; lowerIsBetter: string[]; note: string;
+  a: NhlTeams['rows'][number]; b: NhlTeams['rows'][number];
+}
+export const getNhlComparePlayers = (a: string, b: string, seasonType?: NhlSeasonType) => authGet<NhlComparePlayersView>(`/stats/nhl/compare/players${qs({ a, b, seasonType })}`, null);
+export const getNhlCompareTeams = (a: string, b: string, seasonType?: NhlSeasonType) => authGet<NhlCompareTeamsView>(`/stats/nhl/compare/teams${qs({ a, b, seasonType })}`, null);
 export const getNhlStandings = () => authGet<NhlStandings>('/stats/nhl/standings', null);
 export const getNhlInjuries = (team?: string) => authGet<NhlInjuries>(`/stats/nhl/injuries${qs({ team })}`, null);
 // Public: no account needed, so no Authorization header (a logged-out fan plays too). A GET:

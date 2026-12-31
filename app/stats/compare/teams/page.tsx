@@ -15,6 +15,7 @@ import { getCompareTeams, getEvent, StatsCompareTeams, StatsTeamRow, StatsWL } f
 import { one, pct, shortDate, teamTheme, themeVars, useStatsHub, wl } from '../../stats-data';
 import { sportOfTeam, StatsTrail, TeamPicker } from '../../stats-ui';
 import { NflCompareTeams } from '../nfl-compare';
+import { NhlCompareTeams } from '../nhl-compare';
 import { AdvancedRows, GamesRow, Row, ShareAndSave } from '../compare-shared';
 
 const winPct = (r: { wins: number; losses: number } | undefined) => (r && r.wins + r.losses > 0 ? r.wins / (r.wins + r.losses) : null);
@@ -82,8 +83,8 @@ function CompareTeams() {
       <StatsTrail crumbs={[{ href: '/stats', label: 'Stats' }, { label: 'Compare teams' }]} />
       <h1 className="stats-h1">Compare teams</h1>
       <div className="cmp-pickers">
-        <TeamPicker label={data ? 'Change the first team' : 'First team'} chosen={chosen('a')} onPick={(t) => (sportOfTeam(t) === 'nfl' ? router.replace(`/stats/compare/teams?sport=nfl&a=${t.id}`, { scroll: false }) : go(t.id, b))} />
-        <TeamPicker label={data ? 'Change the second team' : 'Second team'} chosen={chosen('b')} onPick={(t) => (sportOfTeam(t) === 'nfl' ? router.replace(`/stats/compare/teams?sport=nfl&b=${t.id}`, { scroll: false }) : go(a, t.id))} />
+        <TeamPicker label={data ? 'Change the first team' : 'First team'} chosen={chosen('a')} onPick={(t) => { const s = sportOfTeam(t); return s === 'nfl' || s === 'nhl' ? router.replace(`/stats/compare/teams?sport=${s}&a=${t.id}`, { scroll: false }) : go(t.id, b); }} />
+        <TeamPicker label={data ? 'Change the second team' : 'Second team'} chosen={chosen('b')} onPick={(t) => { const s = sportOfTeam(t); return s === 'nfl' || s === 'nhl' ? router.replace(`/stats/compare/teams?sport=${s}&b=${t.id}`, { scroll: false }) : go(a, t.id); }} />
       </div>
       {(!a || !b) && !eventId && <p className="pubhome-muted">Pick two teams to see them side by side.</p>}
       {a && b && a === b && <p className="error">Pick two different teams.</p>}
@@ -146,8 +147,9 @@ export default function Page() {
   return <Suspense fallback={<main className="stats-page"><p className="pubhome-muted">Loading…</p></main>}><Which /></Suspense>;
 }
 
-// ?sport=nfl: NFL Compare (nfl-compare.tsx, 2026-12-30), its own reads and rows.
+// ?sport=nfl or nhl: that league's Compare (nfl-compare.tsx, nhl-compare.tsx, 2026-12-30), its own reads and rows.
 function Which() {
   const params = useSearchParams();
-  return params.get('sport') === 'nfl' ? <NflCompareTeams /> : <CompareTeams />;
+  const s = params.get('sport');
+  return s === 'nfl' ? <NflCompareTeams /> : s === 'nhl' ? <NhlCompareTeams /> : <CompareTeams />;
 }
