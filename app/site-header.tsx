@@ -55,8 +55,8 @@
 // initials that carry the same answer at a glance.
 // ============================================================================
 
-import { FormEvent, useEffect, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { isJoinLandingPath, useAuth } from './auth-context';
 import { AppNav } from './nav';
@@ -66,6 +66,7 @@ import { useSignupEnabled } from './signup-status';
 import { EntryLink, SignInLink, SignUpLink } from './sign-in-link';
 import { WordmarkText } from './wordmark';
 import { useNightlyLeaders } from './leaders/leaders-data';
+import { HeaderSearch } from './header-search';
 
 // The ways in. Kept as a set of exact paths rather than a prefix test on purpose:
 // `/apply` is public but `/applicants` is a staff queue, and a startsWith would
@@ -73,55 +74,9 @@ import { useNightlyLeaders } from './leaders/leaders-data';
 // BROWSE pages are a separate list (public-paths.ts) and a separate header below.
 const ENTRY_ROUTES = new Set(['/login', '/join', '/apply']);
 
-// ---- Search: submit navigates to /search with the query in tow.
-//
-// MOVED HERE FROM feed/page.tsx UNCHANGED. It has to move -- it lived inside
-// that page's `.header-row`, and the header is what left. It is deliberately
-// still rendered on /feed ALONE: putting a 260px-floor field into the bar on
-// every screen would spend on every page the width this refactor just gave
-// back to the nav, and "search everywhere" is a product decision nobody has
-// made. ----
-function SearchBar() {
-  const router = useRouter();
-  const [q, setQ] = useState('');
-
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    const trimmed = q.trim();
-    router.push(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search');
-  }
-
-  return (
-    <form className="feed-search" onSubmit={onSubmit} role="search">
-      <svg
-        className="feed-search__icon"
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="11" cy="11" r="7" />
-        <line x1="21" y1="21" x2="16.65" y2="16.65" />
-      </svg>
-      <input
-        className="feed-search__input"
-        type="search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Search games, teams, sports…"
-        aria-label="Search games, teams, sports"
-      />
-      <button className="feed-search__btn" type="submit">
-        Search
-      </button>
-    </form>
-  );
-}
+// ---- SEARCH: one box on every page (header-search.tsx, 2026-12-30). It replaced the
+// /feed-only field that lived here: "search everywhere" is now the product decision. On a
+// phone it is one 44px button that opens a panel, so the bar keeps its budget. ----
 
 // ---- THE LOGGED-OUT BAR. Play (2026-12-27) replaces Contests and Arena and is open
 // to visitors; each game's button on it goes through sign-up and on to the game
@@ -205,6 +160,7 @@ function PublicBar({ pathname, signupOpen }: { pathname: string; signupOpen: boo
         <Link href="/" className="wordmark" aria-label="SharpFoxx home"><WordmarkText /></Link>
         <nav className="site-bar__nav" aria-label="Main">{links('site-bar__link')}</nav>
         <div className="site-bar__auth">
+          <HeaderSearch />
           <LogIn pathname={pathname} className="site-bar__link site-bar__login" />
           {signupOpen && <SignUp pathname={pathname} className="site-bar__join" />}
         </div>
@@ -295,18 +251,13 @@ export function SiteHeader() {
   // header floating above nothing is worse than no header.
   if (!token) return null;
 
-  // ONE BAR OF CHROME, and on /feed search rides inside it rather than below.
-  // At >=768px it sits between the wordmark and the nav -- the reference
-  // layout's single row. Below that it wraps to a second line INSIDE the same
-  // bar (see .header-row--search in globals.css): the mobile cluster is already
-  // at capacity at 390px, which is why the ⚡ chip drops out under 400px, so
-  // there is no room to put a field beside it.
-  const withSearch = pathname === '/feed';
+  // ONE BAR OF CHROME, with the search box (header-search.tsx) between the wordmark and the
+  // nav on every page.
   return (
-    <div className={`header-row${withSearch ? ' header-row--search' : ''}`}>
+    <div className="header-row header-row--hsearch">
       {/* Home, where a signed-in fan's games lead (2026-12-29). */}
       <Link href="/" className="wordmark" aria-label="SharpFoxx home"><WordmarkText /></Link>
-      {withSearch && <SearchBar />}
+      <HeaderSearch />
       <AppNav />
     </div>
   );

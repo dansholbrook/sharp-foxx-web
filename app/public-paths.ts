@@ -25,6 +25,7 @@ const BROWSE: RegExp[] = [
   /^\/play$/,            // Play (play/play-page.tsx), open to visitors since 2026-12-27
   /^\/play\/game\/[^/]+$/, // one game explained (play/game/[slug]), 2026-12-30: where a closed tile goes
   /^\/leaders$/,         // Nightly Leaders (leaders/page.tsx), 2026-12-29
+  /^\/search$/,          // the header search's full results (search/page.tsx), 2026-12-30
   /^\/players\/[^/]+$/,  // a provider player's page, open since 2026-12-29 (noindex: players/[id]/layout.tsx)
 ];
 

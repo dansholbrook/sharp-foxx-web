@@ -201,7 +201,7 @@ export function BoxScoreSection({ box }: { box: ProviderBoxScore | null }) {
       ? `${p} published no player lines for ${s.teamName} in this game. Team totals are below.`
       : null;
   return (
-    <section className="boxscore" aria-labelledby="boxscore-title">
+    <section className="boxscore" id="box-score" aria-labelledby="boxscore-title">
       <h2 id="boxscore-title" className="periods__title">Box score</h2>
       {bothNote && <p className="boxscore__unpublished">{bothNote}</p>}
       {/* Away first, the order of the scoreboard and the period table above. */}

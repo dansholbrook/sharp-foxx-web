@@ -2016,7 +2016,19 @@ export interface PlayerView {
   minutesDisplay: 'whole' | 'clock';
   season: PlayerSeason | null;
   seasonNote: string | null;
+  // Last 5 against the season (2026-12-30): the newest games in the season line that count
+  // as games played. games says how many (fewer than 5 early on). Absent on an older API.
+  recent?: PlayerRecent | null;
+  seasonPerGameExtra?: { steals: number | null; blocks: number | null; turnovers: number | null } | null;
   games: PlayerGameRow[];
+}
+export interface ShootingSplit { made: number; attempted: number; pct: number | null }
+export interface PlayerRecent {
+  games: number; wanted: number; from: string; to: string;
+  perGame: { points: number | null; rebounds: number | null; assists: number | null; steals: number | null; blocks: number | null; turnovers: number | null };
+  shooting: { fg: ShootingSplit; threes: ShootingSplit; ft: ShootingSplit };
+  minutesPerGame: number | null;
+  minutesGames: number;
 }
 // Public since 2026-12-29 (GET /players/:id is @Public() there): a logged-out visitor
 // reads it with no token.
@@ -2055,6 +2067,46 @@ export const getNightlyLeaders = (params: { league?: LeaderLeague; date?: string
   if (params.date) q.set('date', params.date);
   const qs = q.toString();
   return authGet<NightlyLeaders>(`/leaders/nightly${qs ? `?${qs}` : ''}`, null);
+};
+
+// ---- THE HEADER SEARCH (GET /search, 2026-12-30) -- mirrors the API's SearchService.
+// Schools, teams with games, players (only while Nightly Leaders' switch is on: then
+// players.enabled is true) and games: the next ones, then the latest finals. Open to
+// logged-out visitors. Fewer than 2 letters: tooShort, nothing else.
+export type GameLeague = 'all' | 'mcbb' | 'wcbb' | 'nba' | 'wnba' | 'nfl' | 'nhl' | 'mlb';
+export const GAME_LEAGUES: { value: GameLeague; label: string }[] = [
+  { value: 'all', label: 'All leagues' },
+  { value: 'mcbb', label: "Men's college basketball" },
+  { value: 'wcbb', label: "Women's college basketball" },
+  { value: 'nba', label: 'NBA' },
+  { value: 'wnba', label: 'WNBA' },
+  { value: 'nfl', label: 'NFL' },
+  { value: 'nhl', label: 'NHL' },
+  { value: 'mlb', label: 'MLB' },
+];
+export interface SiteSearchSchool { id: string; name: string; shortName: string | null; city: string | null; state: string | null; tier: string }
+export interface SiteSearchTeam {
+  id: string; name: string; sport: string; gender: string | null; league: string | null; level: string;
+  school: { id: string; name: string; shortName: string | null } | null;
+}
+export interface SiteSearchPlayer {
+  id: string; name: string; position: string | null; league: string; leagueLabel: string;
+  team: { id: string; name: string } | null; school: string | null;
+}
+export interface SiteSearchGame {
+  id: string; scheduledAt: string; startTimeTba: boolean; status: string; sport: string | null;
+  home: { id: string | null; name: string }; away: { id: string | null; name: string };
+  homeScore: number | null; awayScore: number | null;
+}
+export interface SiteSearchResult {
+  q: string; tooShort: boolean;
+  schools: SiteSearchSchool[]; teams: SiteSearchTeam[];
+  players: { enabled: boolean; items: SiteSearchPlayer[] };
+  games: SiteSearchGame[];
+}
+export const siteSearch = (q: string, limit = 5) => {
+  const qs = new URLSearchParams({ q, limit: String(limit) });
+  return authGet<SiteSearchResult>(`/search?${qs.toString()}`, null);
 };
 
 // ---- TEAM SEASON (GET /teams/:id/season) -- mirrors the API's TeamSeasonService.
@@ -2112,7 +2164,15 @@ export type TeamSeasonView =
     seasonGames: number;
     leadersMissing: { playersNotPublished: number; refused: number; notFetched: number };
     leaders: TeamLeaderBoard[];
+    // Every player with a counted game (2026-12-30), most points per game first. Over the
+    // same games as the leaders, no minimum: games says what each line is over.
+    averages?: TeamPlayerAverage[];
   };
+export interface TeamPlayerAverage {
+  playerId: string; name: string; games: number;
+  perGame: { points: number; rebounds: number; assists: number; steals: number; blocks: number; turnovers: number };
+  shooting: { fg: ShootingSplit; threes: ShootingSplit; ft: ShootingSplit };
+}
 export const getTeamSeason = (token: string | null, id: string) =>
   authGet<TeamSeasonView>(`/teams/${encodeURIComponent(id)}/season`, token);
 
@@ -2405,6 +2465,14 @@ export const getEvents = async (
 // ============================================================================
 const EVENT_IDS_PER_REQUEST = 100;
 
+// ONE TEAM'S GAMES (2026-12-30): GET /events?teamId= -- either side, live first, then the
+// next games soonest, then finals newest. The team page used to read one unfiltered page
+// (getEvents above) and filter it here, which missed most of a team's games.
+export const getTeamEvents = async (token: string | null, teamId: string): Promise<EventListItem[]> => {
+  const page = await authGet<Page<EventListItem>>(`/events?teamId=${encodeURIComponent(teamId)}&limit=100`, token);
+  return page.items;
+};
+
 export const getEventsByIds = async (
   token: string,
   ids: string[],
@@ -2453,6 +2521,8 @@ export interface GameFilters {
   // strips it and answers with every game, which is why the caller must check
   // applied.bingo before trusting the list.
   bingo?: 'open';
+  // The home team's league (2026-12-30). Omitted or 'all': every league.
+  league?: GameLeague;
   // School search and one school's games (2026-12-29).
   q?: string;
   institutionId?: string;
@@ -2537,6 +2607,7 @@ export const getGames = (token: string | null, params: GameFilters = {}) => {
   // noise to a query string that means the same thing without it.
   if (params.coverage && params.coverage !== 'all') qs.set('coverage', params.coverage);
   if (params.bingo) qs.set('bingo', params.bingo);
+  if (params.league && params.league !== 'all') qs.set('league', params.league);
   if (params.q && params.q.trim()) qs.set('q', params.q.trim());
   if (params.institutionId) qs.set('institutionId', params.institutionId);
   if (params.include) qs.set('include', params.include);

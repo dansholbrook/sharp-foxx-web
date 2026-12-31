@@ -34,7 +34,7 @@ import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
 import { canAccess } from '../../roles';
 import { BackLink } from '../../back-link';
-import { etDateTime, getPlayer, PlayerGameRow, PlayerSeason, PlayerView, ProviderBoxStats } from '../../api';
+import { etDateTime, getPlayer, PlayerGameRow, PlayerRecent, PlayerSeason, PlayerView, ProviderBoxStats } from '../../api';
 import { fanError } from '../../fan-error';
 
 const LEAGUE_LABEL: Record<string, string> = { cbb: 'College basketball', nba: 'NBA' };
@@ -43,6 +43,20 @@ const pct = (x: number | null) => (x === null ? '—' : `${x.toFixed(1)}%`);
 const games = (n: number) => `${n} game${n === 1 ? '' : 's'}`;
 const possessive = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
 const shortDate = (ymd: string) => etDateTime(`${ymd}T16:00:00Z`, { month: 'short', day: 'numeric' }) || ymd;
+
+// ---- THE PLAIN LINE ABOUT MISSING STATS (2026-12-30), above everything else: how many of
+// the team's games have no stats for this player, in one sentence. The itemised reasons
+// stay in the season section (describeCoverage).
+function missingLine(v: PlayerView): string | null {
+  const s = v.season;
+  if (!s) return v.games.length === 0 ? `We don't have any box scores with ${v.player.name} in them yet.` : null;
+  const c = s.coverage;
+  if (!c.team) return null;
+  const m = c.missing;
+  const noStats = m.sideUnpublished + m.refused + m.notFetched + m.statLessRow;
+  if (noStats === 0) return null;
+  return `Stats are missing for ${noStats} of ${c.team.name}'s ${c.teamFinals} games this season, so the averages below are over the ${games(s.games)} we have.`;
+}
 
 // ---- coverage: what the season line is computed from -----------------------------
 function describeCoverage(v: PlayerView, s: PlayerSeason): string[] {
@@ -180,6 +194,55 @@ function SeasonSection({ v, s }: { v: PlayerView; s: PlayerSeason }) {
   );
 }
 
+// ---- LAST 5 AGAINST THE SEASON (2026-12-30). The API sums the newest counted games and
+// divides once; this formats and marks which way each figure moved. No verdict words.
+function RecentSection({ v, s, r }: { v: PlayerView; s: PlayerSeason; r: PlayerRecent }) {
+  const x = v.seasonPerGameExtra;
+  const rows: { label: string; recent: number | null; season: number | null; fmt: (n: number | null) => string; lowerIsMore?: boolean }[] = [
+    { label: 'Points', recent: r.perGame.points, season: s.perGame.points, fmt: n1 },
+    { label: 'Rebounds', recent: r.perGame.rebounds, season: s.perGame.rebounds, fmt: n1 },
+    { label: 'Assists', recent: r.perGame.assists, season: s.perGame.assists, fmt: n1 },
+    { label: 'Steals', recent: r.perGame.steals, season: x?.steals ?? null, fmt: n1 },
+    { label: 'Blocks', recent: r.perGame.blocks, season: x?.blocks ?? null, fmt: n1 },
+    { label: 'Turnovers', recent: r.perGame.turnovers, season: x?.turnovers ?? null, fmt: n1 },
+    { label: 'Field goal %', recent: r.shooting.fg.pct, season: s.shooting.fg.pct, fmt: pct },
+    { label: 'Three-point %', recent: r.shooting.threes.pct, season: s.shooting.threes.pct, fmt: pct },
+    { label: 'Free throw %', recent: r.shooting.ft.pct, season: s.shooting.ft.pct, fmt: pct },
+    { label: 'Minutes', recent: r.minutesPerGame, season: s.advanced.minutesPerGame, fmt: n1 },
+  ];
+  const arrow = (a: number | null, b: number | null) =>
+    a === null || b === null || Math.abs(a - b) < 0.05 ? '' : a > b ? '▲' : '▼';
+  const lead = r.games < r.wanted
+    ? `${v.player.name} has played ${games(r.games)} this season, so this is all of them against the whole season.`
+    : `The last ${r.games} games (${shortDate(r.from)} to ${shortDate(r.to)}) against all ${games(s.games)} this season. Per game.`;
+  return (
+    <section className="card team-section">
+      <span className="game-kicker">Form</span>
+      <h2 className="team-section__title">Last {r.games} games against the season</h2>
+      <p className="tseason__lead">{lead}</p>
+      <table className="tseason__table precent__table">
+        <thead>
+          <tr><th scope="col" /><th scope="col" className="tseason__num">Last {r.games}</th><th scope="col" className="tseason__num">Season</th><th scope="col"><span className="sr-only">Change</span></th></tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              <td className="tseason__num">{row.fmt(row.recent)}</td>
+              <td className="tseason__num">{row.fmt(row.season)}</td>
+              <td className="precent__dir" aria-label={arrow(row.recent, row.season) === '▲' ? 'higher in the last games' : arrow(row.recent, row.season) === '▼' ? 'lower in the last games' : 'about the same'}>{arrow(row.recent, row.season)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {r.minutesGames < r.games && (
+        <p className="tseason__foot">Minutes over {games(r.minutesGames)} of the {r.games}: in the others the team&apos;s minutes don&apos;t add up, so they are withheld.</p>
+      )}
+      <p className="tseason__foot">▲ higher and ▼ lower in the last {r.games} than over the season.</p>
+    </section>
+  );
+}
+
 function GameLog({ v }: { v: PlayerView }) {
   const width = COLS.length + 3;
   return (
@@ -204,7 +267,7 @@ function GameLog({ v }: { v: PlayerView }) {
                   <tr>
                     <th scope="row" className="boxscore__name">{shortDate(g.date)}</th>
                     <td className="boxscore__name">{opponentLabel(g)}</td>
-                    <td className="boxscore__name"><Link href={`/games/${g.eventId}`}>{resultLabel(g)}</Link></td>
+                    <td className="boxscore__name"><Link href={`/games/${g.eventId}#box-score`} title="Box score">{resultLabel(g)}</Link></td>
                     {g.line
                       ? COLS.map((c) => <td key={c.key}>{c.cell(g.line!, v.minutesDisplay)}</td>)
                       : <td colSpan={COLS.length} className="boxscore__name">Did not play</td>}
@@ -221,7 +284,7 @@ function GameLog({ v }: { v: PlayerView }) {
         </div>
       )}
       <p className="tseason__foot">
-        Lines are {possessive(v.player.provider)} box scores as stored. A game with no line for {v.player.name} is not listed; the season line above says how many and why.
+        Lines are {possessive(v.player.provider)} box scores as stored; each result opens that game&apos;s box score. A game with no line for {v.player.name} is not listed; the season line above says how many and why.
       </p>
     </section>
   );
@@ -238,9 +301,11 @@ export default function PlayerPage() {
   // when the read fails -- a logged-out visitor is sent to log in, exactly as before. The
   // page is on public-paths.ts BROWSE and carries noindex (players/[id]/layout.tsx). It
   // shows the same for everyone: box score lines only, no link to /athletes, no fan activity.
+  // 2026-12-30: with the switch on, EVERYONE -- a signed-in fan with no staff role included
+  // (the API's assertPlayerAccess already let them; this page used to refuse them).
   const open = useLeadersSwitch();
   const anonymousOk = !token && open === true;
-  const allowed = anonymousOk || (!!token && canAccess(user?.roles ?? [], pathname));
+  const allowed = open === true || (!!token && canAccess(user?.roles ?? [], pathname));
   const [view, setView] = useState<PlayerView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -291,6 +356,7 @@ export default function PlayerPage() {
         {view.season?.coverage.otherTeams.length ? (
           <p className="tseason__foot">Team shown is the team of the most recent game.</p>
         ) : null}
+        {missingLine(view) && <p className="pmissing" role="note">{missingLine(view)}</p>}
       </section>
       {view.season ? <SeasonSection v={view} s={view.season} /> : (
         <section className="card team-section">
@@ -298,6 +364,7 @@ export default function PlayerPage() {
           <p className="tseason__note">{view.seasonNote}</p>
         </section>
       )}
+      {view.season && view.recent && <RecentSection v={view} s={view.season} r={view.recent} />}
       <GameLog v={view} />
     </main>
   );

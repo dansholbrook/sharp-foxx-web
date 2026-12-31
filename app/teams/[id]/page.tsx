@@ -27,7 +27,7 @@ import {
   TeamSeasonView,
   getTeam,
   getTeamRoster,
-  getEvents,
+  getTeamEvents,
   getPublishedContent,
   getGamePhotos,
   isAwaitingFinal,
@@ -371,7 +371,7 @@ export default function TeamPage() {
         const [teamDetail, rosterList, allEvents, feed, seasonView] = await Promise.all([
           getTeam(t, id),
           t ? getTeamRoster(t, id).catch(() => [] as TeamRosterAthlete[]) : Promise.resolve([] as TeamRosterAthlete[]),
-          getEvents(t).catch(() => [] as EventListItem[]),
+          getTeamEvents(t, id).catch(() => [] as EventListItem[]),
           t ? getPublishedContent(t).catch(() => [] as FeedItem[]) : Promise.resolve([] as FeedItem[]),
           getTeamSeason(t, id).catch((e: unknown) => {
             setSeasonError(e instanceof Error ? e.message : 'failed to load');
@@ -398,9 +398,8 @@ export default function TeamPage() {
     if (allowed) load(token);
   }, [token, allowed, load]);
 
-  // The team's games: events where it is home or away (no backend team filter on
-  // /events yet — a client-side filter is fine at this scale, and a future
-  // GET /events?teamId= would replace it).
+  // The team's games: GET /events?teamId= (getTeamEvents, 2026-12-30). The filter below is
+  // kept as a guard; the server already returns only this team's games.
   const teamEvents = useMemo(
     () => events.filter((e) => e.homeTeamId === id || e.awayTeamId === id),
     [events, id],

@@ -1,301 +1,108 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState, FormEvent } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { loginHrefHere } from '../safe-next';
+// ============================================================================
+// /search?q= -- EVERY MATCH, GROUPED (rebuilt 2026-12-30). Where the header search's Enter
+// and "See all results" lead: schools, teams, players and games, up to 25 of each, from
+// the same read (GET /search, api.ts siteSearch) with the same words (search-hits.ts).
+// Open to logged-out visitors (public-paths.ts BROWSE). Players only while Nightly
+// Leaders' switch is on; the page says nothing about players when it is off.
+//
+// It replaced a games-only search that fetched every event and filtered in the browser.
+// A team's full schedule is on Scores (/games?q=) and on the team's page.
+// ============================================================================
+
+import { FormEvent, Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '../auth-context';
-import { getEvents, etDateTime, teamLabel, EventListItem } from '../api';
-import { eventTeamTreatment, thumbClass, treatmentStyle } from '../card-treatment';
-import { ThumbSubject } from '../thumb-subject';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { siteSearch, SiteSearchResult } from '../api';
 import { fanError } from '../fan-error';
+import { searchHits } from '../search-hits';
 
-// Date-only ET formatting for compact thumbnail metadata (mirrors the feed page).
-function formatDate(iso: string): string {
-  return etDateTime(iso, { dateStyle: 'medium' }) || iso;
-}
+const LIMIT = 25;
 
-// The shared pulsing LIVE badge (dot + wordmark) — same scoped .live-badge
-// treatment used on the feed cards, game page, and the rail.
-function LiveBadge({ className }: { className?: string }) {
-  return (
-    <span className={`live-badge${className ? ` ${className}` : ''}`}>
-      <span className="live-badge__dot" aria-hidden="true" />
-      Live
-    </span>
-  );
-}
-
-// ---- Game thumbnail card: identical markup to the feed's GameCard so the
-// results grid reads as the same design language. Shows the score + FINAL badge
-// once a result is in, and a watch indicator when a replay link is set. The
-// whole card links to the game's watch page at /games/[id]. ----
-function GameCard({ event }: { event: EventListItem }) {
-  // Reads the same projection the feed does, so it gets the same label -- this
-  // card renders raw names until E7 and was the one surface the old display
-  // patch never covered. matchesQuery below still searches the RAW names, so
-  // typing "basketball" keeps matching the teams whose stored name says it.
-  const home = teamLabel(event.homeInstitution, event.homeTeam) || 'TBD';
-  const away = teamLabel(event.awayInstitution, event.awayTeam) || 'TBD';
-  const hasScore = event.homeScore !== null && event.awayScore !== null;
-  const isFinal = event.status === 'final';
-  const isLive = event.status === 'live';
-  const hasVideo = Boolean(event.videoUrl);
-
-  const treatment = eventTeamTreatment(event);
-
-  return (
-    <article className="tcard">
-      <Link
-        className="tcard-open"
-        href={`/games/${event.id}`}
-        aria-label={`View ${home} vs ${away}`}
-      >
-        <div
-          className={`${thumbClass(event.sport)}${treatment ? ' thumb--teams' : ''}`}
-          style={treatmentStyle(treatment)}
-        >
-          {treatment && <span className="thumb-band" aria-hidden="true" />}
-          <span className="thumb-tag">{event.sport ?? 'event'}</span>
-          {isLive ? (
-            <LiveBadge className="thumb-live" />
-          ) : (
-            isFinal && <span className="thumb-final">Final</span>
-          )}
-          {hasVideo && (
-            <span className="thumb-watch">
-              <span className="thumb-watch__icon" aria-hidden="true">
-                ▶
-              </span>
-              Watch
-            </span>
-          )}
-          <ThumbSubject event={event} home={home} away={away} />
-        </div>
-        <div className="tcard-body">
-          <div className="tcard-meta">
-            {event.venue && (
-              <span className="tcard-meta__seg">{event.venue}</span>
-            )}
-            <span className="tcard-meta__seg">
-              {formatDate(event.scheduledAt)}
-            </span>
-          </div>
-        </div>
-      </Link>
-    </article>
-  );
-}
-
-// Does an event match the free-text query? Case-insensitive substring across
-// team names, venue, and sport. Empty query matches everything.
-function matchesQuery(event: EventListItem, q: string): boolean {
-  if (!q) return true;
-  const haystack = [
-    event.homeTeam,
-    event.awayTeam,
-    event.venue,
-    event.sport,
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
-  return haystack.includes(q);
-}
-
-// The special "all sports" sentinel for the sport filter chips.
-const ALL = 'all';
-
-function SearchResults() {
+function SearchPage() {
   const router = useRouter();
   const params = useSearchParams();
-  const { token } = useAuth();
-
-  const initialQ = params.get('q') ?? '';
-
-  const [events, setEvents] = useState<EventListItem[] | null>(null);
+  const q = (params.get('q') ?? '').trim();
+  const [draft, setDraft] = useState(q);
+  const [result, setResult] = useState<SiteSearchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
-  // Live-refining query (seeded from ?q=) and the active sport filter.
-  const [query, setQuery] = useState(initialQ);
-  const [sport, setSport] = useState<string>(ALL);
-
-  // Keep the input in sync if the URL query changes (e.g. arriving from the
-  // homepage search with a new ?q= while this page is already mounted).
+  useEffect(() => { setDraft(q); }, [q]);
   useEffect(() => {
-    setQuery(initialQ);
-  }, [initialQ]);
+    if (q.replace(/\s/g, '').length < 2) { setResult(null); setError(null); return; }
+    let live = true;
+    setLoading(true); setError(null);
+    siteSearch(q, LIMIT)
+      .then((r) => { if (live) setResult(r); })
+      .catch((e) => { if (live) setError(e instanceof Error ? e.message : 'Search failed'); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [q]);
 
-  // No token in memory (e.g. after a refresh) -> back to login. Otherwise pull
-  // every event once and filter entirely client-side (small data set for now).
-  useEffect(() => {
-    if (!token) {
-      router.replace(loginHrefHere());
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    (async () => {
-      try {
-        const ev = await getEvents(token);
-        if (!cancelled) setEvents(ev);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load games');
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [token, router]);
-
-  const normalizedQ = query.trim().toLowerCase();
-
-  // Sports present in the data (matching the current text query) — drives which
-  // filter chips are worth showing. Sorted for a stable chip order.
-  const availableSports = useMemo(() => {
-    if (!events) return [];
-    const set = new Set<string>();
-    for (const ev of events) {
-      if (matchesQuery(ev, normalizedQ)) set.add(ev.sport);
-    }
-    return Array.from(set).sort();
-  }, [events, normalizedQ]);
-
-  // Final result set: text match, then narrow by the selected sport.
-  const results = useMemo(() => {
-    if (!events) return [];
-    return events.filter(
-      (ev) =>
-        matchesQuery(ev, normalizedQ) && (sport === ALL || ev.sport === sport),
-    );
-  }, [events, normalizedQ, sport]);
-
-  // Submitting the search box mirrors the query into the URL so it's shareable;
-  // filtering itself is state-driven, so results already updated as they typed.
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const trimmed = query.trim();
-    router.replace(
-      trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search',
-    );
+    const t = draft.trim();
+    router.replace(t ? `/search?q=${encodeURIComponent(t)}` : '/search');
   }
 
-  if (!token) return null;
+  const groups = result ? searchHits(result) : [];
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
 
   return (
-    <main className="feed-home--bleed feed-home">
-      <form className="feed-search" onSubmit={onSubmit} role="search">
-        <svg
-          className="feed-search__icon"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input
-          className="feed-search__input"
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search games, teams, venues, sports…"
-          aria-label="Search games, teams, venues, sports"
-          autoFocus
-        />
-        <button className="feed-search__btn" type="submit">
-          Search
-        </button>
-      </form>
+    <div className="pubhome play">
+      <main className="pubhome-main">
+        <header className="play-head">
+          <h1 className="play-title">Search</h1>
+        </header>
+        <form className="scores-bar" role="search" onSubmit={onSubmit}>
+          <label className="glist-search scores-search">
+            <span className="glist-search-label">Schools, teams, players and games</span>
+            <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Duke, Lakers, a player's name…"
+              autoComplete="off" enterKeyHint="search" autoFocus={!q} />
+          </label>
+          <button type="submit" className="pubhome-btn-ghost scores-filters-btn">Search</button>
+        </form>
 
-      {loading && <div className="card muted">Searching games…</div>}
-      {error && <div className="error">{fanError(error)}</div>}
+        {!q && <p className="pubhome-muted">Type at least 2 letters.</p>}
+        {q && q.replace(/\s/g, '').length < 2 && <p className="pubhome-muted">Type at least 2 letters.</p>}
+        {error && <p className="error" role="alert">{fanError(error)}</p>}
+        {loading && !result && <p className="pubhome-muted" aria-live="polite">Searching…</p>}
+        {result && !loading && total === 0 && (
+          <div className="play-closed"><h2 className="play-closed-title">No matches for “{q}”.</h2></div>
+        )}
 
-      {!loading && !error && (
-        <>
-          {/* Filter region — sport chips today; status/date can slot in here. */}
-          {availableSports.length > 0 && (
-            <div className="filter-row" role="group" aria-label="Filter by sport">
-              <button
-                type="button"
-                className={`chip${sport === ALL ? ' chip--on' : ''}`}
-                aria-pressed={sport === ALL}
-                onClick={() => setSport(ALL)}
-              >
-                All sports
-              </button>
-              {availableSports.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`chip${sport === s ? ' chip--on' : ''}`}
-                  aria-pressed={sport === s}
-                  onClick={() => setSport(s)}
-                >
-                  {s}
-                </button>
+        {groups.map((g) => (
+          <section key={g.kind} className="pubhome-section search-group" aria-labelledby={`search-${g.kind}`}>
+            <div className="pubhome-section-head">
+              <h2 id={`search-${g.kind}`} className="pubhome-section-title">{g.title}</h2>
+              <span className="pubhome-muted">{g.items.length === LIMIT ? `First ${LIMIT}` : `${g.items.length}`}</span>
+            </div>
+            <ul className="search-list">
+              {g.items.map((h) => (
+                <li key={h.key}>
+                  <Link href={h.href} className="search-row">
+                    <span className="search-row__title">{h.title}</span>
+                    {h.sub && <span className="search-row__sub">{h.sub}</span>}
+                  </Link>
+                </li>
               ))}
-            </div>
-          )}
-
-          <p className="result-count">
-            {results.length} {results.length === 1 ? 'game' : 'games'}
-            {normalizedQ ? (
-              <>
-                {' '}
-                matching <span className="result-count__q">“{query.trim()}”</span>
-              </>
-            ) : null}
-          </p>
-
-          {results.length > 0 ? (
-            <div className="results-grid">
-              {results.map((ev) => (
-                <GameCard key={ev.id} event={ev} />
-              ))}
-            </div>
-          ) : (
-            <div className="results-empty">
-              <p className="results-empty__title">
-                {normalizedQ
-                  ? `No games match “${query.trim()}”`
-                  : 'No games found'}
-              </p>
-              <p className="results-empty__hint">
-                Try a different team, venue, or sport — or{' '}
-                <Link href="/feed">browse the homepage</Link>.
-              </p>
-            </div>
-          )}
-        </>
-      )}
-    </main>
+            </ul>
+            {g.kind === 'games' && (
+              <Link className="pubhome-inline-link" href={`/games?q=${encodeURIComponent(q)}`}>Every game for “{q}” on Scores →</Link>
+            )}
+          </section>
+        ))}
+      </main>
+    </div>
   );
 }
 
-// useSearchParams must render inside a Suspense boundary (Next.js App Router).
-export default function SearchPage() {
+export default function Page() {
   return (
-    <Suspense
-      fallback={
-        <main className="feed-home">
-          <div className="card muted">Loading search…</div>
-        </main>
-      }
-    >
-      <SearchResults />
+    <Suspense fallback={<div className="pubhome play"><main className="pubhome-main"><p className="pubhome-muted">Loading…</p></main></div>}>
+      <SearchPage />
     </Suspense>
   );
 }

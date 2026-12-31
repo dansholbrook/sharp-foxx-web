@@ -83,7 +83,10 @@ const PLAYED: readonly ChipState[] = ['in', 'won', 'lost'];
 export function Chips({ chips, playedOnly = false, game, now }: {
   chips: GameChips | null | undefined; playedOnly?: boolean; game?: Pick<CardGame, 'scheduledAt' | 'status'>; now?: Date;
 }) {
-  const list = chipList(chips, game, now).filter((c) => !playedOnly || PLAYED.includes(c.state));
+  // A FINAL shows only what the fan played (2026-12-30): "Closed" on a game they never
+  // joined is noise in Results, on a team's results, anywhere a final is listed.
+  const finished = game?.status === 'final';
+  const list = chipList(chips, game, now).filter((c) => !(playedOnly || finished) || PLAYED.includes(c.state));
   if (list.length === 0) return null;
   return (
     <ul className="gcard-chips" aria-label="Your games on this game">

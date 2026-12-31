@@ -249,6 +249,8 @@ export function TeamSeason({ view, team }: { view: TeamSeasonView | null; team: 
         )}
       </section>
 
+      {view.averages && view.averages.length > 0 && <PlayerAverages view={view} team={team} />}
+
       <section className="card team-section">
         <span className="game-kicker">Season</span>
         <h2 className="team-section__title">Schedule and results</h2>
@@ -271,5 +273,61 @@ export function TeamSeason({ view, team }: { view: TeamSeasonView | null; team: 
         <p className="tseason__foot">Every game we hold for {team} this season.</p>
       </section>
     </>
+  );
+}
+
+// ---- EVERY PLAYER'S AVERAGES (2026-12-30): one row each, most points per game first, over
+// the same games as the leaders and with no minimum, so each row says its own games.
+const f1 = (n: number) => n.toFixed(1);
+const fp = (x: { made: number; attempted: number; pct: number | null }) => (x.pct === null ? '—' : `${x.pct.toFixed(1)}`);
+function PlayerAverages({ view, team }: { view: Extract<TeamSeasonView, { available: true }>; team: string }) {
+  const rows = view.averages ?? [];
+  return (
+    <section className="card team-section">
+      <span className="game-kicker">Season</span>
+      <h2 className="team-section__title">Player averages</h2>
+      <p className="tseason__lead">
+        Per game, over the {view.leadersFromGames === 1 ? '1 game' : `${view.leadersFromGames} games`} with {possessive(team)} player lines.
+        G is how many of those each player played.
+        {view.leadersFromGames < view.seasonGames ? ` ${view.seasonGames - view.leadersFromGames} of its ${view.seasonGames} finals have no player lines, so they aren't counted.` : ''}
+      </p>
+      <div className="boxscore__scroll">
+        <table className="boxscore__table tavg__table">
+          <thead>
+            <tr>
+              <th scope="col" className="boxscore__name">Player</th>
+              <th scope="col"><abbr title="Games played">G</abbr></th>
+              <th scope="col"><abbr title="Points per game">PTS</abbr></th>
+              <th scope="col"><abbr title="Rebounds per game">REB</abbr></th>
+              <th scope="col"><abbr title="Assists per game">AST</abbr></th>
+              <th scope="col"><abbr title="Steals per game">STL</abbr></th>
+              <th scope="col"><abbr title="Blocks per game">BLK</abbr></th>
+              <th scope="col"><abbr title="Turnovers per game">TO</abbr></th>
+              <th scope="col"><abbr title="Field goal percentage">FG%</abbr></th>
+              <th scope="col"><abbr title="Three-point percentage">3P%</abbr></th>
+              <th scope="col"><abbr title="Free throw percentage">FT%</abbr></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((a) => (
+              <tr key={a.playerId}>
+                <th scope="row" className="boxscore__name"><PlayerName playerId={a.playerId} name={a.name} /></th>
+                <td>{a.games}</td>
+                <td>{f1(a.perGame.points)}</td>
+                <td>{f1(a.perGame.rebounds)}</td>
+                <td>{f1(a.perGame.assists)}</td>
+                <td>{f1(a.perGame.steals)}</td>
+                <td>{f1(a.perGame.blocks)}</td>
+                <td>{f1(a.perGame.turnovers)}</td>
+                <td title={`${a.shooting.fg.made}-${a.shooting.fg.attempted}`}>{fp(a.shooting.fg)}</td>
+                <td title={`${a.shooting.threes.made}-${a.shooting.threes.attempted}`}>{fp(a.shooting.threes)}</td>
+                <td title={`${a.shooting.ft.made}-${a.shooting.ft.attempted}`}>{fp(a.shooting.ft)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="tseason__foot">— means no attempts. Percentages are season totals (made over attempted), not an average of games.</p>
+    </section>
   );
 }
