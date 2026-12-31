@@ -1,7 +1,7 @@
 'use client';
 
 // ============================================================================
-// COMPARE TEAMS (/stats/compare/teams?a=&b=, 2026-12-30). Record, last 10, home and away,
+// COMPARE TEAMS (/stats/compare/teams?a=&b=, 2026-12-30). Record,
 // scoring for and against, shooting, rebounds, turnovers, and every final between them we
 // hold. The larger number of each row is marked (points allowed, turnovers and the
 // opponents' shooting and rebounds: the smaller). Facts only, never a pick.
@@ -11,22 +11,21 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { notFound, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../auth-context';
-import { getCompareTeams, getEvent, StatsCompareTeams, StatsTeamRow } from '../../../api';
+import { getCompareTeams, getEvent, StatsCompareTeams, StatsTeamRow, StatsWL } from '../../../api';
 import { one, pct, shortDate, teamTheme, themeVars, useStatsHub, wl } from '../../stats-data';
 import { StatsTrail, TeamPicker } from '../../stats-ui';
-import { GamesRow, Row, ShareAndSave } from '../compare-shared';
+import { AdvancedRows, GamesRow, Row, ShareAndSave } from '../compare-shared';
 
 const winPct = (r: { wins: number; losses: number } | undefined) => (r && r.wins + r.losses > 0 ? r.wins / (r.wins + r.losses) : null);
 
-function Facts({ a, b }: { a: StatsTeamRow | null; b: StatsTeamRow | null }) {
+// Records are the provider's season records (2026-12-30 follow-up); W-L counts over only the
+// finals we hold (last 10, home, away) are no longer shown.
+function Facts({ a, b, ra, rb }: { a: StatsTeamRow | null; b: StatsTeamRow | null; ra: StatsWL | null; rb: StatsWL | null }) {
   const A = a ?? undefined, B = b ?? undefined;
   return (
     <>
-      <GamesRow a={A?.record.games ?? 0} b={B?.record.games ?? 0} label="Finals we hold" />
-      <Row label="Record in the finals we hold" a={wl(A?.record)} b={wl(B?.record)} av={winPct(A?.record)} bv={winPct(B?.record)} note="by win %; not the full season unless we hold it all" />
-      <Row label="Last 10" a={wl(A?.last10)} b={wl(B?.last10)} av={winPct(A?.last10)} bv={winPct(B?.last10)} />
-      <Row label="Home" a={wl(A?.home)} b={wl(B?.home)} av={winPct(A?.home)} bv={winPct(B?.home)} />
-      <Row label="Away" a={wl(A?.away)} b={wl(B?.away)} av={winPct(A?.away)} bv={winPct(B?.away)} />
+      <Row label="Record" a={ra ? wl(ra) : '–'} b={rb ? wl(rb) : '–'} av={winPct(ra ?? undefined)} bv={winPct(rb ?? undefined)} note="by win %" />
+      <GamesRow a={A?.record.games ?? 0} b={B?.record.games ?? 0} label="Games with box scores" />
       <Row label="Points for" a={one(A?.scoring.pointsFor)} b={one(B?.scoring.pointsFor)} av={A?.scoring.pointsFor} bv={B?.scoring.pointsFor} />
       <Row label="Points against" a={one(A?.scoring.pointsAgainst)} b={one(B?.scoring.pointsAgainst)} av={A?.scoring.pointsAgainst} bv={B?.scoring.pointsAgainst} lower note="fewer is marked" />
       <Row label="Margin" a={one(A?.scoring.margin)} b={one(B?.scoring.margin)} av={A?.scoring.margin} bv={B?.scoring.margin} />
@@ -102,10 +101,18 @@ function CompareTeams() {
                   <th scope="col" className="cmp-side" style={themeVars(teamTheme(data.b.facts?.colors))}><Link href={`/teams/${data.b.team.id}`}>{data.b.team.name}</Link><span className="cmp-who">{data.b.facts?.conference?.name ?? data.b.sport.label}</span></th>
                 </tr>
               </thead>
-              <tbody><Facts a={data.a.facts} b={data.b.facts} /></tbody>
+              <tbody>
+                <Facts a={data.a.facts} b={data.b.facts} ra={data.a.seasonRecord ?? null} rb={data.b.seasonRecord ?? null} />
+                {hub?.advanced && (data.a.facts?.advanced || data.b.facts?.advanced) && (
+                  <AdvancedRows defs={hub.advanced} keys={['pace', 'offensiveRating', 'defensiveRating', 'netRating', 'effectiveFgPct', 'trueShootingPct', 'reboundPct', 'turnoverPct']}
+                    a={(k) => (data.a.facts?.advanced as Record<string, number | null> | null | undefined)?.[k]}
+                    b={(k) => (data.b.facts?.advanced as Record<string, number | null> | null | undefined)?.[k]}
+                    games={{ a: data.a.facts?.advanced?.games ?? 0, b: data.b.facts?.advanced?.games ?? 0 }} gamesLabel="Games with both box scores (advanced)" />
+                )}
+              </tbody>
             </table>
           </div>
-          <p className="stats-rule">Per game. Records and scoring count the finals we hold this season (regular season and postseason); shooting, rebounds and turnovers count the games where both teams&apos; box scores are stored. Neutral-site games count in the record, not in home or away. The larger number in each row is marked, or the smaller where it says so.</p>
+          <p className="stats-rule">Records from SportsDataIO; the rest per game from the box scores we have. The larger number in each row is marked, or the smaller where it says so.</p>
 
           <section className="stats-card" aria-labelledby="meet-h">
             <h2 id="meet-h" className="stats-h2">Past meetings</h2>

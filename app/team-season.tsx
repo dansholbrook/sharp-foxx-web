@@ -81,10 +81,10 @@ export function describeStatsBasis(v: Available, team: string): { lead: string |
   if (x.ownTotalsMissing) parts.push(`${x.ownTotalsMissing === 1 ? '1 game' : `${x.ownTotalsMissing} games`} where the provider published only ${possessive(team)} score`);
   const excluded = parts.length ? `Not included: ${parts.join('; ')}.` : null;
   if (!s) return { lead: null, excluded };
-  const of = c.finalsHeld > s.games ? ` of the ${c.finalsHeld} finals we hold` : '';
+  // 2026-12-30 follow-up: no "of the N finals we hold" on the team page.
   const lead = s.smallSample
-    ? `Computed from ${games(s.games)}${of}, a small sample: early-season figures move a lot with each game.`
-    : `Computed from ${games(s.games)}${of}.`;
+    ? `Over ${games(s.games)} with box scores, a small sample: early-season figures move a lot with each game.`
+    : `Over ${games(s.games)} with box scores.`;
   return { lead, excluded };
 }
 
@@ -151,7 +151,9 @@ export function describeLeadersBasis(v: Extract<TeamSeasonView, { available: tru
 }
 
 // ============================================================================
-export function TeamSeason({ view, team }: { view: TeamSeasonView | null; team: string }) {
+// recordShownAbove (2026-12-30): the page already leads with the provider's season record (the
+// Stats summary), so the Record block -- a count of only the finals we hold -- is left out.
+export function TeamSeason({ view, team, recordShownAbove = false }: { view: TeamSeasonView | null; team: string; recordShownAbove?: boolean }) {
   // NOT AVAILABLE IS A NORMAL STATE, NOT AN ERROR: season stats come from a feed that most
   // teams (every NAIA team, for one) are not in. The page then shows its counts and results
   // instead. `why` is a diagnostic for us and is never shown.
@@ -163,7 +165,7 @@ export function TeamSeason({ view, team }: { view: TeamSeasonView | null; team: 
   const finals = view.schedule.filter((g) => g.result !== null).length;
   return (
     <>
-      <section className="card team-section">
+      {!recordShownAbove && <section className="card team-section">
         <span className="game-kicker">Season</span>
         <h2 className="team-section__title">Record</h2>
         {coverage.map((l, i) => <p key={i} className="tseason__lead">{l}</p>)}
@@ -177,7 +179,7 @@ export function TeamSeason({ view, team }: { view: TeamSeasonView | null; team: 
             {rec.note && <p className="tseason__foot">{rec.note}</p>}
           </>
         ) : <p className="tseason__note">No finals yet this season.</p>}
-      </section>
+      </section>}
 
       <section className="card team-section">
         <span className="game-kicker">Season</span>
@@ -270,7 +272,7 @@ export function TeamSeason({ view, team }: { view: TeamSeasonView | null; team: 
             })}
           </ul>
         )}
-        <p className="tseason__foot">Every game we hold for {team} this season.</p>
+        <p className="tseason__foot">{team} games this season.</p>
       </section>
     </>
   );

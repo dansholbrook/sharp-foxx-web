@@ -12,6 +12,7 @@ export function LeaderBoardCard({ board }: { board: StatsLeaderBoard }) {
   return (
     <div className="stats-board">
       <h3 className="stats-h3">{board.label}</h3>
+      {board.plain && <p className="stats-board__plain">{board.plain}</p>}
       {board.rows.length === 0 ? <p className="pubhome-muted">No one qualifies yet.</p> : (
         <ol className="stats-board__list">
           {board.rows.map((r, i) => (

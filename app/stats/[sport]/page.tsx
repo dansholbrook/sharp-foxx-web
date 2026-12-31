@@ -13,15 +13,18 @@ import Link from 'next/link';
 import { notFound, useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   getStatsFinder, getStatsHotCold, getStatsLeaders, getStatsMatchups, getStatsPlayers, getStatsTeams,
-  StatsFinder, StatsHotCold, StatsLeaders, StatsMatchups, StatsPlayers, StatsSportSummary, StatsTeams,
+  getStatsRating, getStatsStandings, StatsAdvancedDef, StatsStandings, StatsStandingsCollegeRow, StatsFinder, StatsRating, StatsHotCold, StatsLeaders, StatsMatchups, StatsPlayers, StatsSportSummary, StatsTeams,
 } from '../../api';
 import { gamesWord, one, pct, shortDate, sportOf, useStatsHub, wl } from '../stats-data';
 import { PlayerPicker, StatsTrail, TeamPicker } from '../stats-ui';
 import { HotColdList, LeaderBoardCard, MatchupList } from '../stats-lists';
+import { AdvancedKey, advCell, defOf } from '../advanced-ui';
 
-type Tab = 'leaders' | 'scores' | 'teams' | 'players' | 'hot-cold' | 'finder' | 'compare';
+type Tab = 'standings' | 'leaders' | 'rating' | 'scores' | 'teams' | 'players' | 'hot-cold' | 'finder' | 'compare';
 const TABS: { key: Tab; label: string; has: (s: StatsSportSummary) => boolean }[] = [
+  { key: 'standings', label: 'Standings', has: (s) => s.tabs.standings },
   { key: 'leaders', label: 'Leaders', has: (s) => s.tabs.leaders },
+  { key: 'rating', label: 'SharpFoxx Rating', has: (s) => !!s.tabs.rating },
   { key: 'scores', label: 'Scores', has: (s) => s.tabs.scores },
   { key: 'teams', label: 'Teams', has: (s) => s.tabs.teams },
   { key: 'players', label: 'Players', has: (s) => s.tabs.players },
@@ -66,7 +69,7 @@ function ScoresTab({ sport, eventLeague }: { sport: string; eventLeague: string 
   );
 }
 
-function TeamsTab({ sport }: { sport: string }) {
+function TeamsTab({ sport, adv }: { sport: string; adv: StatsAdvancedDef[] | null }) {
   const { data, err } = useRead<StatsTeams>(() => getStatsTeams(sport), [sport]);
   const [q, setQ] = useState('');
   if (!data) return <Loading err={err} />;
@@ -76,23 +79,134 @@ function TeamsTab({ sport }: { sport: string }) {
       <input className="stats-filter__input" type="search" placeholder="Filter teams or conferences" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter teams" />
       <div className="stats-tablewrap">
         <table className="stats-table">
-          <thead><tr><th scope="col">Team</th><th scope="col">Record (finals we hold)</th><th scope="col">Last 10</th><th scope="col">Points for</th><th scope="col">Points against</th><th scope="col">FG%</th><th scope="col">Games</th></tr></thead>
+          <thead><tr><th scope="col">Team</th><th scope="col">Record</th><th scope="col">Points for</th><th scope="col">Points against</th><th scope="col">FG%</th>{adv && TEAM_ADV.map((k) => <th key={k} scope="col" title={defOf(adv, k)?.plain}>{defOf(adv, k)?.short}</th>)}<th scope="col">Games</th></tr></thead>
           <tbody>
             {rows.map((t) => (
               <tr key={t.id}>
                 <th scope="row"><Link href={`/teams/${t.id}`}>{t.name}</Link>{t.conference && <div className="stats-dim stats-small">{t.conference.name}</div>}</th>
-                <td>{wl(t.record)}</td><td>{wl(t.last10)}</td>
+                <td>{t.seasonRecord ? wl(t.seasonRecord) : '–'}</td>
                 <td>{one(t.scoring.pointsFor)}</td><td>{one(t.scoring.pointsAgainst)}</td>
-                <td>{pct(t.box.fg.pct)}</td><td>{t.record.games}</td>
+                <td>{pct(t.box.fg.pct)}</td>
+                {adv && TEAM_ADV.map((k) => <td key={k}>{advCell(k, t.advanced?.[k] ?? null)}</td>)}
+                <td>{t.record.games}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="stats-rule">Records count the {data.season} finals we hold. Shooting is over the games with both teams&apos; box scores.</p>
+      {adv && <AdvancedKey defs={adv} keys={TEAM_ADV} />}
+      <p className="stats-rule">Records from SportsDataIO; points, shooting and games are from the box scores we have.</p>
     </>
   );
 }
+
+// STANDINGS (STANDINGS_ENABLED). NBA: the provider's table. College: by conference, the
+// provider's records (overall and conference), sorted by conference record then overall,
+// with one source line at the bottom.
+function StandingsTab({ sport }: { sport: string }) {
+  const { data, err } = useRead<StatsStandings>(() => getStatsStandings(sport), [sport]);
+  const [q, setQ] = useState('');
+  if (!data) return <Loading err={err} />;
+  if (data.source === 'none' || data.groups.length === 0) return <p className="pubhome-muted">{data.note}</p>;
+  if (data.source === 'provider') {
+    return (
+      <>
+        {data.groups.map((g) => (
+          <section key={g.name} className="stats-card stand-group">
+            <h2 className="stats-h2">{g.name}</h2>
+            <div className="stats-tablewrap">
+              <table className="stats-table stats-table--stand">
+                <thead><tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">W</th><th scope="col">L</th><th scope="col">Pct</th><th scope="col">GB</th><th scope="col">Conf</th><th scope="col">Home</th><th scope="col">Away</th><th scope="col">Last 10</th><th scope="col">Streak</th></tr></thead>
+                <tbody>
+                  {g.rows.map((r, i) => (
+                    <tr key={r.team.id ?? r.team.name}>
+                      <td className="rating-rank">{r.rank ?? i + 1}</td>
+                      <th scope="row">{r.team.id ? <Link href={`/teams/${r.team.id}`}>{r.team.name}</Link> : r.team.name}</th>
+                      <td>{r.wins}</td><td>{r.losses}</td><td>{r.pct !== null ? r.pct.toFixed(3).replace(/^0/, '') : '–'}</td>
+                      <td>{r.gamesBack === null ? '–' : r.gamesBack === 0 ? '–' : r.gamesBack}</td>
+                      <td>{r.conferenceRecord ? wl(r.conferenceRecord) : '–'}</td><td>{r.home ? wl(r.home) : '–'}</td><td>{r.away ? wl(r.away) : '–'}</td>
+                      <td>{r.last10 ? wl(r.last10) : '–'}</td><td>{r.streak ?? '–'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ))}
+        <p className="stats-rule">{data.note}</p>
+      </>
+    );
+  }
+  const groups = data.groups.filter((g) => !q || g.name.toLowerCase().includes(q.toLowerCase()) || g.rows.some((r) => r.team.name.toLowerCase().includes(q.toLowerCase())));
+  return (
+    <>
+      <input className="stats-filter__input" type="search" placeholder="Filter conferences or teams" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter standings" />
+      {groups.map((g) => (
+        <section key={g.id ?? g.name} className="stats-card stand-group">
+          <h2 className="stats-h2">{g.name}</h2>
+          <div className="stats-tablewrap">
+            <table className="stats-table stats-table--stand stats-table--stand-college">
+              <thead><tr><th scope="col">Team</th><th scope="col">Conference</th><th scope="col">Overall</th></tr></thead>
+              <tbody>
+                {g.rows.map((r) => (
+                  <tr key={r.team.id}>
+                    <th scope="row"><Link href={`/teams/${r.team.id}`}>{r.team.name}</Link></th>
+                    <td>{r.conferenceRecord ? wl(r.conferenceRecord) : '–'}</td>
+                    <td>{r.record ? wl(r.record) : '–'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+      <p className="stats-rule">{data.note}</p>
+    </>
+  );
+}
+
+// THE SHARPFOXX RATING (SHARPFOXX_RATING_ENABLED): the ranking, what it means in plain
+// words, how it is worked out, and how good it tested -- the honest numbers, on the page.
+function RatingTab({ sport }: { sport: string }) {
+  const { data, err } = useRead<StatsRating>(() => getStatsRating(sport), [sport]);
+  const [q, setQ] = useState('');
+  if (!data) return <Loading err={err} />;
+  const rows = data.teams.filter((t) => !q || t.name.toLowerCase().includes(q.toLowerCase()) || (t.conference?.name ?? '').toLowerCase().includes(q.toLowerCase()));
+  const sign = (v: number) => `${v > 0 ? '+' : ''}${one(v)}`;
+  return (
+    <>
+      <section className="rating-explain">
+        <p className="rating-explain__lead">{data.method.plain}</p>
+        <details className="rating-explain__more">
+          <summary>How it is worked out, and how good it is</summary>
+          <p>{data.method.detail}{data.homeEdge !== null ? ` This season the home edge comes out at ${one(data.homeEdge)} points, from ${data.games.toLocaleString('en-US')} finals.` : ''}</p>
+          <p>{data.method.tested}</p>
+        </details>
+      </section>
+      <input className="stats-filter__input" type="search" placeholder="Filter teams or conferences" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter teams" />
+      <div className="stats-tablewrap">
+        <table className="stats-table stats-table--rating">
+          <thead><tr><th scope="col">#</th><th scope="col">Team</th><th scope="col" title="Points better than an average team, neutral floor">Rating</th><th scope="col">Record</th><th scope="col">Games rated</th></tr></thead>
+          <tbody>
+            {rows.map((t) => (
+              <tr key={t.id}>
+                <td className="rating-rank">{t.rank}</td>
+                <th scope="row"><Link href={`/teams/${t.id}`}>{t.name}</Link>{t.conference && <div className="stats-dim stats-small">{t.conference.name}</div>}</th>
+                <td className="rating-num">{sign(t.rating)}</td>
+                <td>{t.seasonRecord ? wl(t.seasonRecord) : '–'}</td><td>{t.games}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="stats-rule">{data.season} season. Rating = points better (+) or worse (−) than an average team on a neutral floor. Games rated include games against teams outside the list.</p>
+    </>
+  );
+}
+
+// Advanced columns (ADVANCED_STATS_ENABLED): shown only when the hub sends their names.
+const TEAM_ADV = ['pace', 'offensiveRating', 'defensiveRating', 'netRating', 'effectiveFgPct', 'reboundPct', 'turnoverPct'] as const;
+const PLAYER_ADV = ['effectiveFgPct', 'usagePct', 'reboundPct', 'turnoverPct'] as const;
 
 const PLAYER_SORTS: { key: string; label: string; pctCol?: boolean }[] = [
   { key: 'games', label: 'G' }, { key: 'minutes', label: 'MIN' }, { key: 'points', label: 'PTS' }, { key: 'rebounds', label: 'REB' },
@@ -101,7 +215,8 @@ const PLAYER_SORTS: { key: string; label: string; pctCol?: boolean }[] = [
   { key: 'ftPct', label: 'FT%', pctCol: true }, { key: 'tsPct', label: 'TS%', pctCol: true }, { key: 'totalPoints', label: 'Total PTS' },
 ];
 
-function PlayersTab({ sport }: { sport: string }) {
+function PlayersTab({ sport, adv }: { sport: string; adv: StatsAdvancedDef[] | null }) {
+  const cols = adv ? [...PLAYER_SORTS.slice(0, -1), ...PLAYER_ADV.map((k) => ({ key: k === 'effectiveFgPct' ? 'efgPct' : k, label: defOf(adv, k)?.short ?? k, pctCol: true })), PLAYER_SORTS[PLAYER_SORTS.length - 1]] : PLAYER_SORTS;
   const [sort, setSort] = useState('points');
   const [dir, setDir] = useState<'asc' | 'desc'>('desc');
   const [team, setTeam] = useState('');
@@ -140,7 +255,7 @@ function PlayersTab({ sport }: { sport: string }) {
               <thead>
                 <tr>
                   <th scope="col"><button type="button" className="stats-sort" onClick={() => by('name')}>Player</button></th>
-                  {PLAYER_SORTS.map((c) => (
+                  {cols.map((c) => (
                     <th key={c.key} scope="col" aria-sort={sort === c.key ? (dir === 'desc' ? 'descending' : 'ascending') : undefined}>
                       <button type="button" className="stats-sort" onClick={() => by(c.key)}>{c.label}{sort === c.key ? (dir === 'desc' ? ' ▼' : ' ▲') : ''}</button>
                     </th>
@@ -160,6 +275,7 @@ function PlayersTab({ sport }: { sport: string }) {
                     <td title={`${p.season.shooting.threes.made}/${p.season.shooting.threes.attempted}`}>{pct(p.season.shooting.threes.pct)}</td>
                     <td title={`${p.season.shooting.ft.made}/${p.season.shooting.ft.attempted}`}>{pct(p.season.shooting.ft.pct)}</td>
                     <td>{pct(p.season.shooting.trueShootingPct)}</td>
+                    {adv && PLAYER_ADV.map((k) => <td key={k}>{pct(p.advanced?.[k] ?? null)}</td>)}
                     <td>{p.season.totals.points}</td>
                   </tr>
                 ))}
@@ -215,7 +331,7 @@ function FinderTab({ sport }: { sport: string }) {
         </select>
         {!feat && <label className="stats-filter__min">At least <input type="number" min={1} max={200} value={min} onChange={(e) => { setMin(Math.max(1, Number(e.target.value) || 1)); setOffset(0); }} /></label>}
         <select className="stats-filter__select" value={season} onChange={(e) => { setSeason(e.target.value as 'current' | 'all'); setOffset(0); }} aria-label="Season">
-          <option value="current">This season</option><option value="all">Every season we hold</option>
+          <option value="current">This season</option><option value="all">Every season</option>
         </select>
       </div>
       {!data ? <Loading err={err} /> : (
@@ -304,10 +420,12 @@ function SportPage() {
       <div className="stats-tabpanel" role="tabpanel">
         {tab === 'leaders' && <LeadersTab sport={sport.slug} />}
         {tab === 'scores' && <ScoresTab sport={sport.slug} eventLeague={EVENT_LEAGUE[sport.slug] ?? 'all'} />}
-        {tab === 'teams' && <TeamsTab sport={sport.slug} />}
-        {tab === 'players' && <PlayersTab sport={sport.slug} />}
+        {tab === 'teams' && <TeamsTab sport={sport.slug} adv={hub?.advanced ?? null} />}
+        {tab === 'players' && <PlayersTab sport={sport.slug} adv={hub?.advanced ?? null} />}
         {tab === 'hot-cold' && <HotColdTab sport={sport.slug} />}
         {tab === 'finder' && <FinderTab sport={sport.slug} />}
+        {tab === 'rating' && <RatingTab sport={sport.slug} />}
+        {tab === 'standings' && <StandingsTab sport={sport.slug} />}
         {tab === 'compare' && <CompareTab />}
       </div>
     </main>

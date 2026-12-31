@@ -27245,3 +27245,80 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 .scores-bar > label input, .scores-bar > label select { margin: 0 !important; }
 .stats-filter__min input { margin: 0 !important; }
 .stats-filter__min { margin: 0; }
+
+/* Advanced stats (job 3, ADVANCED_STATS_ENABLED): the figure big, its name, its one plain line. */
+.adv-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.adv-grid__item { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--sf-line, #1E2B45); border-radius: 10px; min-width: 0; }
+.adv-grid__num { font-size: 22px; font-weight: 800; color: var(--team-accent, var(--sf-text, #fff)); font-variant-numeric: tabular-nums; }
+.adv-grid__lbl { font-size: 13px; font-weight: 700; color: var(--sf-text, #fff); }
+.adv-grid__plain { font-size: 12px; line-height: 1.35; color: var(--sf-text-muted, #9AA7BD); }
+.adv-grid__note { margin: 8px 0 0; font-size: 12px; color: var(--sf-text-muted, #9AA7BD); }
+.tsum__block--wide { grid-column: 1 / -1; }
+.adv-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; margin: 10px 0 0; font-size: 12px; color: var(--sf-text-muted, #9AA7BD); }
+.adv-key > div { display: flex; gap: 6px; }
+.adv-key dt { font-weight: 700; color: var(--sf-text, #fff); flex: 0 0 auto; }
+.adv-key dd { margin: 0; }
+.stats-board__plain { margin: -4px 0 8px; font-size: 12px; color: var(--sf-text-muted, #9AA7BD); }
+@media (max-width: 767px) { .adv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* SharpFoxx Rating tab (job 3). */
+.rating-explain { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--sf-line, #1E2B45); border-radius: 12px; background: var(--sf-card, #131F36); }
+.rating-explain__lead { margin: 0; font-size: 15px; line-height: 1.45; color: var(--sf-text, #fff); }
+.rating-explain__more { margin-top: 10px; font-size: 13px; color: var(--sf-text-muted, #9AA7BD); }
+.rating-explain__more summary { cursor: pointer; font-weight: 700; color: var(--sf-blaze, #FE4805); }
+.rating-explain__more p { margin: 8px 0 0; line-height: 1.45; }
+.rating-rank { color: var(--sf-text-muted, #9AA7BD); width: 44px; }
+.rating-num { font-weight: 800; font-variant-numeric: tabular-nums; }
+/* Standings tab (job 3). */
+.stand-group { margin-bottom: 16px; }
+.stand-lead { margin: 0 0 12px; font-size: 14px; color: var(--sf-text-muted, #9AA7BD); line-height: 1.45; }
+.stand-inc { display: inline-flex; flex-direction: column; line-height: 1.2; }
+.stand-note { font-size: 11px; color: var(--sf-text-muted, #9AA7BD); }
+.stats-table--stand td, .stats-table--stand th { white-space: nowrap; }
+/* Our own news (job 3, OUR_NEWS_ENABLED): template stories from stored data. */
+.snews { margin: 20px 0; }
+.snews__h { margin: 0 0 10px; font-size: 20px; font-weight: 800; color: var(--sf-text, #fff); }
+.snews__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.snews__item { padding: 14px 16px; border: 1px solid var(--sf-line, #1E2B45); border-radius: 12px; background: var(--sf-card, #131F36); border-left: 4px solid var(--sf-line, #1E2B45); }
+.snews__item--performance, .snews__item--upset { border-left-color: var(--sf-blaze, #FE4805); }
+.snews__item--streak { border-left-color: #3DDC97; }
+.snews__item--injury { border-left-color: #FFB020; }
+.snews__kind { display: block; font-size: 12px; font-weight: 700; color: var(--sf-text-muted, #9AA7BD); }
+.snews__head { margin: 4px 0 6px; font-size: 16px; line-height: 1.3; font-weight: 800; }
+.snews__head a { color: var(--sf-text, #fff) !important; text-decoration: none; }
+.snews__body { margin: 0; font-size: 14px; line-height: 1.45; color: var(--sf-text-muted, #C9D2E3); }
+.snews__links { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 0; font-size: 13px; font-weight: 700; }
+.snews__links a { color: var(--sf-blaze, #FE4805) !important; }
+.snews__rule { margin: 8px 0 0; font-size: 12px; color: var(--sf-text-muted, #9AA7BD); }
+@media (max-width: 767px) { .snews__list { grid-template-columns: 1fr; } }
+/* Guess the Player (job 3, GUESS_PLAYER_ENABLED). */
+.puzzle-page { max-width: 720px; }
+.puzzle-sub { margin: 4px 0 16px; color: var(--sf-text-muted, #9AA7BD); font-size: 14px; }
+.puzzle-clues { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.puzzle-clue { padding: 12px 14px; border: 1px solid var(--sf-line, #1E2B45); border-radius: 12px; background: var(--sf-card, #131F36); }
+.puzzle-clue__n { font-size: 12px; font-weight: 800; color: var(--sf-blaze, #FE4805); margin-right: 8px; }
+.puzzle-clue__label { font-size: 12px; font-weight: 700; color: var(--sf-text-muted, #9AA7BD); }
+.puzzle-clue__text { margin: 6px 0 0; font-size: 16px; line-height: 1.45; color: var(--sf-text, #fff); }
+.puzzle-clue--locked { opacity: .5; border-style: dashed; background: transparent; }
+.puzzle-guesses { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.puzzle-guess { padding: 6px 10px; border-radius: 999px; border: 1px solid #FF7A7A; color: #FF7A7A; font-size: 13px; font-weight: 700; }
+.puzzle-guess--ok { border-color: #3DDC97; color: #3DDC97; }
+.puzzle-end { margin: 8px 0 16px; padding: 18px; border-radius: 14px; border: 1px solid var(--sf-line, #1E2B45); background: var(--sf-card, #131F36); }
+.puzzle-end--won { border-color: #3DDC97; }
+.puzzle-end__big { margin: 0; font-size: 26px; font-weight: 800; color: var(--sf-text, #fff); }
+.puzzle-end__ans { margin: 6px 0 12px; font-size: 16px; color: var(--sf-text, #fff); }
+.puzzle-end__ans a { color: var(--sf-blaze, #FE4805) !important; font-weight: 700; }
+.puzzle-end__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.stats-puzzle-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 20px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--sf-line, #1E2B45); background: var(--sf-card, #131F36); text-decoration: none; color: var(--sf-text, #fff) !important; }
+.stats-puzzle-cta b { font-size: 17px; }
+.stats-puzzle-cta span { font-size: 13px; color: var(--sf-text-muted, #9AA7BD); }
+.stats-puzzle-cta em { font-style: normal; font-weight: 800; color: var(--sf-blaze, #FE4805); white-space: nowrap; }
+.stats-table--stand-college { table-layout: fixed; width: 100%; }
+.stats-table--stand-college th:first-child { width: 48%; white-space: normal; }
+.stats-table--stand-college td { white-space: normal; text-align: right; }
+.stats-table--stand-college .stand-inc { align-items: flex-end; }
+/* Team page banner (2026-12-30 follow-up): no logo to show, so a slim strip in the team's
+   colours, not a big empty block. */
+.team-hero .team-banner { height: 64px; border-radius: 12px; justify-content: flex-start; padding: 0 18px; }
+.team-hero .team-banner__monogram { font-size: 1.75rem; }
+/* A losing streak is red, not the winning-streak green (2026-12-30 follow-up). */
+.snews__item--streak.snews__item--lost { border-left-color: #FF7A7A; }

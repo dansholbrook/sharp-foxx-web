@@ -35,6 +35,9 @@ import { AccessDenied } from '../../nav';
 import { canAccess } from '../../roles';
 import { BackLink } from '../../back-link';
 import { useStatsTeam } from '../../stats/team-summary';
+import { defOf, useStatsPlayerAdvanced } from '../../stats/advanced-ui';
+import { StatsNewsList } from '../../stats/news-list';
+import type { StatsPlayerAdvancedView } from '../../api';
 import { teamTheme, themeVars } from '../../stats/stats-data';
 import { CompareWithLink, FollowPlayerButton, NextGamePlay, SPORT_OF_PLAYER_LEAGUE, StatsTrailFor } from '../../stats/stats-ui';
 import { etDateTime, getPlayer, PlayerGameRow, PlayerRecent, PlayerSeason, PlayerView, ProviderBoxStats } from '../../api';
@@ -148,7 +151,7 @@ const opponentLabel = (g: PlayerGameRow) => `${g.site === 'away' ? '@' : 'vs'} $
 const resultLabel = (g: PlayerGameRow) =>
   g.result === null || g.teamScore === null || g.opponentScore === null ? 'Final' : `${g.result} ${g.teamScore}–${g.opponentScore}`;
 
-function SeasonSection({ v, s }: { v: PlayerView; s: PlayerSeason }) {
+function SeasonSection({ v, s, adv }: { v: PlayerView; s: PlayerSeason; adv: StatsPlayerAdvancedView | null }) {
   const a = s.advanced;
   const basis = a.perRate.basisMinutes;
   const minutesNote = describeMinutes(v, s);
@@ -184,6 +187,11 @@ function SeasonSection({ v, s }: { v: PlayerView; s: PlayerSeason }) {
               <tr><th scope="row">True shooting</th><td className="tseason__num">{pct(a.trueShootingPct)}</td><td className="tseason__ctx">points per shooting attempt, free throws included</td></tr>
               <tr><th scope="row">Effective FG%</th><td className="tseason__num">{pct(a.effectiveFgPct)}</td><td className="tseason__ctx">a three counts as 1.5 field goals</td></tr>
               <tr><th scope="row">Usage</th><td className="tseason__num">{pct(a.usagePct)}</td><td className="tseason__ctx">share of the team&apos;s possessions used while on the floor</td></tr>
+              {/* Stats section, ADVANCED_STATS_ENABLED: rebound % and turnover %, same box scores. */}
+              {adv?.advanced && (['reboundPct', 'turnoverPct'] as const).map((k) => (
+                <tr key={k}><th scope="row">{defOf(adv.defs, k)?.label}</th><td className="tseason__num">{pct(adv.advanced![k])}</td>
+                  <td className="tseason__ctx">{defOf(adv.defs, k)?.plain}{k === 'reboundPct' ? ` Over ${adv.advanced!.games === 1 ? '1 game' : `${adv.advanced!.games} games`} with full box scores.` : ''}</td></tr>
+              ))}
               <tr><th scope="row">Minutes per game</th><td className="tseason__num">{n1(a.minutesPerGame)}</td><td className="tseason__ctx">{a.minutesWithheldGames ? `over ${games(a.minutesGames)}` : ''}</td></tr>
               <tr><th scope="row">Points per {basis}</th><td className="tseason__num">{n1(a.perRate.points)}</td><td className="tseason__ctx">per {basis} minutes played</td></tr>
               <tr><th scope="row">Rebounds per {basis}</th><td className="tseason__num">{n1(a.perRate.rebounds)}</td><td className="tseason__ctx" /></tr>
@@ -336,6 +344,7 @@ export default function PlayerPage() {
 
   // The team's colors on the header while Stats is on (2026-12-30), checked for reading.
   const statsTeam = useStatsTeam(view?.team?.id ?? null);
+  const statsAdv = useStatsPlayerAdvanced(view ? id : null);
   const theme = statsTeam ? teamTheme(statsTeam.colors) : null;
   if (!token && !anonymousOk) return null;
   if (!allowed) return <AccessDenied />;
@@ -371,7 +380,7 @@ export default function PlayerPage() {
         </div>
       </section>
       <NextGamePlay token={token} teamId={view.team?.id ?? null} />
-      {view.season ? <SeasonSection v={view} s={view.season} /> : (
+      {view.season ? <SeasonSection v={view} s={view.season} adv={statsAdv} /> : (
         <section className="card team-section">
           <span className="game-kicker">Season</span>
           <p className="tseason__note">{view.seasonNote}</p>
@@ -379,6 +388,7 @@ export default function PlayerPage() {
       )}
       {/* One game played: last game against the season compares a game with itself, so not shown. */}
       {view.season && view.recent && view.season.games > 1 && <RecentSection v={view} s={view.season} r={view.recent} />}
+      <StatsNewsList player={id} id="player-news" title="News" limit={4} />
       <GameLog v={view} />
     </main>
   );

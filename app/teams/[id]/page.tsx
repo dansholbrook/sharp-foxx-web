@@ -24,6 +24,7 @@ import { SocialLinksRow } from '../../social-links';
 import { TeamSeason } from '../../team-season';
 import { CompareWithLink, NextGamePlay, sportOfTeam, StatsTrailFor } from '../../stats/stats-ui';
 import { StatsTeamSummaryCard, useStatsTeam } from '../../stats/team-summary';
+import { StatsNewsList } from '../../stats/news-list';
 import { teamTheme, themeVars } from '../../stats/stats-data';
 import {
   getTeamSeason,
@@ -624,22 +625,20 @@ export default function TeamPage() {
               <p className="tseason__note">The season could not be loaded. Try again in a minute.</p>
             </section>
           )}
-          {statsTeam && <StatsTeamSummaryCard data={statsTeam} />}
+          {/* Advanced stats once: in the summary only when the season section below (its four
+              factors) is not shown. */}
+          {statsTeam && <StatsTeamSummaryCard data={statsTeam} showAdvanced={!season?.available} />}
+          <StatsNewsList team={id} id="team-news" title="News" limit={4} />
           {/* The Play buttons still open on this team's next game (2026-12-30). */}
           <NextGamePlay token={token} teamId={team.id} />
-          <TeamSeason view={season} team={teamHeading(team)} />
+          <TeamSeason view={season} team={teamHeading(team)} recordShownAbove={!!statsTeam?.seasonRecord} />
 
           {/* ---- STAT STRIP ---- */}
           {/* With the Stats summary above, a tile that would say 0 is dropped, and the strip
               with it when all three would (2026-12-30). Without it, as before. */}
-          {!season?.available && (!statsTeam || finals.length > 0 || (token && (coverage.length > 0 || roster.length > 0))) && (
+          {/* "Games covered" is gone (2026-12-30): a count of what we hold, not of the team's season. */}
+          {!season?.available && token && (coverage.length > 0 || roster.length > 0) && (
           <section className="team-stats">
-            {(!statsTeam || finals.length > 0) && (
-            <div className="team-stat">
-              <span className="team-stat__value">{finals.length}</span>
-              <span className="team-stat__label">Games covered</span>
-            </div>
-            )}
             {/* Articles and roster come from guarded reads a logged-out visitor
                 never makes -- a 0 there would be a claim, not a count. */}
             {token && (

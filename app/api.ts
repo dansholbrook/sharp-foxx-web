@@ -10425,10 +10425,19 @@ export async function lookupSchools(q: string, signal?: AbortSignal): Promise<Sc
 export interface StatsStatDef { key: string; label: string; short: string; plain: string }
 export interface StatsSportSummary {
   slug: string; label: string; shortLabel: string; season: string | null; players: number; teams: number;
-  tabs: { standings: boolean; leaders: boolean; scores: boolean; teams: boolean; players: boolean; compare: boolean; hotCold: boolean; finder: boolean };
+  tabs: { standings: boolean; leaders: boolean; scores: boolean; teams: boolean; players: boolean; compare: boolean; hotCold: boolean; finder: boolean; rating?: boolean };
   stats: StatsStatDef[];
 }
-export interface StatsHub { enabled: boolean; sports: StatsSportSummary[] }
+// Advanced stats (ADVANCED_STATS_ENABLED): names and one plain line each. null while off.
+export type StatsAdvancedKey = 'pace' | 'offensiveRating' | 'defensiveRating' | 'netRating' | 'effectiveFgPct' | 'trueShootingPct' | 'usagePct' | 'reboundPct' | 'turnoverPct';
+export interface StatsAdvancedDef { key: StatsAdvancedKey; label: string; short: string; plain: string; for: ('player' | 'team')[]; better: 'higher' | 'lower' }
+export interface StatsPlayerAdvanced { games: number; usagePct: number | null; reboundPct: number | null; turnoverPct: number | null; trueShootingPct: number | null; effectiveFgPct: number | null }
+export interface StatsTeamAdvanced {
+  games: number; paceGames: number; paceBasisMinutes: number;
+  pace: number | null; offensiveRating: number | null; defensiveRating: number | null; netRating: number | null;
+  effectiveFgPct: number | null; trueShootingPct: number | null; reboundPct: number | null; turnoverPct: number | null;
+}
+export interface StatsHub { enabled: boolean; sports: StatsSportSummary[]; advanced?: StatsAdvancedDef[] | null; puzzle?: boolean }
 export interface StatsSplit { made: number; attempted: number; pct: number | null }
 export interface StatsLine {
   games: number;
@@ -10442,7 +10451,7 @@ export interface StatsRef { id: string; name: string }
 export interface StatsTeamColors { primary: string | null; secondary: string | null }
 export type StatsSite = 'home' | 'away' | 'neutral';
 export interface StatsPlayerBrief { id: string; name: string; position: string | null; team: (StatsRef & { colors?: StatsTeamColors }) | null }
-export interface StatsLeaderBoard { key: string; label: string; unit: 'per game' | '%'; rule: string; rows: { player: StatsPlayerBrief; games: number; value: number }[] }
+export interface StatsLeaderBoard { key: string; label: string; unit: 'per game' | '%'; rule: string; plain?: string | null; rows: { player: StatsPlayerBrief; games: number; value: number }[] }
 export interface StatsLeaders { season: string | null; minGames: number; boards: StatsLeaderBoard[] }
 export interface StatsHotColdRow {
   player: StatsPlayerBrief; seasonGames: number; change: number;
@@ -10467,7 +10476,7 @@ export interface StatsOverview {
   leaders: StatsLeaders; hot: StatsHotColdRow[]; cold: StatsHotColdRow[]; hotColdRule: string;
   matchups: StatsMatchups; lastNight: StatsLastNight;
 }
-export interface StatsPlayerRow extends StatsPlayerBrief { conference: StatsRef | null; season: StatsLine }
+export interface StatsPlayerRow extends StatsPlayerBrief { conference: StatsRef | null; season: StatsLine; advanced?: StatsPlayerAdvanced | null }
 export interface StatsPlayers { season: string | null; total: number; offset: number; rows: StatsPlayerRow[]; filters: { teams: StatsRef[]; conferences: StatsRef[]; mostGames: number } }
 export interface StatsWL { wins: number; losses: number }
 export interface StatsTeamRow {
@@ -10475,8 +10484,11 @@ export interface StatsTeamRow {
   record: StatsWL & { games: number }; home: StatsWL; away: StatsWL; neutral: StatsWL; last10: StatsWL & { games: number };
   scoring: { games: number; pointsFor: number | null; pointsAgainst: number | null; margin: number | null };
   box: { games: number; fg: StatsSplit; threes: StatsSplit; ft: StatsSplit; reboundsPerGame: number | null; offensiveReboundsPerGame: number | null; turnoversPerGame: number | null; opponentFg: StatsSplit; opponentReboundsPerGame: number | null; opponentTurnoversPerGame: number | null };
+  advanced?: StatsTeamAdvanced | null;
 }
-export interface StatsTeams { season: string | null; teams: StatsTeamRow[] }
+// seasonRecord: the provider's W-L, what fan pages show as the record (2026-12-30 follow-up);
+// `record` on a row is the finals we hold, which the per-game figures are over.
+export interface StatsTeams { season: string | null; recordsAsOf: string | null; teams: (StatsTeamRow & { seasonRecord: StatsWL | null })[] }
 export interface StatsFinderRow {
   eventId: string; date: string; player: StatsRef; team: StatsRef; opponent: string; site: 'home' | 'away' | 'neutral'; result: string | null;
   line: { points: number; rebounds: number; assists: number; steals: number; blocks: number; threes: number; minutes: number | null };
@@ -10484,10 +10496,11 @@ export interface StatsFinderRow {
 export interface StatsFinder { label: string; season: string | null; total: number; offset: number; rows: StatsFinderRow[] }
 export interface StatsPlayerSide {
   player: StatsPlayerBrief; sport: { slug: string; label: string }; season: string | null; colors?: StatsTeamColors;
+  advanced?: StatsPlayerAdvanced | null;
   splits: { season: StatsLine; last5: StatsLine; last10: StatsLine; home: StatsLine; away: StatsLine; neutral: StatsLine };
 }
 export interface StatsComparePlayers { a: StatsPlayerSide; b: StatsPlayerSide; crossLeague: boolean; crossLeagueNote: string | null }
-export interface StatsTeamSide { team: StatsRef; sport: { slug: string; label: string }; season: string | null; facts: StatsTeamRow | null }
+export interface StatsTeamSide { team: StatsRef; sport: { slug: string; label: string }; season: string | null; facts: StatsTeamRow | null; seasonRecord?: StatsWL | null }
 export interface StatsCompareTeams {
   a: StatsTeamSide; b: StatsTeamSide; crossLeague: boolean; crossLeagueNote: string | null; meetingsNote: string;
   meetings: { eventId: string; date: string; site: 'neutral' | 'a-home' | 'b-home'; aScore: number; bScore: number; winner: 'a' | 'b' | null; seasonType: string }[];
@@ -10520,6 +10533,53 @@ export const getStatsPlayers = (sport: string, f: { team?: string; conference?: 
   authGet<StatsPlayers>(`/stats/${sp(sport)}/players${qs(f)}`, null);
 export const getStatsFinder = (sport: string, f: { stat: string; min?: number; season?: 'current' | 'all'; limit?: number; offset?: number }) =>
   authGet<StatsFinder>(`/stats/${sp(sport)}/finder${qs(f)}`, null);
+export interface StatsPlayerAdvancedView { sport: { slug: string; label: string }; season: string | null; games: number; advanced: StatsPlayerAdvanced | null; defs: StatsAdvancedDef[] }
+export const getStatsPlayerAdvanced = (id: string) => authGet<StatsPlayerAdvancedView>(`/stats/players/${encodeURIComponent(id)}/advanced`, null);
+export interface StatsRatingRow { rank: number; id: string; name: string; colors: StatsTeamColors; conference: StatsRef | null; rating: number; games: number; record: StatsWL & { games: number }; seasonRecord: StatsWL | null }
+export interface StatsRating { season: string | null; homeEdge: number | null; games: number; method: { plain: string; detail: string; tested: string }; teams: StatsRatingRow[] }
+export const getStatsRating = (sport: string) => authGet<StatsRating>(`/stats/${encodeURIComponent(sport)}/rating`, null);
+export interface StatsStandingsProRow {
+  team: { id: string | null; name: string; colors: StatsTeamColors }; conference: string | null; division: string | null;
+  wins: number; losses: number; pct: number | null; gamesBack: number | null;
+  conferenceRecord: StatsWL | null; home: StatsWL | null; away: StatsWL | null; last10: StatsWL | null; streak: string | null; rank: number | null;
+}
+// College standings (2026-12-30 follow-up): the provider's season records, overall and in
+// conference; null when the provider has none for the team.
+export interface StatsStandingsCollegeRow {
+  team: { id: string; name: string; colors: StatsTeamColors }; conference: StatsRef | null;
+  record: StatsWL | null; conferenceRecord: StatsWL | null;
+}
+export type StatsStandings =
+  | { sport: string; season: string | null; source: 'provider'; fetchedAt?: string; note: string; groups: { name: string; rows: StatsStandingsProRow[] }[] }
+  | { sport: string; season: string | null; source: 'ours'; fetchedAt: string | null; note: string; teams: number; withRecord: number; groups: { id: string | null; name: string; rows: StatsStandingsCollegeRow[] }[] }
+  | { sport: string; season: string | null; source: 'none'; note: string; groups: [] };
+export const getStatsStandings = (sport: string) => authGet<StatsStandings>(`/stats/${encodeURIComponent(sport)}/standings`, null);
+export type StatsStoryKind = 'recap' | 'performance' | 'upset' | 'streak' | 'injury' | 'line-move';
+export interface StatsStory {
+  id: string; kind: StatsStoryKind; sport: { slug: string; label: string }; at: string;
+  headline: string; body: string; links: { label: string; href: string }[];
+  teamIds: string[]; playerIds: string[]; eventId: string | null; source: string;
+  streak?: 'won' | 'lost';
+}
+export interface StatsNews { stories: StatsStory[]; rule: string }
+export const getStatsNews = (f: { sport?: string; team?: string; player?: string; limit?: number }) => authGet<StatsNews>(`/stats/news${qs(f)}`, null);
+export interface StatsPuzzleClue { n: number; label: string; text: string }
+export type StatsPuzzleToday =
+  | { day: string; number: number; available: true; maxGuesses: number; clues: StatsPuzzleClue[]; rule: string }
+  | { day: string; number: number; available: false; note: string };
+export interface StatsPuzzleResult {
+  day: string; number: number; solved: boolean; guessesUsed: number; over: boolean;
+  results: { playerId: string; correct: boolean }[]; clues: StatsPuzzleClue[];
+  answer: { id: string; name: string; team: StatsRef | null; position: string | null } | null; share: string | null;
+}
+export const getStatsPuzzleToday = () => authGet<StatsPuzzleToday>('/stats/puzzle/today', null);
+// Public: no account needed, so no Authorization header (a logged-out fan plays too). A GET:
+// checking guesses stores nothing.
+export async function postStatsPuzzleGuess(day: string, guesses: string[]): Promise<StatsPuzzleResult> {
+  const res = await fetch(`${BASE}/stats/puzzle/guess${qs({ day, guesses: guesses.join(',') })}`);
+  if (!res.ok) throw await toError(res);
+  return res.json();
+}
 export const getComparePlayers = (a: string, b: string) => authGet<StatsComparePlayers>(`/stats/compare/players${qs({ a, b })}`, null);
 export const getCompareTeams = (a: string, b: string) => authGet<StatsCompareTeams>(`/stats/compare/teams${qs({ a, b })}`, null);
 export interface StatsTeamSummary extends StatsTeamSide {

@@ -38,6 +38,7 @@
 // Colours: the --sf-* tokens and .sf-page (look.tsx), plus the .pubhome section in
 // globals.css. Blaze is the one accent; Spark (--sf-live) means LIVE only.
 
+import { StatsNewsList } from '../stats/news-list';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BingoFeedItem, EventListItem, etTime, OpenToday, SQUARE_BINGO_PATTERN_LABELS, startLabel, teamLabel } from '../api';
@@ -305,7 +306,10 @@ function Footer() {
           <Link href="/login" className="pubhome-footer-link">Log in</Link>
           <Link href="/terms" className="pubhome-footer-link">Terms</Link>
         </nav>
-        <p className="pubhome-footer-note">Scores and stats from each school&rsquo;s official athletics site.</p>
+        {/* Where they really come from (2026-12-30): scores from SportsDataIO, ESPN's public
+            scoreboard and, for some small-college games, the school's own athletics site; box
+            scores, records, standings and injuries from SportsDataIO. */}
+        <p className="pubhome-footer-note">Scores from SportsDataIO, ESPN and some schools&rsquo; athletics sites. Stats, records and injury reports from SportsDataIO.</p>
       </div>
     </footer>
   );
@@ -356,6 +360,7 @@ export function HomePage() {
         {/* Nightly Leaders: hidden while the switch is off or no board exists. */}
         <HomeLeaders />
         <JustHappened />
+        <StatsNewsList id="home-news" title="SharpFoxx news" limit={6} />
         <Scores today={today} bingo={bingo} />
       </main>
       <Footer />

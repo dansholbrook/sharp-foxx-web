@@ -5,7 +5,8 @@
 // allowed, smaller) -- never who is better or who to pick.
 
 import { ReactNode, useState } from 'react';
-import { saveComparison } from '../../api';
+import { saveComparison, StatsAdvancedDef, StatsAdvancedKey } from '../../api';
+import { advCell, defOf } from '../advanced-ui';
 import { marked } from '../stats-data';
 
 export function Row({ label, a, b, av, bv, lower = false, note }: {
@@ -54,5 +55,22 @@ export function ShareAndSave({ token, kind, a, b, title }: { token: string | nul
       {token && <button type="button" className="stats-linkbtn" onClick={save} disabled={saved}>{saved ? 'Saved' : 'Save to Your Stats'}</button>}
       {msg && <span className="stats-dim" role="status">{msg}</span>}
     </div>
+  );
+}
+
+// Advanced rows (ADVANCED_STATS_ENABLED): one Row per stat, its plain line as the note, the
+// mark the right way round for the ones where lower is better.
+export function AdvancedRows({ defs, keys, a, b, games, gamesLabel }: {
+  defs: StatsAdvancedDef[]; keys: readonly StatsAdvancedKey[];
+  a: (k: StatsAdvancedKey) => number | null | undefined; b: (k: StatsAdvancedKey) => number | null | undefined;
+  games?: { a: number; b: number }; gamesLabel?: string;
+}) {
+  return (
+    <>
+      {games && <GamesRow a={games.a} b={games.b} label={gamesLabel ?? 'Games in the advanced figures'} />}
+      {keys.map((k) => { const d = defOf(defs, k); return d && (
+        <Row key={k} label={d.label} a={advCell(k, a(k))} b={advCell(k, b(k))} av={a(k)} bv={b(k)} lower={d.better === 'lower'} note={d.plain} />
+      ); })}
+    </>
   );
 }

@@ -141,6 +141,12 @@ export default function StatsHome() {
       {ov === undefined && <p className="pubhome-muted">Loading {sport!.shortLabel}…</p>}
       {ov === null && <p className="error">{err}</p>}
       {ov?.spotlight && <Spotlight s={ov.spotlight} />}
+      {hub.puzzle && (
+        <Link href="/stats/puzzle" className="stats-puzzle-cta">
+          <div><b>Guess the Player</b><br /><span>Today&apos;s puzzle, from real season stats. Six guesses.</span></div>
+          <em>Play ›</em>
+        </Link>
+      )}
       {/* Signed in: the fan's own players and teams straight after the night's best. */}
       {token && <YourStats token={token} />}
       {ov && ov.leaders.boards.some((b) => b.rows.length > 0) && <LeaderCards boards={ov.leaders.boards} sport={ov.sport.slug} season={ov.leaders.season} rule={ov.leaders.boards[0]?.rule} />}

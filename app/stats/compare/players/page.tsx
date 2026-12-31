@@ -14,7 +14,7 @@ import { useAuth } from '../../../auth-context';
 import { getComparePlayers, StatsComparePlayers, StatsLine } from '../../../api';
 import { gamesWord, one, pct, teamTheme, themeVars, useStatsHub } from '../../stats-data';
 import { PlayerPicker, StatsTrail } from '../../stats-ui';
-import { GamesRow, Row, ShareAndSave } from '../compare-shared';
+import { AdvancedRows, GamesRow, Row, ShareAndSave } from '../compare-shared';
 
 type SplitKey = 'season' | 'last5' | 'last10' | 'home' | 'away';
 const SPLITS: { key: SplitKey; label: string }[] = [
@@ -93,7 +93,16 @@ function ComparePlayers() {
                   <th scope="col" className="cmp-side" style={themeVars(teamTheme(data.b.colors))}><Link href={`/players/${data.b.player.id}`}>{data.b.player.name}</Link><span className="cmp-who">{[data.b.player.team?.name, data.b.sport.label].filter(Boolean).join(' · ')}</span></th>
                 </tr>
               </thead>
-              <tbody><Block a={data.a.splits[split]} b={data.b.splits[split]} /></tbody>
+              <tbody>
+                <Block a={data.a.splits[split]} b={data.b.splits[split]} />
+                {/* Advanced figures are season figures: shown on the Season split only. */}
+                {hub?.advanced && split === 'season' && (data.a.advanced || data.b.advanced) && (
+                  <AdvancedRows defs={hub.advanced} keys={['effectiveFgPct', 'usagePct', 'reboundPct', 'turnoverPct']}
+                    a={(k) => (data.a.advanced as Record<string, number | null> | null | undefined)?.[k]}
+                    b={(k) => (data.b.advanced as Record<string, number | null> | null | undefined)?.[k]}
+                    games={{ a: data.a.advanced?.games ?? 0, b: data.b.advanced?.games ?? 0 }} gamesLabel="Games with full box scores (usage, rebound %)" />
+                )}
+              </tbody>
             </table>
           </div>
           <p className="stats-rule">

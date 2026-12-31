@@ -8,8 +8,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { etDateTime, getStatsTeam, StatsTeamSummary } from '../api';
-import { gamesWord, one, shortDate, siteWord, teamTheme, themeVars, useStatsHub, wl } from './stats-data';
+import { getStatsTeam, StatsTeamSummary } from '../api';
+import { AdvancedGrid } from './advanced-ui';
+import { gamesWord, one, shortDate, siteWord, teamTheme, themeVars, useStatsHub } from './stats-data';
 
 export function useStatsTeam(teamId: string | null | undefined): StatsTeamSummary | null {
   const hub = useStatsHub();
@@ -24,17 +25,18 @@ export function useStatsTeam(teamId: string | null | undefined): StatsTeamSummar
   return v;
 }
 
-export function StatsTeamSummaryCard({ data }: { data: StatsTeamSummary }) {
+export function StatsTeamSummaryCard({ data, showAdvanced = true }: { data: StatsTeamSummary; showAdvanced?: boolean }) {
   const f = data.facts;
+  const defs = useStatsHub()?.advanced ?? null;
   const theme = teamTheme(data.colors);
   return (
     <section className="tsum" style={themeVars(theme)} aria-label={`${data.team.name} this season`}>
       <div className="tsum__band">
-        {/* The season record from the provider when it has one; otherwise the held finals,
-            labeled as exactly that, so a 2-0 never stands in for an 8-6. */}
+        {/* The season record from the provider; none shown when it has none (a count of only
+            the finals we hold is never shown as the record). */}
         <div className="tsum__big">
-          <span className="tsum__num">{data.seasonRecord ? data.seasonRecord.display : wl(f?.record)}</span>
-          <span className="tsum__lbl">{data.seasonRecord ? 'Record' : `Record in the ${gamesWord(f?.record.games ?? 0)} we hold`}</span>
+          <span className="tsum__num">{data.seasonRecord ? data.seasonRecord.display : '–'}</span>
+          <span className="tsum__lbl">Record</span>
         </div>
         <div className="tsum__big">
           <span className="tsum__num">{one(f?.scoring.pointsFor)}</span>
@@ -75,9 +77,16 @@ export function StatsTeamSummaryCard({ data }: { data: StatsTeamSummary }) {
             </ol>
           </div>
         )}
+        {showAdvanced && defs && f?.advanced && (
+          <div className="tsum__block tsum__block--wide">
+            <h3 className="tsum__h">Advanced</h3>
+            <AdvancedGrid defs={defs} keys={['pace', 'offensiveRating', 'defensiveRating', 'netRating', 'effectiveFgPct', 'trueShootingPct', 'reboundPct', 'turnoverPct']}
+              value={(k) => (f.advanced as unknown as Record<string, number | null>)[k]}
+              note={`Over the ${gamesWord(f.advanced.games)} with both teams' box scores${f.advanced.paceGames < f.advanced.games ? `; pace over the ${f.advanced.paceGames} whose length (overtime) we know` : ''}. Pace is per ${f.advanced.paceBasisMinutes} minutes.`} />
+          </div>
+        )}
         <p className="tsum__rule">
-          {data.seasonRecord && `Season record ${data.seasonRecord.display} from our data provider, as of ${etDateTime(data.seasonRecord.asOf, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. `}
-          {f ? `Points, last ${data.last5.length} and top players come from the ${gamesWord(f.record.games)} we hold this season (${wl(f.record)} in those).` : 'No finals this season yet.'} {data.topPlayers.length > 0 && data.topRule}
+          {data.seasonRecord ? 'Record from SportsDataIO; the rest from the box scores we have.' : 'From the box scores we have.'}
           {' '}<Link href={`/stats/${data.sport.slug}`}>More {data.sport.label} stats</Link>
         </p>
       </div>
