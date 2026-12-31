@@ -19,7 +19,7 @@ import {
   NhlBoard, NhlCol, NhlInjuries, NhlLeaders, NhlPlayers, NhlRecord, NhlSeasonType, NhlStandings, NhlTeams, StatsSportSummary,
 } from '../api';
 import { gamesWord, shortDate, teamTheme, themeVars } from './stats-data';
-import { StatsTrail } from './stats-ui';
+import { StatsTrail, useSelectedTabInView } from './stats-ui';
 
 type Tab = 'standings' | 'leaders' | 'players' | 'teams' | 'injuries';
 const TABS: { key: Tab; label: string; has: (s: StatsSportSummary) => boolean }[] = [
@@ -340,6 +340,7 @@ export function HockeySport({ sport }: { sport: StatsSportSummary }) {
   const tabs = TABS.filter((t) => t.has(sport));
   const asked = params.get('tab') as Tab | null;
   const tab = tabs.find((t) => t.key === asked)?.key ?? tabs[0].key;
+  const tabsRef = useSelectedTabInView<HTMLDivElement>(tab);
   const hasPlayoffs = !!sport.seasonTypes?.includes('postseason');
   const st: NhlSeasonType = hasPlayoffs && params.get('season') === 'playoffs' ? 'postseason' : 'regular';
   const go = (t: Tab, s: NhlSeasonType) => router.replace(`/stats/${sport.slug}?tab=${t}${s === 'postseason' ? '&season=playoffs' : ''}`, { scroll: false });
@@ -349,7 +350,7 @@ export function HockeySport({ sport }: { sport: StatsSportSummary }) {
       <StatsTrail crumbs={[{ href: '/stats', label: 'Stats' }, { label: sport.shortLabel }]} />
       <h1 className="stats-h1">{sport.label}</h1>
       <p className="stats-dim">{sport.season} season · {sport.players.toLocaleString('en-US')} players with box scores · {sport.teams} teams</p>
-      <div className="stats-tabs" role="tablist" aria-label={`${sport.label} sections`}>
+      <div ref={tabsRef} className="stats-tabs" role="tablist" aria-label={`${sport.label} sections`}>
         {tabs.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={t.key === tab} className="stats-tab" onClick={() => go(t.key, st)}>{t.label}</button>
         ))}

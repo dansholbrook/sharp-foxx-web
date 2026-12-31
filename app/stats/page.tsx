@@ -258,7 +258,8 @@ export default function StatsHome() {
       <nav className="stats-sports" aria-label="Every sport with stats">
         {hub.sports.map((s) => (
           <Link key={s.slug} href={`/stats/${s.slug}`} className="stats-sport">
-            <span className="stats-sport__name">{s.label}</span>
+            {/* "(Division I)" stays on one line: at 375px it broke as "(Division" / "I)". */}
+            <span className="stats-sport__name">{s.label.replace(/\(([^)]*)\)/, (m) => m.replace(/ /g, '\u00a0'))}</span>
             <span className="stats-sport__meta">{s.season} season · {s.players.toLocaleString('en-US')} players · {s.teams} teams</span>
             <span className="stats-sport__go">{s.family === 'football' || s.family === 'hockey' ? 'Standings, leaders, players, teams, injuries ›' : 'Leaders, teams, players, game finder ›'}</span>
           </Link>

@@ -17,7 +17,7 @@ import {
   getStatsRating, getStatsStandings, StatsAdvancedDef, StatsStandings, StatsStandingsCollegeRow, StatsFinder, StatsRating, StatsHotCold, StatsLeaders, StatsMatchups, StatsPlayers, StatsSportSummary, StatsTeams,
 } from '../../api';
 import { gamesWord, one, pct, shortDate, sportOf, useStatsHub, wl } from '../stats-data';
-import { PlayerPicker, StatsTrail, TeamPicker } from '../stats-ui';
+import { PlayerPicker, StatsTrail, TeamPicker, useSelectedTabInView } from '../stats-ui';
 import { HotColdList, LeaderBoardCard, MatchupList } from '../stats-lists';
 import { AdvancedKey, advCell, defOf } from '../advanced-ui';
 import { FootballSport } from '../football';
@@ -119,7 +119,7 @@ function StandingsTab({ sport }: { sport: string }) {
           <section key={g.name} className="stats-card stand-group">
             <h2 className="stats-h2">{g.name}</h2>
             <div className="stats-tablewrap">
-              <table className="stats-table stats-table--stand">
+              <table className="stats-table stats-table--stand stats-table--stand-pro">
                 <thead><tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">W</th><th scope="col">L</th><th scope="col">Pct</th><th scope="col">GB</th><th scope="col">Conf</th><th scope="col">Home</th><th scope="col">Away</th><th scope="col">Last 10</th><th scope="col">Streak</th></tr></thead>
                 <tbody>
                   {g.rows.map((r, i) => (
@@ -197,13 +197,13 @@ function RatingTab({ sport }: { sport: string }) {
                 <td className="rating-rank">{t.rank}</td>
                 <th scope="row"><Link href={`/teams/${t.id}`}>{t.name}</Link>{t.conference && <div className="stats-dim stats-small">{t.conference.name}</div>}</th>
                 <td className="rating-num">{sign(t.rating)}</td>
-                <td>{t.seasonRecord ? wl(t.seasonRecord) : '–'}</td><td>{t.games}</td>
+                <td>{t.seasonRecord ? wl(t.seasonRecord) : '–'}{t.recordNote && <div className="stats-dim stats-small">{t.recordNote}</div>}</td><td>{t.games}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="stats-rule">{data.season} season. Rating = points better (+) or worse (−) than an average team on a neutral floor. Games rated include games against teams outside the list.</p>
+      <p className="stats-rule">{data.season} season. Rating = points better (+) or worse (−) than an average team in this list, on a neutral floor. Records are SportsDataIO&apos;s; games rated are the finals we hold, including games against teams outside the list. Where the two disagree, the line under the record says why.</p>
     </>
   );
 }
@@ -343,7 +343,8 @@ function FinderTab({ sport }: { sport: string }) {
           <h2 className="stats-h2">{data.label}: {data.total.toLocaleString('en-US')} game{data.total === 1 ? '' : 's'}</h2>
           {data.rows.length === 0 ? <p className="pubhome-muted">No game matches.</p> : (
             <div className="stats-tablewrap">
-              <table className="stats-table">
+              {/* The player stays pinned while the line scrolls (375px walk, 2026-12-31), as on Players. */}
+              <table className="stats-table stats-table--players">
                 <thead><tr><th scope="col">Player</th><th scope="col">Date</th><th scope="col">Game</th><th scope="col">PTS</th><th scope="col">REB</th><th scope="col">AST</th><th scope="col">STL</th><th scope="col">BLK</th><th scope="col">3PM</th><th scope="col"><span className="sr-only">Box score</span></th></tr></thead>
                 <tbody>
                   {data.rows.map((r) => (
@@ -403,6 +404,9 @@ function SportPage() {
   const { sport: slug } = useParams<{ sport: string }>();
   const params = useSearchParams();
   const router = useRouter();
+  // Before the early returns (a hook); keyed on the asked tab AND the hub, so it runs again once
+  // the tabs exist.
+  const tabsRef = useSelectedTabInView<HTMLDivElement>(`${params.get('tab') ?? ''}|${hub ? 'ready' : ''}`);
   if (hub === null) notFound();
   if (hub === undefined) return <main className="stats-page"><p className="pubhome-muted">Loading…</p></main>;
   const sport = sportOf(hub, slug);
@@ -419,7 +423,7 @@ function SportPage() {
       <StatsTrail crumbs={[{ href: '/stats', label: 'Stats' }, { label: sport.shortLabel }]} />
       <h1 className="stats-h1">{sport.label}</h1>
       <p className="stats-dim">{sport.season} season · {sport.players.toLocaleString('en-US')} players with box scores · {sport.teams} teams</p>
-      <div className="stats-tabs" role="tablist" aria-label={`${sport.label} sections`}>
+      <div ref={tabsRef} className="stats-tabs" role="tablist" aria-label={`${sport.label} sections`}>
         {tabs.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={t.key === tab} className="stats-tab"
             onClick={() => router.replace(`/stats/${sport.slug}?tab=${t.key}`, { scroll: false })}>{t.label}</button>

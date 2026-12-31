@@ -26908,6 +26908,8 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 .stats-rule { font-size: 13px; color: var(--sf-text-muted, #9AA7BD); margin: 10px 0 0; line-height: 1.45; }
 .stats-rule--lead { font-size: 14px; margin: 0 0 14px; color: var(--sf-text, #fff); }
 .stats-foot { margin-top: 28px; font-size: 13px; color: var(--sf-text-muted, #9AA7BD); }
+/* A link never breaks across lines ("Compare / teams", 375px walk 2026-12-31). */
+.stats-foot a { white-space: nowrap; }
 .stats-page a { color: inherit; }
 .stats-page a:hover { color: var(--sf-blaze-hover, #FF7038); }
 
@@ -27268,12 +27270,38 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 .rating-explain__more p { margin: 8px 0 0; line-height: 1.45; }
 .rating-rank { color: var(--sf-text-muted, #9AA7BD); width: 44px; }
 .rating-num { font-weight: 800; font-variant-numeric: tabular-nums; }
+/* 375px walk (2026-12-31). The team header sat right-aligned over left-aligned names (it is the
+   second column, after #). On a phone the table FITS rather than scrolls: the team cell wraps, so
+   Record and Games rated -- the two columns a reader checks against each other -- stay on screen
+   instead of off the right edge. */
+.stats-table--rating thead th:nth-child(2) { text-align: left; }
+@media (max-width: 640px) {
+  .stats-table--rating { table-layout: fixed; }
+  .stats-table--rating th, .stats-table--rating td { white-space: normal; padding: 9px 6px; }
+  .stats-table--rating tbody th { overflow-wrap: anywhere; }
+  .stats-table--rating thead th { line-height: 1.2; }
+  .stats-table--rating thead th:nth-child(1) { width: 30px; }
+  .stats-table--rating thead th:nth-child(3) { width: 56px; }
+  .stats-table--rating thead th:nth-child(4) { width: 74px; }
+  .stats-table--rating thead th:nth-child(5) { width: 58px; }
+}
 /* Standings tab (job 3). */
 .stand-group { margin-bottom: 16px; }
 .stand-lead { margin: 0 0 12px; font-size: 14px; color: var(--sf-text-muted, #9AA7BD); line-height: 1.45; }
 .stand-inc { display: inline-flex; flex-direction: column; line-height: 1.2; }
 .stand-note { font-size: 11px; color: var(--sf-text-muted, #9AA7BD); }
 .stats-table--stand td, .stats-table--stand th { white-space: nowrap; }
+/* NBA standings (#, Team, then nine numbers), 375px walk 2026-12-31: the team header aligns with the
+   names, and on a phone the rank and team stay put while the numbers scroll, so Pct, GB, Home... are
+   still read against a team. Only this table (stats-table--stand-pro): the college, NFL and NHL
+   standings tables have no # column and keep their own layout. */
+.stats-table--stand-pro thead th:nth-child(2) { text-align: left; }
+@media (max-width: 640px) {
+  .stats-table--stand-pro .rating-rank,
+  .stats-table--stand-pro thead th:first-child { position: sticky; left: 0; z-index: 2; width: 36px; min-width: 36px; padding-left: 8px; padding-right: 4px; background: var(--sf-card, #131F36); }
+  .stats-table--stand-pro tbody th,
+  .stats-table--stand-pro thead th:nth-child(2) { position: sticky; left: 36px; z-index: 2; background: var(--sf-card, #131F36); box-shadow: 1px 0 0 var(--sf-line, #1E2B45); }
+}
 /* Our own news (job 3, OUR_NEWS_ENABLED): template stories from stored data. */
 .snews { margin: 20px 0; }
 .snews__h { margin: 0 0 10px; font-size: 20px; font-weight: 800; color: var(--sf-text, #fff); }
@@ -27298,7 +27326,10 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 .puzzle-clue__n { font-size: 12px; font-weight: 800; color: var(--sf-blaze, #FE4805); margin-right: 8px; }
 .puzzle-clue__label { font-size: 12px; font-weight: 700; color: var(--sf-text-muted, #9AA7BD); }
 .puzzle-clue__text { margin: 6px 0 0; font-size: 16px; line-height: 1.45; color: var(--sf-text, #fff); }
-.puzzle-clue--locked { opacity: .5; border-style: dashed; background: transparent; }
+/* Locked: dashed, unfilled, a grey number -- not opacity, which left 12px grey text on navy at about
+   2.9:1 and hard to read on a phone (375px walk, 2026-12-31). The label keeps the muted text colour. */
+.puzzle-clue--locked { border-style: dashed; background: transparent; }
+.puzzle-clue--locked .puzzle-clue__n { color: var(--sf-text-muted, #9AA7BD); }
 .puzzle-guesses { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .puzzle-guess { padding: 6px 10px; border-radius: 999px; border: 1px solid #FF7A7A; color: #FF7A7A; font-size: 13px; font-weight: 700; }
 .puzzle-guess--ok { border-color: #3DDC97; color: #3DDC97; }
@@ -27441,6 +27472,12 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 .nfl-table .nfl-l, .nfl-table thead th.nfl-l, .nfl-table thead th.nfl-l .stats-sort { text-align: left; }
 .nfl-table .nfl-l > a, .nfl-table .nfl-opp { white-space: nowrap; }
 .nfl-table--text td { text-align: left; }
+/* Injury tables on a phone (375px walk, 2026-12-31): the text wraps instead of running under the
+   table's edge, where "Hamstring/Lac…", "Upper B…" and "Undiscl…" were cut mid-word. */
+@media (max-width: 640px) {
+  .nfl-table--text th, .nfl-table--text td { white-space: normal; }
+  .nfl-table--text td:nth-child(4) { min-width: 92px; overflow-wrap: anywhere; }
+}
 .nfl-season { margin-bottom: 12px; }
 /* NFL player page (2026-12-30, finish): the top in team colours, big numbers; the game log
    as a table on wide screens and a list on phones (no sideways scrolling). */
@@ -27456,7 +27493,9 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 .nfl-log-m__game { padding: 10px 2px; border-bottom: 1px solid var(--sf-line, #1E2B45); }
 .nfl-log-m__game:last-child { border-bottom: 0; }
 .nfl-log-m__top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; font-weight: 600; }
-.nfl-log-m__top .nfl-opp { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The opponent wraps rather than ending in an ellipsis (2026-12-31): at 375px "at Columbus Blue Jackets"
+   beside "Dec 9  W 3–2 (OT)" was cut to "at Columbus Blue J…". The date and result keep one line (.nfl-log-m__right, below). */
+.nfl-log-m__top .nfl-opp { min-width: 0; overflow-wrap: anywhere; }
 .nfl-log-m__top .nfl-opp a { text-decoration: none; color: var(--sf-text, #fff); }
 .nfl-log-m__stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 13px; color: var(--sf-text-muted, #9AA7BD); font-variant-numeric: tabular-nums; }
 .nfl-log-m__stat b { color: var(--sf-text, #fff); font-weight: 700; }
@@ -27491,3 +27530,11 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 .nfl-opp-cell { font-weight: 600; }
 .nfl-opp-cell a { color: var(--sf-text, #fff); text-decoration: none; }
 .nfl-table thead th { vertical-align: bottom; }
+
+/* Player game log (/players/[id]), 375px walk 2026-12-31. Date, Opponent and Result all wore the
+   sticky, 150px-capped player-name cell: the opponent read "@ Portland Trail Blaz…", and scrolling
+   to the stat columns slid all three onto the same spot at the left edge. Only the date stays
+   pinned now; the opponent flows and wraps, the result keeps one line. At the end of the file
+   because it overrides .boxscore__table .boxscore__name at the same specificity. */
+.boxscore__table .boxscore__name--flow { position: static; max-width: none; overflow: visible; }
+.boxscore__table .boxscore__name--wrap { white-space: normal; min-width: 128px; }

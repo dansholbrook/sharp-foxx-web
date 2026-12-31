@@ -10545,7 +10545,9 @@ export const getStatsFinder = (sport: string, f: { stat: string; min?: number; s
   authGet<StatsFinder>(`/stats/${sp(sport)}/finder${qs(f)}`, null);
 export interface StatsPlayerAdvancedView { sport: { slug: string; label: string }; season: string | null; games: number; advanced: StatsPlayerAdvanced | null; defs: StatsAdvancedDef[] }
 export const getStatsPlayerAdvanced = (id: string) => authGet<StatsPlayerAdvancedView>(`/stats/players/${encodeURIComponent(id)}/advanced`, null);
-export interface StatsRatingRow { rank: number; id: string; name: string; colors: StatsTeamColors; conference: StatsRef | null; rating: number; games: number; record: StatsWL & { games: number }; seasonRecord: StatsWL | null }
+export interface StatsRatingRow { rank: number; id: string; name: string; colors: StatsTeamColors; conference: StatsRef | null; rating: number; games: number; record: StatsWL & { games: number }; seasonRecord: StatsWL | null;
+  // Why the record (the provider's) and games rated (ours) differ, or null when they agree (2026-12-31).
+  recordNote: string | null }
 export interface StatsRating { season: string | null; homeEdge: number | null; games: number; method: { plain: string; detail: string; tested: string }; teams: StatsRatingRow[] }
 export const getStatsRating = (sport: string) => authGet<StatsRating>(`/stats/${encodeURIComponent(sport)}/rating`, null);
 export interface StatsStandingsProRow {

@@ -19,6 +19,23 @@ import {
 import { bingoCardHref, playHref } from '../play/play-links';
 import { useStatsHub } from './stats-data';
 
+// THE SELECTED TAB IS ON SCREEN (375px walk, 2026-12-31). A sport's tab row scrolls sideways
+// with no scrollbar, and at 375px only the first three tabs fit: open ?tab=players (or tap a tab
+// near the end) and the highlighted tab sat off the right edge, so nothing said which section
+// this was. Scrolls the row -- never the page -- until the selected tab is in view. Put the ref
+// on the element with role="tablist"; `selected` is the selected tab's key.
+export function useSelectedTabInView<T extends HTMLElement>(selected: string) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const list = ref.current;
+    const tab = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !tab) return;
+    const l = list.getBoundingClientRect(), t = tab.getBoundingClientRect();
+    if (t.left < l.left || t.right > l.right) list.scrollLeft += t.left - l.left - (l.width - t.width) / 2;
+  }, [selected]);
+  return ref;
+}
+
 // ---- which Stats sport a team or a player belongs to ------------------------------------
 export const SPORT_OF_PLAYER_LEAGUE: Record<string, string> = { nba: 'nba', cbb: 'mens-college-basketball' };
 export function sportOfTeam(t: { sport: string; level: string; gender?: string | null; league?: string | null }): string | null {

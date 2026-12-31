@@ -267,8 +267,8 @@ function GameLog({ v }: { v: PlayerView }) {
             <thead>
               <tr>
                 <th scope="col" className="boxscore__name">Date</th>
-                <th scope="col" className="boxscore__name">Opponent</th>
-                <th scope="col" className="boxscore__name">Result</th>
+                <th scope="col" className="boxscore__name boxscore__name--flow">Opponent</th>
+                <th scope="col" className="boxscore__name boxscore__name--flow">Result</th>
                 {COLS.map((c) => <th scope="col" key={c.key} title={c.title}><abbr title={c.title}>{c.label}</abbr></th>)}
               </tr>
             </thead>
@@ -278,8 +278,8 @@ function GameLog({ v }: { v: PlayerView }) {
                 <tbody key={g.eventId}>
                   <tr>
                     <th scope="row" className="boxscore__name">{shortDate(g.date)}</th>
-                    <td className="boxscore__name">{opponentLabel(g)}</td>
-                    <td className="boxscore__name"><Link href={`/games/${g.eventId}#box-score`} title="Box score">{resultLabel(g)}</Link></td>
+                    <td className="boxscore__name boxscore__name--flow boxscore__name--wrap">{opponentLabel(g)}</td>
+                    <td className="boxscore__name boxscore__name--flow"><Link href={`/games/${g.eventId}#box-score`} title="Box score">{resultLabel(g)}</Link></td>
                     {g.line
                       ? COLS.map((c) => <td key={c.key}>{c.cell(g.line!, v.minutesDisplay)}</td>)
                       : <td colSpan={COLS.length} className="boxscore__name">Did not play</td>}
