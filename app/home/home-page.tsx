@@ -17,7 +17,7 @@
 //   Call Your Shot       2026-12-31: one real shot from today's games (shot/featured.tsx), out of
 //                        open-today's `callYourShot`, so no extra read. Hidden when the switch
 //                        is off or no game is left today
-//   Six ways to play     2026-12-30: the six games as compact tiles, open first, closed
+//   Seven ways to play   2026-12-30: every game Play lists, as compact tiles, open first, closed
 //                        ones saying when they open (play/six-games.tsx), then one line
 //                        naming the coming games and "See every game" (Play). It replaced
 //                        "More to play today": the full cards live on Play only.
@@ -185,7 +185,7 @@ function BingoGames({ load, now, signedIn }: { load: Load<BingoDay | null>; now:
   );
 }
 
-// ---- six ways to play (2026-12-30) ----------------------------------------------------
+// ---- the ways to play (2026-12-30) ----------------------------------------------------
 // Every game that runs itself, as compact tiles (play/six-games.tsx). Waits for both reads
 // so the order (open first) and the count in the title never jump; a read that fails
 // leaves its games out, and with none to show the section is hidden.

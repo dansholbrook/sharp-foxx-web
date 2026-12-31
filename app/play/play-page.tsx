@@ -42,9 +42,10 @@ import { useAuth } from '../auth-context';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay } from '../home/home-data';
 import { useTipClock } from './cards-open';
 import { bingoCardPath, playHref } from './play-links';
-import { BingoGrid, GameGrid, gameCards } from './play-cards';
+import { BingoGrid, GameGrid } from './play-cards';
 import { TodayChecklist, useTodayChecklist } from './today-checklist';
 import { ShotCard } from './shot-card';
+import { sixTiles } from './six-games';
 import { COMING, ComingArt, ComingNextGrid } from './coming-next';
 import { etDateTime, getMyShots, MyShots } from '../api';
 
@@ -232,7 +233,8 @@ export function PlayPage() {
   }, [token, shotsOn]);
   const loading = bingo.state === 'loading' || open.state === 'loading';
   // What the page shows: the bingo card (whenever its read worked) and every game card.
-  const shown = loading ? null : (bingo.state === 'ok' ? 1 : 0) + (flags ? gameCards(flags, now).length + (flags.clashWeek ? 1 : 0) + (flags.callYourShot ? 1 : 0) : 0);
+  // The same list home's tiles come from, so the two pages always give the same number.
+  const shown = loading ? null : sixTiles({ open: flags, day, bingoKnown: bingo.state === 'ok', now, signedIn: !!token }).length;
 
   return (
     <div className="pubhome play">

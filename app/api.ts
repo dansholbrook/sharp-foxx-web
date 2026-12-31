@@ -10379,7 +10379,7 @@ export async function getOpenToday(): Promise<OpenTodayResult> {
 // user id. One bar per game the API did not hide, in the Play page's order. `counts`
 // says whether the game is in "N of M played": only games open to the fan today are,
 // so a broken or never-opened game cannot stop them finishing. "Today" is the ET day.
-export type ChecklistKey = 'squareBingo' | 'predictions' | 'squares' | 'pickem' | 'bingo' | 'oracle';
+export type ChecklistKey = 'squareBingo' | 'callYourShot' | 'predictions' | 'squares' | 'pickem' | 'bingo' | 'oracle';
 export interface ChecklistGame {
   key: ChecklistKey;
   status: 'played' | 'open' | 'closed';
@@ -10389,6 +10389,8 @@ export interface ChecklistGame {
   // played only (2026-12-30): the fan's own card / pick (eventId) or board / contest (contestId).
   eventId?: string | null;
   contestId?: string | null;
+  // callYourShot only: shots left today.
+  left?: number;
 }
 export interface TodayChecklist { date: string; games: ChecklistGame[]; played: number; total: number }
 export const getTodayChecklist = (token: string) => authGet<TodayChecklist>('/arena/today/mine', token);

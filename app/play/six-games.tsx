@@ -1,13 +1,17 @@
 'use client';
 
-// THE SIX GAMES (2026-12-30) -- the six games that run themselves, as one list, for the
-// home page's "Six ways to play" (compact tiles, two across on a phone, three on a wide
+// THE GAMES (2026-12-30) -- every game a fan can play, as one list, for the
+// home page's "Seven ways to play" (compact tiles, two across on a phone, three on a wide
 // screen) and the order of the Play page's "Play now".
 //
 //   Bingo          Square Bingo, one card per game (GET /events?bingo=open, the home read)
 //   Who Wins?  Pick'em  Beat the Oracle  Score Squares  Nightly Draw
 //                  GET /arena/open-today's `games`: state, closing and next-open times,
 //                  and every cost and points value, from the settings the games read.
+//   Call Your Shot  Bureau Clash  (2026-12-31) the same read's `callYourShot`, sent while the
+//                  game is switched on, and `clashWeek`, sent while a week is live.
+//
+// HOME AND PLAY COUNT THIS LIST, both of them, so their titles can't disagree.
 //
 // OPEN GAMES FIRST, then closed ones, each group in the order above. A CLOSED GAME STAYS
 // BRIGHT and says when it opens ("Opens today at noon ET."), from the API's nextOpensAt,
@@ -21,6 +25,8 @@ import Link from 'next/link';
 import type { OpenToday } from '../api';
 import type { BingoDay } from '../home/home-data';
 import { BingoGrid, GameArt, opensWords } from './play-cards';
+import { ComingArt } from './coming-next';
+import { ShotDialArt } from './shot-card';
 import { bingoCardHref, gamePath, GameKey, playHref } from './play-links';
 
 export type SixSlug = 'bingo' | 'who-wins' | 'pickem' | 'oracle' | 'squares' | 'nightly-draw';
@@ -48,8 +54,12 @@ const CTAS: Record<SixSlug, string> = {
 export const explainerPath = (slug: SixSlug) => `/play/game/${slug}`;
 const n = (x: number) => x.toLocaleString('en-US');
 
+// Two more games have a tile but no explainer page: their own screens say how they work.
+export type TileSlug = SixSlug | 'shot' | 'clash';
+const TILE_ORDER: readonly TileSlug[] = ['bingo', 'shot', 'clash', 'who-wins', 'pickem', 'oracle', 'squares', 'nightly-draw'];
+
 export interface SixTile {
-  slug: SixSlug;
+  slug: TileSlug;
   name: string;
   line: string;
   // Cost and points, short: "Free · 100 pts a win". null when the API sends no value.
@@ -101,7 +111,7 @@ export function opensLine(iso: string | null, now: Date): string {
   return iso ? opensWords(iso, now) : 'Not on the schedule this week.';
 }
 
-// The six tiles, open first. `day` is the bingo read (null: no bingo games this week);
+// The tiles, open first. `day` is the bingo read (null: no bingo games this week);
 // `bingoKnown` false while that read is loading or failed, so Bingo is left out rather
 // than shown wrong. `open` null leaves out the five open-today games the same way.
 export function sixTiles({ open, day, bingoKnown, now, signedIn }: {
@@ -115,6 +125,19 @@ export function sixTiles({ open, day, bingoKnown, now, signedIn }: {
       state: first ? 'open' : 'closed',
       opens: first ? null : 'No games on the schedule this week.',
       href: first ? bingoCardHref(first.id, signedIn) : explainerPath('bingo'),
+    });
+  }
+  if (open?.callYourShot) {
+    const on = open.callYourShot.open > 0;
+    tiles.push({
+      slug: 'shot', name: 'Call Your Shot', line: 'Pick a player and a number he’ll reach.', cost: `Free · ${open.callYourShot.aDay} shots a day`,
+      cta: 'Call a shot', state: on ? 'open' : 'closed', opens: on ? null : 'Opens when the next games are scheduled.', href: '/shot',
+    });
+  }
+  if (open?.clashWeek) {
+    tiles.push({
+      slug: 'clash', name: 'Bureau Clash', line: 'Your points help your city beat its rival.', cost: 'Free to join',
+      cta: 'Join a bureau', state: 'open', opens: null, href: playHref('/arena/clash', signedIn),
     });
   }
   if (open) {
@@ -132,18 +155,20 @@ export function sixTiles({ open, day, bingoKnown, now, signedIn }: {
       });
     }
   }
-  const rank = (t: SixTile) => (t.state === 'open' ? 0 : 1) * 10 + SIX_ORDER.indexOf(t.slug);
+  const rank = (t: SixTile) => (t.state === 'open' ? 0 : 1) * 10 + TILE_ORDER.indexOf(t.slug);
   return tiles.sort((a, b) => rank(a) - rank(b));
 }
 
 const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-// "Six ways to play", by the tiles actually shown.
+// "Seven ways to play", by the tiles actually shown.
 export function waysTitle(count: number): string {
   const w = NUMBER_WORDS[count] ?? String(count);
   return count === 1 ? 'One way to play' : `${w} ways to play`;
 }
 
-export function SixArt({ slug }: { slug: SixSlug }) {
+export function SixArt({ slug }: { slug: TileSlug }) {
+  if (slug === 'shot') return <ShotDialArt />;
+  if (slug === 'clash') return <ComingArt k="clash" />;
   if (slug === 'bingo') return <BingoGrid size="sm" />;
   return <GameArt game={SLUG_KEY[slug]} />;
 }

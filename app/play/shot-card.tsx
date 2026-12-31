@@ -7,7 +7,7 @@ import { MyShots, ShotPromo } from '../api';
 
 // Six games as columns; the ones over the line are lit.
 const BARS = [22, 40, 30, 54, 26, 47];
-function ShotDialArt() {
+export function ShotDialArt() {
   return (
     <svg viewBox="0 0 120 72" className="pgame-art-svg" aria-hidden="true" focusable="false">
       {BARS.map((h, i) => <rect key={i} x={15 + i * 15.5} y={66 - h} width="12" height={h} rx="2" fill={h > 36 ? '#FE4805' : '#2F4066'} />)}
