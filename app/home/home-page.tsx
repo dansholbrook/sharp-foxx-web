@@ -50,6 +50,7 @@ import { useAuth } from '../auth-context';
 import { getMyGames, MyGames } from '../api';
 import { GameCardGrid } from '../game-card';
 import { MyGamesSections } from '../my-games-sections';
+import { useShotRefresh } from '../shot/use-shot-refresh';
 import { SchoolFinder } from './school-finder';
 import { SampleCard } from './sample-card';
 import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay, scoresList } from './home-data';
@@ -351,6 +352,7 @@ function MyGamesBand({ token, now }: { token: string; now: Date }) {
     getMyGames(token).then((d) => { if (live) setData(d); }).catch((err) => { logDev('my games failed to load', err); if (live) setFailed(true); });
     return () => { live = false; };
   }, [token]);
+  useShotRefresh(data?.shots ?? [], () => { getMyGames(token).then(setData).catch(() => { /* the last read stays up */ }); }, 60_000);
   if (failed) return null;
   return (
     <section className="pubhome-section pubhome-section--first" aria-labelledby="home-mine">

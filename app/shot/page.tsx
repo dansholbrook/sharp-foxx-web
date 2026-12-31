@@ -12,6 +12,7 @@ import { getMyShots, getShotBoard, getShotRecord, getShotsToday, HeadToHead, MyS
 import { useAuth } from '../auth-context';
 import { Board } from './board';
 import { Dial } from './dial';
+import { useShotRefresh } from './use-shot-refresh';
 
 export default function ShotPage() {
   return <Suspense fallback={<main className="shot-page" />}><Shot /></Suspense>;
@@ -48,6 +49,8 @@ function Shot() {
     getShotRecord(token).then((r) => { if (live) setRecord(r); }).catch(() => { /* nor without this */ });
     return () => { live = false; };
   }, [token]);
+
+  useShotRefresh(mine?.shots ?? [], () => { if (token) getMyShots(token).then(setMine).catch(() => { /* the last read stays up */ }); }, 60_000);
 
   if (state === 'off') notFound();
   if (event && who) return <Dial key={`${event}${who}`} event={event} who={who} mine={mine} onMine={setMine} />;

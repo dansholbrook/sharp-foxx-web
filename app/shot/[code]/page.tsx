@@ -4,7 +4,7 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { getShotPage } from '../../api';
-import { shotTitle } from '../shot-words';
+import { phaseWords, shotTitle, verdict } from '../shot-words';
 import { ShotView } from './shot-view';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: { code: string } })
   const base = origin();
   try {
     const s = await getShotPage(params.code, null);
-    const title = shotTitle(s); const description = s.open ? `${s.by} called it. Think not? Say no way.` : `${s.by} called it. See how it went.`;
+    const title = shotTitle(s); const description = s.open ? `${s.by} called it. Think not? Say no way.` : `${s.by} called it. ${phaseWords(s) ?? (verdict(s) || 'See how it went')}`.replace(/([^.])$/, '$1.');
     const image = { url: `${base}/shot/${s.code}/image/square`, width: 1080, height: 1080, alt: title };
     return {
       title, description, robots: { index: false, follow: false },

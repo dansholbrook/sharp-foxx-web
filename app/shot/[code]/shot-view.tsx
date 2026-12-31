@@ -12,7 +12,8 @@ import { fanError } from '../../fan-error';
 import { ShareActions } from '../../s/share-actions';
 import { joinHref } from '../../safe-next';
 import { teamTheme, themeVars } from '../../stats/stats-data';
-import { shotTitle, unitOf, voidWords } from '../shot-words';
+import { CHECKING, phaseOf, shotTitle, unitOf, voidWords } from '../shot-words';
+import { useShotRefresh } from '../use-shot-refresh';
 
 export function ShotView({ code }: { code: string }) {
   const { token } = useAuth();
@@ -27,6 +28,8 @@ export function ShotView({ code }: { code: string }) {
   }, [code, token]);
   useEffect(load, [load]);
 
+  useShotRefresh(s ? [s] : [], () => { getShotPage(code, token).then(setS).catch(() => { /* the last read stays up */ }); }, 20_000);
+
   if (state === 'gone') notFound();
   if (state === 'failed' && !s) return <main className="shot-page"><p className="shot-note" role="alert">The shot didn’t load. <button type="button" className="link-btn" onClick={load}>Try again</button></p></main>;
   if (!s) return <main className="shot-page"><p className="shot-note">Loading…</p></main>;
@@ -38,7 +41,7 @@ export function ShotView({ code }: { code: string }) {
     catch (e) { setNote(fanError(e instanceof Error ? e.message : String(e))); }
     finally { setBusy(false); }
   }
-  const settled = s.state === 'hit' || s.state === 'miss'; const mine = s.noWay.mine;
+  const settled = s.state === 'hit' || s.state === 'miss'; const mine = s.noWay.mine; const phase = phaseOf(s); const alone = s.noWay.count === 0 && s.state !== 'void';
   return (
     <main className="shot-page shot-page--dial" style={themeVars(teamTheme(s.team.colors))}>
       <header className="shot-who">
@@ -52,6 +55,8 @@ export function ShotView({ code }: { code: string }) {
         <Strip s={s} />
       </section>
 
+      {(phase === 'on' || phase === 'checking' || phase === 'off') && <Now s={s} />}
+
       {!settled && s.state !== 'void' && (
         <section className="shot-facts">
           <p className="shot-count"><b>{s.hits}</b> of {s.games} games<small>this season</small></p>
@@ -64,7 +69,7 @@ export function ShotView({ code }: { code: string }) {
 
       <div className="shot-go">
         {note && <p className="shot-note" role="alert">{note}</p>}
-        {s.own ? (s.open && <p className="shot-send">Send it to someone who doubts you.</p>)
+        {s.own ? (s.open && <p className="shot-send">{alone ? 'Nobody has taken the other side yet. Send it to someone who doubts you before it starts.' : 'Send it to someone who doubts you.'}</p>)
           : mine && s.state === 'open' ? <p className="shot-side">You said no way<small>{mine.points} points to you if it doesn’t happen. It’s locked in.</small></p>
           : s.open ? (
             <>
@@ -72,8 +77,9 @@ export function ShotView({ code }: { code: string }) {
                 : <Link className="shot-call" href={joinHref(`/shot/${s.code}`)}>Sign up free to say no way</Link>}
               <p className="shot-fine">{s.noWay.points} points to you if it doesn’t happen. Costs nothing if it does.{s.noWay.left === null ? '' : ` ${s.noWay.left} left today.`}</p>
             </>
-          ) : s.state === 'open' && <p className="shot-note">{s.live ? 'The game has started, so sides are closed. It settles after the final.' : 'The game is over. Waiting on the final box score.'}</p>}
-        {s.own && s.state !== 'void' && <ShareActions code={s.code} title={shotTitle(s)} token={token} base="shot" />}
+          ) : null}
+        {!s.open && alone && <p className="shot-takers shot-takers--none">Nobody took the other side before the start.</p>}
+        {s.own && s.state !== 'void' && <ShareActions code={s.code} title={shotTitle(s)} token={token} base="shot" big={s.open} primary={s.state === 'hit'} />}
       </div>
 
       {s.noWay.count > (mine ? 1 : 0) && <p className="shot-takers">{names(s)} said no way.</p>}
@@ -90,6 +96,18 @@ export function ShotView({ code }: { code: string }) {
   );
 }
 
+// From the start until it settles: what is happening, and his total if we hold one that isn't official.
+function Now({ s }: { s: ShotPage }) {
+  const phase = phaseOf(s); const v = s.unofficial ?? null;
+  return (
+    <section className="shot-now" role="status">
+      <h2>{phase === 'on' ? 'Game on' : phase === 'off' ? 'The game is off' : CHECKING}</h2>
+      {phase === 'checking' && v !== null && <p className="shot-now__n"><b>{v}</b> {unitOf(s, v)} <span>Unofficial</span></p>}
+      <p>{phase === 'on' ? 'Sides are closed. It settles after the final.' : phase === 'off' ? 'Everyone gets their shot back.' : v !== null ? 'This can still change. The shot settles on the official number.' : 'This usually takes a few minutes. The result shows up here.'}</p>
+    </section>
+  );
+}
+
 function names(s: ShotPage): string {
   const n = s.noWay.names; const more = s.noWay.count - n.length;
   const all = more > 0 ? [...n, `${more} more`] : n;
@@ -103,7 +121,8 @@ function Result({ s }: { s: ShotPage }) {
   return (
     <section className={(s.own && hit) || mine?.state === 'won' || (!s.own && !mine && hit) ? 'shot-result shot-result--won' : 'shot-result'} role="status">
       <h2>{title}</h2>
-      <p>{s.name} finished with <b>{v}</b> {unitOf(s, v)}{hit ? '.' : `, ${s.number - v} short.`}</p>
+      <p>{s.name} finished with <b>{v}</b> {unitOf(s, v)}{hit ? '.' : <>, <b>{s.number - v} short</b> of {s.number}.</>}</p>
+      {!hit && got === 0 && <p className="shot-result__pts shot-result__pts--miss">{v} <small>of {s.number}</small></p>}
       {got > 0 ? <p className="shot-result__pts">+{got} <small>points</small></p> : (s.own || mine) && <p>It cost you nothing.</p>}
       {s.corrected && <p className="shot-result__fix">The box score was corrected after the game{s.corrected.value === null ? '' : `: now ${s.corrected.value} ${unitOf(s, s.corrected.value)}`}. Points stay as they were paid.</p>}
     </section>

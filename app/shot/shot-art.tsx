@@ -5,7 +5,7 @@
 import type { ShotPage } from '../api';
 import { ART_PX, ArtSize } from '../s/share-art';
 import { BRAND, bandFor } from '../s/share-theme';
-import { shotDay, verdict } from './shot-words';
+import { CHECKING, phaseOf, shotDay, verdict } from './shot-words';
 
 export function ShotArt({ s, size }: { s: ShotPage; size: ArtSize }) {
   const tall = size === 'tall'; const pad = 64; const band = bandFor(s.team.colors);
@@ -39,7 +39,7 @@ export function ShotArt({ s, size }: { s: ShotPage; size: ArtSize }) {
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: `24px 0 ${tall ? 96 : 44}px`, borderTop: `2px solid ${BRAND.line}`, margin: `0 ${pad}px` }}>
         <div style={{ display: 'flex', fontSize: tall ? 56 : 46, fontWeight: 800 }}><span>Sharp</span><span style={{ color: BRAND.blaze }}>Foxx</span></div>
-        <div style={{ display: 'flex', fontSize: tall ? 34 : 28, fontWeight: 700, color: BRAND.muted }}>{s.state === 'open' ? 'Think not? Say no way' : 'sharpfoxx.com'}</div>
+        <div style={{ display: 'flex', fontSize: tall ? 34 : 28, fontWeight: 700, color: BRAND.muted }}>{phaseOf(s) === 'before' ? 'Think not? Say no way' : phaseOf(s) === 'on' ? 'Game on' : phaseOf(s) === 'checking' ? CHECKING.replace(/\.$/, '') : 'sharpfoxx.com'}</div>
       </div>
     </div>
   );

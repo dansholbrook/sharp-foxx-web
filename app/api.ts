@@ -10882,14 +10882,18 @@ export interface MyShot {
   id: string; eventId: string; who: string; name: string; stat: string; words: string; points: number;
   games: number; hits: number; at: string; opponent: string; home: boolean; open: boolean;
   code: string; state: ShotState; value: number | null; paid: number | null; noWays: number;
+  number?: number; noun?: string; one?: string; phase?: ShotPhase; unofficial?: number | null;
 }
 export type ShotState = 'open' | 'hit' | 'miss' | 'void';
+// Where it stands (API shot-phase.ts). 'checking': final, the official box score not settled yet; `unofficial` is then his
+// total from the unfinished one, when we hold it. Absent from an older API: read through phaseOf (shot/shot-words.ts).
+export type ShotPhase = 'before' | 'on' | 'checking' | 'off' | 'done';
 export interface ShotRecord { called: number; hits: number; misses: number; noWays: number; noWayWins: number; longest: { code: string; words: string; points: number } | null }
 export interface HeadToHead { them: string; a: number; b: number }   // a: the viewer's wins
 // One called shot by its link (shot-page.service.ts). Display names only.
 export interface ShotPage {
   code: string; by: string; own: boolean; sport: ShotSport; eventId: string; who: string; name: string; kind: 'player' | 'team'; stat: string; number: number; words: string; noun: string; one: string;
-  team: { name: string; colors: { primary: string | null; secondary: string | null } }; opponent: string; home: boolean; at: string; open: boolean; live: boolean;
+  team: { name: string; colors: { primary: string | null; secondary: string | null } }; opponent: string; home: boolean; at: string; open: boolean; live: boolean; phase?: ShotPhase; unofficial?: number | null;
   games: number; hits: number; values: number[]; points: number; state: ShotState; value: number | null; voidReason: string | null; corrected: { value: number | null } | null;
   noWay: { points: number; count: number; names: string[]; mine: { state: 'open' | 'won' | 'lost' | 'void'; points: number } | null; left: number | null };
   record: ShotRecord; headToHead: HeadToHead[];
@@ -10903,7 +10907,7 @@ export interface FeaturedShot {
 export interface ShotPromo { aDay: number; open: number; shots: FeaturedShot[]; pending?: boolean }
 // The day's public board (shot-page.service.ts `today`): only lists with three fans or more.
 export interface TodayShot {
-  code: string; by: string; name: string; words: string; opponent: string; home: boolean; at: string; points: number; state: ShotState; value: number | null; noWays: number;
+  code: string; by: string; name: string; words: string; opponent: string; home: boolean; at: string; points: number; state: ShotState; value: number | null; phase?: ShotPhase; unofficial?: number | null; noWays: number;
   colors: { primary: string | null; secondary: string | null };
 }
 export interface ShotsToday { day: string; lists: { key: 'called' | 'hits' | 'doubted'; rows: TodayShot[] }[] }

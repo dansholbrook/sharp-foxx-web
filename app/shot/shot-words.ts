@@ -1,12 +1,20 @@
 // Words shared by the shot's page, its picture and its link preview (server and client).
-import { etDateTime, ShotDial, ShotPage, ShotStop } from '../api';
+import { etDateTime, ShotDial, ShotPage, ShotPhase, ShotState, ShotStop } from '../api';
 
 export const shotDay = (iso: string) => etDateTime(iso, { weekday: 'short', month: 'short', day: 'numeric' });
 export const shotTitle = (s: ShotPage) => `${s.name} ${s.words} ${s.home ? 'vs' : 'at'} ${s.opponent}`;
 export const unitOf = (s: Pick<ShotPage, 'one' | 'noun'>, n: number) => (n === 1 ? s.one : s.noun);
+type Stands = { state: ShotState; at: string; phase?: ShotPhase; open?: boolean };
+export const phaseOf = (s: Stands): ShotPhase => s.phase ?? (s.state !== 'open' ? 'done' : (s.open ?? Date.parse(s.at) > Date.now()) ? 'before' : 'on');
+export const CHECKING = 'Final. Checking the official box score.';
+// The one line an open shot says once its game has started. Null before that and after it settles.
+export function phaseWords(s: Stands): string | null {
+  const p = phaseOf(s);
+  return p === 'on' ? 'Game on' : p === 'checking' ? CHECKING : p === 'off' ? 'The game is off. You get the shot back.' : null;
+}
 export function verdict(s: ShotPage): string {
   if (s.state === 'hit') return `Got ${s.value}. Called it`;
-  if (s.state === 'miss') return `Got ${s.value}. Missed`;
+  if (s.state === 'miss') return `Got ${s.value}, ${s.number - s.value!} short`;
   return s.state === 'void' ? 'Void' : '';
 }
 export function voidWords(s: ShotPage): string {

@@ -21,7 +21,7 @@ import {
   ProviderBoxScore,
   Matchup,
   LineMovement,
-  getEvents,
+  getGames,
   getEventContent,
   getPublishedContent,
   getEventSponsorship,
@@ -1131,39 +1131,33 @@ export default function GamePage() {
         // orders of magnitude of payload and kept `periodScores` off the screen,
         // because the LIST projection has never carried it.
         //
-        // THE RAIL NO LONGER GATES THE PAGE. "More games" still needs the list,
-        // so it is fetched here too — but swallowed to [] like the other
-        // garnish. A slow or failed schedule read used to blank the game; now it
-        // costs a rail.
-        //
         // LOGGED OUT: the four public reads only. Content, the published feed, the
         // sponsor, line movement and the matchup are guarded routes -- skipped, and
         // their sections are not rendered for a logged-out visitor (see the render).
-        const [ev, ctx, content, feed, sponsor, list, moves, mu, box] = await Promise.all([
-          getEvent(token, id),
-          getEventContext(token, id).catch(() => null),
-          token
-            ? getEventContent(token, id, 'published').catch(() => [] as EventContentItem[])
-            : Promise.resolve(null),
-          token ? getPublishedContent(token).catch(() => [] as FeedItem[]) : Promise.resolve(null),
-          // The sponsor strip is a garnish, not the page -- a failed lookup
-          // degrades silently to null rather than blanking the game.
-          token ? getEventSponsorship(token, id).catch(() => null) : Promise.resolve(null),
-          getEvents(token).catch(() => [] as EventListItem[]),
-          token ? getEventLineMovement(token, id).catch(() => null) : Promise.resolve(null),
-          token ? getEventMatchup(token, id).catch(() => null) : Promise.resolve(null),
-          getEventBoxScore(token, id).then((r) => r.boxScore).catch(() => null),
-        ]);
+        //
+        // THE PAGE WAITS FOR THE GAME ONLY (2026-12-31). It used to wait for all nine reads, so the
+        // slowest one held "Loading game…": seen at over 10 seconds while the API was busy. Each of
+        // the others now fills its own section when it arrives, and a failed one costs that section.
+        // The game is asked for first and alone: a busy API answered it behind the heavier eight.
+        const fill = <T,>(read: Promise<T> | null, set: (v: T) => void, failed: T) => {
+          read?.catch(() => failed).then((v) => { if (!cancelled) set(v); });
+        };
+        setContext(null); setMovement(null); setMatchup(null); setBoxScore(null); setArticles(null); setLatest(null); setSponsorship(null); setEvents(null);
+        const ev = await getEvent(token, id);
         if (cancelled) return;
-        setEvent(ev);
-        setContext(ctx);
-        setMovement(moves);
-        setMatchup(mu);
-        setBoxScore(box);
-        setArticles(content);
-        setLatest(feed);
-        setSponsorship(sponsor);
-        setEvents(list);
+        setEvent(ev); setLoading(false);
+        fill<EventContext | null>(getEventContext(token, id), setContext, null);
+        fill<ProviderBoxScore | null>(getEventBoxScore(token, id).then((r) => r.boxScore), setBoxScore, null);
+        // The rail shows five, so it asks for what is on and coming up, not the whole schedule
+        // (5,000 games, 4.5 MB, was the heaviest read on the page).
+        fill<EventListItem[]>(getGames(token, { status: 'live,scheduled', upcomingOnly: true, limit: 100 }).then((r) => r.items), setEvents, []);
+        if (token) {
+          fill<EventContentItem[]>(getEventContent(token, id, 'published'), setArticles, []);
+          fill<FeedItem[]>(getPublishedContent(token), setLatest, []);
+          fill<Sponsorship | null>(getEventSponsorship(token, id), setSponsorship, null);
+          fill<LineMovement | null>(getEventLineMovement(token, id), setMovement, null);
+          fill<Matchup | null>(getEventMatchup(token, id), setMatchup, null);
+        }
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Failed to load game');
@@ -1582,7 +1576,7 @@ export default function GamePage() {
                       </Link>
                     ))}
                   </div>
-                ) : (
+                ) : articles && (
                   <div className="results-empty">
                     <p className="results-empty__title">No coverage published yet</p>
                     <p className="results-empty__hint">
@@ -1602,7 +1596,7 @@ export default function GamePage() {
               {moreGames.length > 0 ? (
                 moreGames.map((e) => <RailGameCard key={e.id} event={e} />)
               ) : (
-                <p className="muted">No other games right now.</p>
+                events && <p className="muted">No other games right now.</p>
               )}
               <Link href={'/games'} className="game-rail-more">
                 More games →
@@ -1630,7 +1624,7 @@ export default function GamePage() {
                     </Link>
                   ))
                 ) : (
-                  <p className="muted">No articles published yet.</p>
+                  latest && <p className="muted">No articles published yet.</p>
                 )}
               </section>
             )}

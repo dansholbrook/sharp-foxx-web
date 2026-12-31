@@ -11,6 +11,7 @@ import { useAuth } from '../../auth-context';
 import { fanError } from '../../fan-error';
 import { loginHrefHere } from '../../safe-next';
 import { MyGamesSections } from '../../my-games-sections';
+import { useShotRefresh } from '../../shot/use-shot-refresh';
 
 export default function MyGamesPage() {
   const router = useRouter();
@@ -27,6 +28,8 @@ export default function MyGamesPage() {
       .catch((e: unknown) => { if (live) setError(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
   }, [token, router]);
+
+  useShotRefresh(data?.shots ?? [], () => { if (token) getMyGames(token).then(setData).catch(() => { /* the last read stays up */ }); }, 60_000);
 
   if (!token) return null;
   return (

@@ -8,6 +8,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { etDateTime, getShotsToday, ShotsToday, TodayShot } from '../../api';
+import { phaseWords } from '../shot-words';
+import { useShotRefresh } from '../use-shot-refresh';
 import { teamTheme, themeVars } from '../../stats/stats-data';
 
 const TITLE: Record<ShotsToday['lists'][number]['key'], string> = { called: 'Longest shots called', hits: 'Longest shots hit', doubted: 'Most “No way” replies' };
@@ -17,6 +19,7 @@ export default function TodayPage() {
   const [state, setState] = useState<'ok' | 'off' | 'failed'>('ok');
   const load = useCallback(() => { setState('ok'); getShotsToday().then(setD).catch((e: Error) => setState(/^404\b/.test(e.message) ? 'off' : 'failed')); }, []);
   useEffect(load, [load]);
+  useShotRefresh(d ? d.lists.flatMap((l) => l.rows) : [], () => { getShotsToday().then(setD).catch(() => { /* the last read stays up */ }); }, 60_000);
   if (state === 'off') notFound();
   return (
     <main className="shot-page">
@@ -39,7 +42,7 @@ export default function TodayPage() {
 }
 
 function Row({ r, list }: { r: TodayShot; list: ShotsToday['lists'][number]['key'] }) {
-  const how = r.state === 'hit' ? `Got ${r.value}` : r.state === 'miss' ? `Got ${r.value}, missed` : Date.parse(r.at) > Date.now() ? etDateTime(r.at, { hour: 'numeric', minute: '2-digit', zone: true }) : 'Under way';
+  const how = r.state === 'hit' ? `Got ${r.value}` : r.state === 'miss' ? `Missed with ${r.value}` : `${phaseWords(r) ?? etDateTime(r.at, { hour: 'numeric', minute: '2-digit', zone: true })}${r.unofficial != null ? ` ${r.unofficial}, unofficial.` : ''}`;
   return (
     <li style={themeVars(teamTheme(r.colors))}>
       <Link href={`/shot/${r.code}`}>

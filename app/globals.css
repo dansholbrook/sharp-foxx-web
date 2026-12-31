@@ -27651,6 +27651,14 @@ button.shot-call:disabled { background: var(--sf-raised); color: var(--sf-text-m
 .shot-result__pts { margin-top: 12px !important; font-size: 52px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; }
 .shot-result__pts small { font-size: 17px; font-weight: 600; letter-spacing: 0; color: var(--sf-text-muted); }
 .shot-result__fix { margin-top: 12px !important; font-size: 14px; }
+.shot-result__pts--miss { color: var(--sf-text); }
+.shot-now { margin-top: 22px; padding: 18px; border-radius: var(--sf-radius-card); background: var(--sf-card); font-size: 15px; line-height: 1.4; color: var(--sf-text-muted); }
+.shot-now h2 { margin: 0 0 6px; font-size: 26px; line-height: 1.1; font-weight: 900; letter-spacing: -0.02em; text-wrap: balance; }
+.shot-now__n { margin: 10px 0 !important; font-size: 17px; font-weight: 600; }
+.shot-now__n b { font-size: 52px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; color: var(--sf-text); }
+.shot-now__n span { margin-left: 8px; padding: 3px 8px; border: 1px solid var(--border-strong); border-radius: 99px; font-size: 13px; color: var(--sf-text); white-space: nowrap; }
+.share-actions--big .shot-call { flex: 1 0 100%; }
+.shot-takers--none { margin: 0 0 14px !important; color: var(--sf-text-muted); }
 .shot-side { padding: 16px 18px; border-radius: var(--sf-radius-card); background: var(--sf-card); font-size: 22px; font-weight: 800; }
 .shot-side small { display: block; margin-top: 4px; font-size: 14px; font-weight: 500; color: var(--sf-text-muted); }
 .shot-send { margin-bottom: 10px !important; font-size: 17px; font-weight: 700; color: var(--sf-text); }

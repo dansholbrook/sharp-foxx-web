@@ -19,7 +19,7 @@ function count(code: string, token: string | null, ev: 'share' | 'copy' | 'save'
   if (d) getShareCreation(code, token, { ev, d }).catch(() => { /* a count is never worth an error */ });
 }
 
-export function ShareActions({ code, title, token, primary = true, base = 's' }: { code: string; title: string; token: string | null; primary?: boolean; base?: Base }) {
+export function ShareActions({ code, title, token, primary = true, big = false, base = 's' }: { code: string; title: string; token: string | null; primary?: boolean; big?: boolean; base?: Base }) {
   const [note, setNote] = useState<string | null>(null);
   const tally = (ev: 'share' | 'copy' | 'save') => { if (base === 's') count(code, token, ev); };
   const flash = (t: string) => { setNote(t); window.setTimeout(() => setNote(null), 2500); };
@@ -60,8 +60,8 @@ export function ShareActions({ code, title, token, primary = true, base = 's' }:
   }
 
   return (
-    <div className="share-actions">
-      <button type="button" className={primary ? 'pubhome-btn-primary' : 'pubhome-btn-ghost'} onClick={share}>Share</button>
+    <div className={big ? 'share-actions share-actions--big' : 'share-actions'}>
+      <button type="button" className={big ? 'shot-call' : primary ? 'pubhome-btn-primary' : 'pubhome-btn-ghost'} onClick={share}>{big ? 'Share your shot' : 'Share'}</button>
       <button type="button" className="pubhome-btn-ghost" onClick={copy}>Copy link</button>
       <button type="button" className="pubhome-btn-ghost" onClick={() => save('square')}>Save picture</button>
       <button type="button" className="pubhome-btn-ghost share-actions__quiet" onClick={() => save('tall')}>Story size</button>

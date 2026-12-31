@@ -15,7 +15,7 @@ import { joinHref } from '../safe-next';
 import { shortDate, teamTheme, themeVars } from '../stats/stats-data';
 import { ShareActions } from '../s/share-actions';
 import { leftWords, shotHref } from './board';
-import { whyWords } from './shot-words';
+import { phaseOf, phaseWords, whyWords } from './shot-words';
 
 const day = (ymd: string) => etDateTime(`${ymd}T17:00:00Z`, { month: 'short', day: 'numeric' });
 const STOP_PX = 14;   // how far the tape moves for one number
@@ -123,14 +123,16 @@ export function Dial({ event, who, mine, onMine }: { event: string; who: string;
 }
 
 function Called({ s, mine, token }: { s: MyShot; mine: MyShots | null; token: string | null }) {
+  const before = phaseOf(s) === 'before'; const short = s.state === 'miss' && s.number !== undefined ? `, ${s.number - s.value!} short` : '';
+  const now = s.state === 'miss' ? `Missed. Finished with ${s.value}${short}` : s.state === 'hit' ? `You called it. Finished with ${s.value}` : phaseWords(s);
   return (
     <section className="shot-called" role="status">
-      <p className="shot-called__tag">Shot called</p>
+      <p className="shot-called__tag">{now ?? 'Shot called'}</p>
       <p className="shot-called__what">{s.name} {s.words} {s.home ? 'vs' : 'at'} {s.opponent}</p>
-      <p className="shot-called__pays">pays <b>{s.points}</b></p>
+      <p className="shot-called__pays">{s.state === 'miss' ? 'It cost you nothing.' : <>{s.state === 'hit' ? 'paid' : 'pays'} <b>{s.points}</b></>}</p>
       <p className="shot-called__fine">Done it in {s.hits} of {s.games} games. It’s locked in, and a miss costs nothing.</p>
-      <p className="shot-send">Send it to someone who doubts you.</p>
-      <ShareActions code={s.code} title={`${s.name} ${s.words} ${s.home ? 'vs' : 'at'} ${s.opponent}`} token={token} base="shot" />
+      {before && <p className="shot-send">Send it to someone who doubts you.</p>}
+      <ShareActions code={s.code} title={`${s.name} ${s.words} ${s.home ? 'vs' : 'at'} ${s.opponent}`} token={token} base="shot" big={before} primary={false} />
       <p className="shot-called__fine"><Link href={`/shot/${s.code}`}>See your shot’s page</Link></p>
       <Link className="pubhome-btn-ghost" href="/shot">{mine && mine.left > 0 ? `Call another (${mine.left} left)` : 'See your shots'}</Link>
     </section>

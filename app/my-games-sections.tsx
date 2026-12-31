@@ -8,16 +8,19 @@ import Link from 'next/link';
 import { MyGames, MyShot } from './api';
 import { GameCardGrid } from './game-card';
 import { MineRow } from './shot/mine-row';
+import { phaseOf } from './shot/shot-words';
 
 export function MyGamesSections({ data, now, max, compact }: { data: MyGames; now: Date; max?: number; compact?: boolean }) {
   const cut = <T,>(a: T[]) => (max ? a.slice(0, max) : a);
   const all = data.shots ?? []; const at = (s: MyShot) => Date.parse(s.at);
-  const liveShots = all.filter((s) => s.state === 'open' && !s.open);
-  const upShots = all.filter((s) => s.state === 'open' && s.open).sort((a, b) => at(a) - at(b));
+  const liveShots = all.filter((s) => phaseOf(s) === 'on' || phaseOf(s) === 'off');
+  const overShots = all.filter((s) => phaseOf(s) === 'checking');   // over, not settled: neither live nor finished
+  const upShots = all.filter((s) => phaseOf(s) === 'before').sort((a, b) => at(a) - at(b));
   const doneShots = all.filter((s) => s.state !== 'open').sort((a, b) => at(b) - at(a));
-  const busy = data.live.length + data.upcoming.length + liveShots.length + upShots.length > 0;
+  const busy = data.live.length + data.upcoming.length + liveShots.length + overShots.length + upShots.length > 0;
   const groups = [
     { key: 'live', title: 'Live now', games: data.live, shots: liveShots, live: true },
+    { key: 'over', title: 'Just finished', games: [], shots: overShots, live: false },
     { key: 'up', title: 'Coming up', games: data.upcoming, shots: upShots, live: false },
     // On home, the finished games are the last few only, and only when nothing is live or coming up.
     { key: 'done', title: 'Finished', games: compact && busy ? [] : data.finished, shots: compact && busy ? [] : doneShots, live: false },
