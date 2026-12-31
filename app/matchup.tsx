@@ -262,24 +262,25 @@ export function formLine(g: TeamGame): string {
   return `${score} ${where} · ${shortDate(g.date)} · ${close}${total}`;
 }
 
-// "The only final we hold" / "Both finals we hold" / "All 4 finals we hold" /
-// "Most recent 5 of the 9 finals we hold" -- read aloud, never "1 of the 1 finals".
+// "The only final on record" / "Both finals on record" / "All 4 finals on record" /
+// "Most recent 5 of 9 finals on record" -- read aloud, never "1 of the 1 finals".
+// (2026-12-30: "on record", not "we hold", on fan pages.)
 function heldPhrase(shown: number, held: number): string {
-  if (held === 1) return 'The only final we hold';
-  if (shown === held) return held === 2 ? 'Both finals we hold' : `All ${held} finals we hold`;
-  return `Most recent ${shown} of the ${held} finals we hold`;
+  if (held === 1) return 'The only final on record';
+  if (shown === held) return held === 2 ? 'Both finals on record' : `All ${held} finals on record`;
+  return `Most recent ${shown} of ${held} finals on record`;
 }
 
 export function describeFormColumn(team: string, f: TeamForm | null): InjuryColumn {
   if (!f) return { team, headline: 'Not available', lines: [] };
-  if (!f.games.length) return { team, headline: 'No finals held for this season yet', lines: [] };
+  if (!f.games.length) return { team, headline: 'No finals on record this season yet', lines: [] };
   const lines = f.games.map(formLine);
   const n = f.games.length;
   const held = f.gamesPlayed !== null
     ? `${heldPhrase(n, f.finalsHeld)}; ${count(f.gamesPlayed, 'game')} played this season.`
     : `${heldPhrase(n, f.finalsHeld)}.`;
   const gap = f.gamesPlayed !== null && f.finalsHeld < f.gamesPlayed
-    ? ' Because we do not hold every game, these may not be the last games actually played.'
+    ? ' Some of this season\'s games are missing here, so these may not be the most recent games played.'
     : '';
   lines.push(held + gap);
   return { team, headline: null, lines };

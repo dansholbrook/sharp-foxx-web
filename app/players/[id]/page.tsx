@@ -62,7 +62,7 @@ function missingLine(v: PlayerView): string | null {
   const m = c.missing;
   const noStats = m.sideUnpublished + m.refused + m.notFetched + m.statLessRow;
   if (noStats === 0) return null;
-  return `Stats are missing for ${noStats} of ${c.team.name}'s ${c.teamFinals} games this season, so the averages below are over the ${games(s.games)} we have.`;
+  return `Stats are missing for ${noStats} of ${c.team.name}'s ${c.teamFinals} games this season, so the averages below are over the ${games(s.games)} with stats.`;
 }
 
 // ---- coverage: what the season line is computed from -----------------------------
@@ -74,13 +74,13 @@ function describeCoverage(v: PlayerView, s: PlayerSeason): string[] {
   const m = c.missing;
   const gap = c.teamFinals - c.gamesForTeam;
   if (c.team && gap === 0) {
-    out.push(`${s.season} season: ${name} played in ${c.teamFinals === 1 ? 'the 1' : `all ${c.teamFinals}`} ${team} final${c.teamFinals === 1 ? '' : 's'} we hold.`);
+    out.push(`${s.season} season: ${name} played in ${c.teamFinals === 1 ? 'the 1' : `all ${c.teamFinals}`} ${team} game${c.teamFinals === 1 ? '' : 's'} on record.`);
   } else if (c.team) {
-    out.push(`${s.season} season: ${name} played in ${c.gamesForTeam} of the ${c.teamFinals} ${team} finals we hold. Per-game figures are over the ${games(s.games)} played, not ${c.teamFinals}.`);
+    out.push(`${s.season} season: ${name} played in ${c.gamesForTeam} of the ${c.teamFinals} ${team} games on record. Per-game figures are over the ${games(s.games)} played, not ${c.teamFinals}.`);
     const why: string[] = [];
     if (m.sideUnpublished) why.push(`${m.sideUnpublished} where ${v.player.provider} published no player lines for ${team} (absent here, not zeros)`);
     if (m.refused) why.push(`${m.refused} whose box score did not add up and is not stored`);
-    if (m.notFetched) why.push(`${m.notFetched} whose box score we have not fetched yet`);
+    if (m.notFetched) why.push(`${m.notFetched} whose box score is not available yet`);
     if (m.notOnBoxScore) why.push(`${m.notOnBoxScore} where the box score has no line for ${name}`);
     if (m.didNotPlay) why.push(`${m.didNotPlay} listed as did not play`);
     if (m.statLessRow) why.push(`${m.statLessRow} with a row that has no stats on a side whose minutes do not add up, so not counted as a game`);

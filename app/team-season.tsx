@@ -41,15 +41,15 @@ export function describeCoverage(v: Available, team: string): string[] {
   const out: string[] = [];
   const season = v.season !== null ? `${seasonLabel(v.league, v.season)} regular season` : 'This season';
   if (c.gamesPlayed === null) {
-    out.push(`${season}. The provider publishes no season record for ${team}; we hold ${c.finalsHeld === 1 ? 'the final for 1 game' : `finals for ${games(c.finalsHeld)}`}.`);
+    out.push(`${season}: ${c.finalsHeld === 1 ? '1 final' : `${c.finalsHeld} finals`} on record for ${team}.`);
   } else if (c.finalsHeld === c.gamesPlayed) {
-    out.push(`${season}: we hold the final${c.finalsHeld === 1 ? '' : 's'} for ${allOf(c.gamesPlayed)} ${team} has played.`);
+    out.push(`${season}: ${allOf(c.gamesPlayed)} ${team} has played ${c.gamesPlayed === 1 ? 'is' : 'are'} on record.`);
   } else if (c.finalsHeld < c.gamesPlayed) {
-    out.push(`${season}: we hold finals for ${c.finalsHeld} of the ${games(c.gamesPlayed)} ${team} has played. Everything below covers those ${c.finalsHeld}.`);
+    out.push(`${season}: ${c.finalsHeld} of the ${games(c.gamesPlayed)} ${team} has played are on record. Everything below covers those ${c.finalsHeld}.`);
   } else {
-    out.push(`${season}: we hold ${c.finalsHeld} finals; the provider's season record, as of ${etDateTime(c.recordsFetchedAt, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}, counts ${games(c.gamesPlayed)}.`);
+    out.push(`${season}: ${c.finalsHeld} finals on record; the season record, as of ${etDateTime(c.recordsFetchedAt, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}, counts ${games(c.gamesPlayed)}.`);
   }
-  if (!v.window && v.windowNote) out.push(`The provider gave no season dates, so this lists every game we hold for ${team}.`);
+  if (!v.window && v.windowNote) out.push(`No season dates were given, so this lists every ${team} game on record.`);
   return out;
 }
 
@@ -65,8 +65,8 @@ export function describeRecord(v: Available): { rows: [string, string][]; note: 
   // The provider's record beside ours whenever the two differ -- they count
   // different things (theirs: every game; ours: the finals listed below).
   const note = c.providerRecord && c.providerRecord !== wl(r.overall)
-    ? `From the ${games(playedN)} we hold. The provider's season record is ${c.providerRecord} as of ${etDateTime(c.recordsFetchedAt, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.`
-    : `From the ${games(playedN)} we hold.`;
+    ? `From the ${games(playedN)} on record. The season record is ${c.providerRecord}, as of ${etDateTime(c.recordsFetchedAt, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.`
+    : `From the ${games(playedN)} on record.`;
   return { rows, note };
 }
 
@@ -76,7 +76,7 @@ export function describeStatsBasis(v: Available, team: string): { lead: string |
   const x = c.excluded;
   const parts: string[] = [];
   if (x.refused) parts.push(`${x.refused === 1 ? '1 game whose box score did not add up' : `${x.refused} games whose box scores did not add up`} (refused, retried later)`);
-  if (x.notFetched) parts.push(`${x.notFetched === 1 ? '1 game whose box score we have not fetched yet' : `${x.notFetched} games whose box scores we have not fetched yet`}`);
+  if (x.notFetched) parts.push(`${x.notFetched === 1 ? '1 game whose box score is not available yet' : `${x.notFetched} games whose box scores are not available yet`}`);
   if (x.opponentTotalsMissing) parts.push(`${x.opponentTotalsMissing === 1 ? '1 game' : `${x.opponentTotalsMissing} games`} where the provider published only the opponent's score`);
   if (x.ownTotalsMissing) parts.push(`${x.ownTotalsMissing === 1 ? '1 game' : `${x.ownTotalsMissing} games`} where the provider published only ${possessive(team)} score`);
   const excluded = parts.length ? `Not included: ${parts.join('; ')}.` : null;
