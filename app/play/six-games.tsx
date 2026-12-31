@@ -128,7 +128,7 @@ export function sixTiles({ open, day, bingoKnown, now, signedIn }: {
     });
   }
   if (open?.callYourShot) {
-    const on = open.callYourShot.open > 0;
+    const on = open.callYourShot.open > 0 || !!open.callYourShot.pending;
     tiles.push({
       slug: 'shot', name: 'Call Your Shot', line: 'Pick a player and a number he’ll reach.', cost: `Free · ${open.callYourShot.aDay} shots a day`,
       cta: 'Call a shot', state: on ? 'open' : 'closed', opens: on ? null : 'Opens when the next games are scheduled.', href: '/shot',

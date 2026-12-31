@@ -27692,6 +27692,13 @@ a.hshot:focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 3px;
 .hshot-facts .hshot-pays b { color: var(--sf-blaze); }
 .hshot-btn { width: 100%; min-height: 50px; margin-top: 18px; border-color: var(--sf-blaze); color: var(--sf-blaze); font-size: 16px; font-weight: 700; }
 .hshot-fine { display: block; margin-top: 10px; text-align: center; font-size: 13px; color: var(--sf-text-muted); }
+/* A shot that arrived after the page did: the box is as tall as the tallest one, so filling it moves nothing. */
+a.hshot--late { align-content: center; min-height: 372px; }
+@media (max-width: 1023px) { a.hshot--late { min-height: 418px; } }
+@media (max-width: 760px) { a.hshot--late { min-height: 530px; } }
+@media (max-width: 599px) { a.hshot--late { min-height: 582px; } }
+.hshot-art { display: block; }
+.hshot-art svg { display: block; height: 150px; margin: 0 auto; }
 @media (max-width: 760px) {
   a.hshot { grid-template-columns: minmax(0, 1fr); padding: 22px 18px 18px; }
   .hshot-name { font-size: 24px; }

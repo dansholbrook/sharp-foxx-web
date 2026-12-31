@@ -17,7 +17,7 @@ export function ShotDialArt() {
 }
 
 export function ShotCard({ promo, mine }: { promo: ShotPromo; mine: MyShots | null }) {
-  const none = promo.open === 0; const left = mine?.left ?? null;
+  const none = promo.open === 0 && !promo.pending; const left = mine?.left ?? null;
   return (
     <article className={`pgame${none ? ' pgame--closed' : ''}`} aria-labelledby="pgame-shot">
       <div className="pgame-art"><ShotDialArt /></div>

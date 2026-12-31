@@ -10339,8 +10339,9 @@ function parseOpenTodayGames(v: unknown): OpenTodayGames | null {
   };
 }
 
-export async function getOpenToday(): Promise<OpenTodayResult> {
-  const res = await fetch(`${BASE}/arena/open-today`);
+// fresh: past the browser's one-minute copy, when asking again.
+export async function getOpenToday(fresh = false): Promise<OpenTodayResult> {
+  const res = await fetch(`${BASE}/arena/open-today`, fresh ? { cache: 'no-store' } : undefined);
   if (res.status === 404) return { kind: 'missing' };
   if (!res.ok) throw await toError(res);
   const b = (await res.json()) as Record<string, unknown> | null;
@@ -10364,7 +10365,7 @@ export async function getOpenToday(): Promise<OpenTodayResult> {
       callYourShot: (() => {
         const c = b.callYourShot as ShotPromo | null | undefined;
         if (!c || !isNum(c.aDay) || !isNum(c.open) || !Array.isArray(c.shots)) return null;
-        return { aDay: c.aDay, open: c.open, shots: c.shots.filter((x) => x && isNum(x.number) && isNum(x.points) && isNum(x.hits) && !Number.isNaN(Date.parse(x.at)) && Array.isArray(x.values) && x.values.length > 0 && x.values.every(isNum) && typeof x.words === 'string') };
+        return { aDay: c.aDay, open: c.open, pending: c.pending === true, shots: c.shots.filter((x) => x && isNum(x.number) && isNum(x.points) && isNum(x.hits) && !Number.isNaN(Date.parse(x.at)) && Array.isArray(x.values) && x.values.length > 0 && x.values.every(isNum) && typeof x.words === 'string') };
       })(),
       squareBingo: (() => {
         const sb = b.squareBingo as { winPoints?: unknown; dailyPaidCards?: unknown } | null;
@@ -10898,7 +10899,8 @@ export interface FeaturedShot {
   eventId: string; at: string; who: string; name: string; kind: 'player' | 'team'; team: ShotTeam; opponent: string; home: boolean;
   stat: string; number: number; words: string; noun: string; one: string; values: number[]; hits: number; points: number;
 }
-export interface ShotPromo { aDay: number; open: number; shots: FeaturedShot[] }
+// pending: the API is still working the shot out (just restarted): ask again (home/home-page.tsx).
+export interface ShotPromo { aDay: number; open: number; shots: FeaturedShot[]; pending?: boolean }
 // The day's public board (shot-page.service.ts `today`): only lists with three fans or more.
 export interface TodayShot {
   code: string; by: string; name: string; words: string; opponent: string; home: boolean; at: string; points: number; state: ShotState; value: number | null; noWays: number;

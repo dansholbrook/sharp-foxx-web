@@ -16,7 +16,8 @@
 //                        button, a new fan's starting points (open-today's newFanPoints)
 //   Call Your Shot       2026-12-31: one real shot from today's games (shot/featured.tsx), out of
 //                        open-today's `callYourShot`, so no extra read. Hidden when the switch
-//                        is off or no game is left today
+//                        is off or no game is left today. Not ready yet: an invitation holds
+//                        its place and the page asks again
 //   Seven ways to play   2026-12-30: every game Play lists, as compact tiles, open first, closed
 //                        ones saying when they open (play/six-games.tsx), then one line
 //                        naming the coming games and "See every game" (Play). It replaced
@@ -63,6 +64,7 @@ const BINGO_CARDS = 6;
 const SCORE_ROWS = 6;
 const FEED_HOURS = 24;
 const FEED_ITEMS = 8;
+const SHOT_RETRY_MS = [1_500, 3_000, 6_000, 12_000];
 
 type Load<T> = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ok'; value: T };
 
@@ -89,6 +91,25 @@ function useHomeData(now: Date, token: string | null) {
     });
     return () => { live = false; };
   }, [now, token]);
+  // The featured shot wasn't ready (the API just restarted): ask again, four times at most, and take
+  // only the shot from the answer, so nothing else on the page moves.
+  const pending = open.state === 'ok' && !!open.value.callYourShot?.pending;
+  useEffect(() => {
+    if (!pending) return;
+    let live = true; let timer: ReturnType<typeof setTimeout>;
+    const ask = (i: number) => {
+      if (i === SHOT_RETRY_MS.length) return;
+      timer = setTimeout(async () => {
+        const r = await homeSource().then((src) => src.openToday(true)).catch((err) => { logDev('the featured shot failed to load', err); return null; });
+        if (!live) return;
+        const shot = r?.kind === 'ok' ? r.open.callYourShot : null;
+        if (shot && !shot.pending) setOpen((o) => (o.state === 'ok' ? { state: 'ok', value: { ...o.value, callYourShot: shot } } : o));
+        else ask(i + 1);
+      }, SHOT_RETRY_MS[i]);
+    };
+    ask(0);
+    return () => { live = false; clearTimeout(timer); };
+  }, [pending]);
   return { bingo, open, today };
 }
 

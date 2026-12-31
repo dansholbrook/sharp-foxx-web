@@ -34,7 +34,7 @@ export type BingoResult = { kind: 'missing' } | { kind: 'ok'; items: EventListIt
 export interface HomeSource {
   // token: signed in, each game carries the fan's chips, so a game they hold a card on says so.
   bingoGames(now: Date, token?: string | null): Promise<BingoResult>;
-  openToday(): Promise<OpenTodayResult>;
+  openToday(fresh?: boolean): Promise<OpenTodayResult>;
   // token: signed in, each game carries the fan's chips (include=chips); signed out, only what can be played.
   todayGames(now: Date, token?: string | null): Promise<EventListItem[]>;
   schools(q: string, signal?: AbortSignal): Promise<SchoolLookupResult>;
