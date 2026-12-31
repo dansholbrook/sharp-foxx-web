@@ -10428,7 +10428,8 @@ export interface StatsSportSummary {
   tabs: { standings: boolean; leaders: boolean; scores: boolean; teams: boolean; players: boolean; compare: boolean; hotCold: boolean; finder: boolean; rating?: boolean; injuries?: boolean };
   stats: StatsStatDef[];
   // 'football' (NFL, NFL_STATS_ENABLED): the page draws the football tabs. Absent: basketball.
-  family?: 'basketball' | 'football';
+  // 'hockey' (NHL, NHL_STATS_ENABLED): the hockey tabs.
+  family?: 'basketball' | 'football' | 'hockey';
   seasonTypes?: NflSeasonType[];   // NFL: 'postseason' once a playoff game is stored
 }
 // Advanced stats (ADVANCED_STATS_ENABLED): names and one plain line each. null while off.
@@ -10655,6 +10656,66 @@ export const getNflComparePlayers = (a: string, b: string, seasonType?: NflSeaso
 export const getNflCompareTeams = (a: string, b: string, seasonType?: NflSeasonType) => authGet<NflCompareTeamsView>(`/stats/nfl/compare/teams${qs({ a, b, seasonType })}`, null);
 export const getNflStandings = () => authGet<NflStandings>('/stats/nfl/standings', null);
 export const getNflInjuries = (team?: string) => authGet<NflInjuries>(`/stats/nfl/injuries${qs({ team })}`, null);
+
+// ---- NHL (NHL_STATS_ENABLED, nhl-stats.service.ts) ----------------------------------------
+// The same Stats pages as the NFL, for hockey: skaters and goalies, W-L-OTL records with
+// points. Mirrors the API's shapes.
+export type NhlSeasonType = 'regular' | 'postseason';
+export type NhlTeamBrief = NflTeamBrief;
+export type NhlPlayerBrief = NflPlayerBrief;
+// `time`: seconds, shown m:ss. `lowFirst`: lower is better (goals-against average).
+export interface NhlCol extends NflCol { time?: boolean; lowFirst?: boolean }
+export interface NhlBoard extends Omit<NflBoard, 'rows'> { rows: { player: NhlPlayerBrief; games: number; value: number }[] }
+export interface NhlLeaders { season: string | null; seasonType?: NhlSeasonType; note: string; boards: NhlBoard[] }
+export interface NhlOverview { sport: { slug: string; label: string }; family: 'hockey'; leaders: NhlLeaders }
+export interface NhlPlayers {
+  season: string | null; seasonType?: NhlSeasonType; group: string; groups: { key: string; label: string }[]; columns: NhlCol[]; sort: string; dir: 'asc' | 'desc';
+  qualifiedOnly: boolean; qualifyRule: string | null; total: number; offset: number;
+  rows: { player: NhlPlayerBrief; games: number; values: Record<string, number | null> }[]; teams: NhlTeamBrief[];
+}
+export interface NhlRecord { wins: number; losses: number; otLosses: number; points: number | null }
+export interface NhlTeams {
+  season: string | null; seasonType?: NhlSeasonType; columns: NhlCol[]; recordsAsOf: string | null; recordsNote?: string;
+  rows: { team: NhlTeamBrief; games: number; record: NhlRecord | null; values: Record<string, number | null> }[];
+}
+export interface NhlStandingRow {
+  team: NhlTeamBrief | null; games: number; wins: number; losses: number; otLosses: number; points: number; pointsPct: number | null;
+  goalsFor: number; goalsAgainst: number; diff: number; last10: string; streak: string | null; division: string; conference: string;
+  divisionRank: number | null; clinched: string | null;
+}
+export interface NhlStandings { season: string | null; asOf: string | null; note: string; conferences: { name: string; divisions: { name: string; rows: NhlStandingRow[] }[] }[] }
+export type NhlInjuries = NflInjuries;
+export type NhlResultCode = 'W' | 'L' | 'OTL';
+export interface NhlPlayerView {
+  player: NhlPlayerBrief; season: string | null; kind: 'skater' | 'goalie'; games: number; note: string;
+  groups: { key: string; label: string; columns: NhlCol[]; values: Record<string, number | null>; games: number }[];
+  log: { seasonType: NhlSeasonType; day: string; home: boolean; opponent: NhlTeamBrief | null; eventId: string | null; result: NhlResultCode; score: string; played: boolean; line: Record<string, number | string | null> }[];
+  injury: (NflInjuryRow & { updatedAt: string }) | null;
+  main: { group: string; label: string; numbers: NflNumber[] } | null;
+  postseason: { games: number; groups: { key: string; label: string; columns: NhlCol[]; values: Record<string, number | null>; games: number }[] } | null;
+}
+export interface NhlResult { seasonType: NhlSeasonType; day: string; home: boolean; opponent: NhlTeamBrief | null; eventId: string | null; result: NhlResultCode; score: string }
+export interface NhlTeamView {
+  team: NhlTeamBrief; season: string;
+  record: NhlRecord | null;
+  standing: { conference: string; division: string; divisionRank: number | null; goalsFor: number; goalsAgainst: number; last10: string; streak: string | null; clinched: string | null } | null;
+  recordNote: string; playoffRecord: { wins: number; losses: number } | null;
+  last5: NhlResult[]; results: { regular: NhlResult[]; postseason: NhlResult[] };
+  upcoming: NflTeamView['upcoming'];
+  perGame: { games: number; columns: NhlCol[]; values: Record<string, number | null> } | null;
+  leaders: { key: string; label: string; digits: number; value: number; games: number; player: NhlPlayerBrief }[];
+  injuries: NflTeamView['injuries'];
+  note: string;
+}
+export const getNhlOverview = () => authGet<NhlOverview>('/stats/nhl', null);
+export const getNhlLeaders = (seasonType?: NhlSeasonType) => authGet<NhlLeaders>(`/stats/nhl/leaders${qs({ seasonType })}`, null);
+export const getNhlPlayers = (f: { seasonType?: NhlSeasonType; group?: string; team?: string; q?: string; sort?: string; dir?: 'asc' | 'desc'; qualified?: 'true' | 'false'; offset?: number; limit?: number }) =>
+  authGet<NhlPlayers>(`/stats/nhl/players${qs(f)}`, null);
+export const getNhlPlayer = (id: string) => authGet<NhlPlayerView>(`/stats/nhl/players/${encodeURIComponent(id)}`, null);
+export const getNhlTeams = (seasonType?: NhlSeasonType) => authGet<NhlTeams>(`/stats/nhl/teams${qs({ seasonType })}`, null);
+export const getNhlTeam = (id: string) => authGet<NhlTeamView>(`/stats/nhl/teams/${encodeURIComponent(id)}`, null);
+export const getNhlStandings = () => authGet<NhlStandings>('/stats/nhl/standings', null);
+export const getNhlInjuries = (team?: string) => authGet<NhlInjuries>(`/stats/nhl/injuries${qs({ team })}`, null);
 // Public: no account needed, so no Authorization header (a logged-out fan plays too). A GET:
 // checking guesses stores nothing.
 export async function postStatsPuzzleGuess(day: string, guesses: string[]): Promise<StatsPuzzleResult> {

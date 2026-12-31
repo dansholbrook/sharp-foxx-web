@@ -19,8 +19,9 @@ import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { notFound, useRouter } from 'next/navigation';
 import { useAuth } from '../auth-context';
-import { deleteComparison, etDateTime, getNflOverview, getStatsMine, getStatsOverview, NflOverview, StatsMine, StatsOverview } from '../api';
+import { deleteComparison, etDateTime, getNflOverview, getNhlOverview, getStatsMine, getStatsOverview, NflOverview, NhlOverview, StatsMine, StatsOverview } from '../api';
 import { NflLeaderCards } from './football';
+import { NhlLeaderCards } from './hockey';
 import { gamesWord, one, shortDate, siteWord, useStatsHub } from './stats-data';
 import { HotColdList, LastNightList, LeaderCards, MatchupList, Spotlight } from './stats-lists';
 
@@ -161,17 +162,24 @@ export default function StatsHome() {
   const [slug, setSlug] = useState<string | null>(null);
   const [ov, setOv] = useState<StatsOverview | null | undefined>(undefined);
   const [nfl, setNfl] = useState<NflOverview | null>(null);
+  const [nhl, setNhl] = useState<NhlOverview | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const sport = hub ? hub.sports.find((s) => s.slug === slug) ?? hub.sports[0] : null;
   const football = sport?.family === 'football';
+  const hockey = sport?.family === 'hockey';
 
   useEffect(() => {
     if (!sport) return;
     let live = true;
-    setOv(undefined); setNfl(null);
+    setOv(undefined); setNfl(null); setNhl(null);
     // NFL (NFL_STATS_ENABLED): its leaders only -- no hot and cold, matchups or last night yet.
     if (sport.family === 'football') {
       getNflOverview().then((o) => { if (live) { setNfl(o); setOv(null); setErr(null); } }).catch((e) => { if (live) { setOv(null); setErr(String(e?.message ?? e)); } });
+      return () => { live = false; };
+    }
+    // NHL (NHL_STATS_ENABLED): its leaders only, the same way.
+    if (sport.family === 'hockey') {
+      getNhlOverview().then((o) => { if (live) { setNhl(o); setOv(null); setErr(null); } }).catch((e) => { if (live) { setOv(null); setErr(String(e?.message ?? e)); } });
       return () => { live = false; };
     }
     getStatsOverview(sport.slug).then((o) => { if (live) setOv(o); }).catch((e) => { if (live) { setOv(null); setErr(String(e?.message ?? e)); } });
@@ -198,10 +206,11 @@ export default function StatsHome() {
       {/* The sport shown below, then its night: the biggest performance up top, big numbers in
           the team's colors, and the leaders as cards (2026-12-30, second pass). */}
       {switcher}
-      {ov === undefined && !nfl && <p className="pubhome-muted">Loading {sport!.shortLabel}…</p>}
-      {ov === null && !football && <p className="error">{err}</p>}
-      {football && !nfl && err && <p className="error">{err}</p>}
+      {ov === undefined && !nfl && !nhl && <p className="pubhome-muted">Loading {sport!.shortLabel}…</p>}
+      {ov === null && !football && !hockey && <p className="error">{err}</p>}
+      {(football && !nfl || hockey && !nhl) && err && <p className="error">{err}</p>}
       {football && nfl && nfl.leaders.boards.some((b) => b.rows.length > 0) && <NflLeaderCards leaders={nfl.leaders} />}
+      {hockey && nhl && nhl.leaders.boards.some((b) => b.rows.length > 0) && <NhlLeaderCards leaders={nhl.leaders} />}
       {ov?.spotlight && <Spotlight s={ov.spotlight} />}
       {hub.puzzle && (
         <Link href="/stats/puzzle" className="stats-puzzle-cta">
@@ -242,7 +251,7 @@ export default function StatsHome() {
           <Link key={s.slug} href={`/stats/${s.slug}`} className="stats-sport">
             <span className="stats-sport__name">{s.label}</span>
             <span className="stats-sport__meta">{s.season} season · {s.players.toLocaleString('en-US')} players · {s.teams} teams</span>
-            <span className="stats-sport__go">{s.family === 'football' ? 'Standings, leaders, players, teams, injuries ›' : 'Leaders, teams, players, game finder ›'}</span>
+            <span className="stats-sport__go">{s.family === 'football' || s.family === 'hockey' ? 'Standings, leaders, players, teams, injuries ›' : 'Leaders, teams, players, game finder ›'}</span>
           </Link>
         ))}
       </nav>

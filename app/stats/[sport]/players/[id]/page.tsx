@@ -24,6 +24,7 @@ import { MakePictureButton } from '../../../../s/share-studio-on';
 import { gamesWord, shortDate, sportOf, teamTheme, themeVars, useStatsHub } from '../../../stats-data';
 import { CompareWithLink, FollowPlayerButton, StatsTrail } from '../../../stats-ui';
 import { fmtVal } from '../../../football';
+import { HockeyPlayer } from '../../../hockey-player';
 
 type LogRow = NflPlayerView['log'][number];
 const LOG_COLS: { key: string; short: string; label: string; groups: string[]; digits?: number }[] = [
@@ -155,6 +156,8 @@ export default function NflPlayerPage() {
   }, [id, football]);
   if (hub === null) notFound();
   if (hub === undefined) return <main className="stats-page"><p className="pubhome-muted">Loading…</p></main>;
+  // NHL (NHL_STATS_ENABLED, 2026-12-30): its own page, same layout (hockey-player.tsx).
+  if (sport?.family === 'hockey') return <HockeyPlayer sport={sport} id={id} />;
   if (!sport || !football) notFound();
   if (v === undefined) return <main className="stats-page"><p className="pubhome-muted">Loading…</p></main>;
   if (v === null) return <main className="stats-page"><p className="error">{err}</p></main>;

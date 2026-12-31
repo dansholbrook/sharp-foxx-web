@@ -21,6 +21,7 @@ import { PlayerPicker, StatsTrail, TeamPicker } from '../stats-ui';
 import { HotColdList, LeaderBoardCard, MatchupList } from '../stats-lists';
 import { AdvancedKey, advCell, defOf } from '../advanced-ui';
 import { FootballSport } from '../football';
+import { HockeySport } from '../hockey';
 
 type Tab = 'standings' | 'leaders' | 'rating' | 'scores' | 'teams' | 'players' | 'hot-cold' | 'finder' | 'compare';
 const TABS: { key: Tab; label: string; has: (s: StatsSportSummary) => boolean }[] = [
@@ -408,6 +409,8 @@ function SportPage() {
   if (!sport) notFound();
   // NFL (NFL_STATS_ENABLED): the football tabs (football.tsx), same trail and layout.
   if (sport.family === 'football') return <FootballSport sport={sport} />;
+  // NHL (NHL_STATS_ENABLED): the hockey tabs (hockey.tsx).
+  if (sport.family === 'hockey') return <HockeySport sport={sport} />;
   const tabs = TABS.filter((t) => t.has(sport));
   const asked = params.get('tab') as Tab | null;
   const tab = tabs.find((t) => t.key === asked)?.key ?? tabs[0].key;

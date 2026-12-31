@@ -26,6 +26,7 @@ import { TeamSeason } from '../../team-season';
 import { CompareWithLink, NextGamePlay, sportOfTeam, StatsTrailFor } from '../../stats/stats-ui';
 import { StatsTeamSummaryCard, useStatsTeam } from '../../stats/team-summary';
 import { NflTeamSection, useNflTeam } from '../../stats/nfl-team';
+import { isNhlTeam, NhlTeamSection, useNhlTeam } from '../../stats/nhl-team';
 import { StatsNewsList } from '../../stats/news-list';
 import { teamTheme, themeVars } from '../../stats/stats-data';
 import {
@@ -364,7 +365,9 @@ export default function TeamPage() {
   const statsTeam = useStatsTeam(id);
   // An NFL team (2026-12-30): its own section from GET /stats/nfl/teams/:id, in its colours.
   const nflTeam = useNflTeam(id, !!team && sportOfTeam(team) === 'nfl');
-  const statsTheme = statsTeam ? teamTheme(statsTeam.colors) : nflTeam ? teamTheme(nflTeam.team.colors) : null;
+  // An NHL team (2026-12-30): the same, from GET /stats/nhl/teams/:id.
+  const nhlTeam = useNhlTeam(id, !!team && isNhlTeam(team));
+  const statsTheme = statsTeam ? teamTheme(statsTeam.colors) : nflTeam ? teamTheme(nflTeam.team.colors) : nhlTeam ? teamTheme(nhlTeam.team.colors) : null;
   const [seasonError, setSeasonError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -553,7 +556,7 @@ export default function TeamPage() {
       {/* Teams live on Discover, which needs a session; logged out, the section is Games. */}
       <BackLink fallbackHref={token ? '/discover?tab=teams' : '/games'} fallbackLabel={token ? 'teams' : 'games'} />
       {/* The Stats trail (2026-12-30), only while the Stats section is on. */}
-      {team && <StatsTrailFor sport={sportOfTeam(team)} team={{ id: team.id, name: teamHeading(team) }} />}
+      {team && <StatsTrailFor sport={sportOfTeam(team) ?? (nhlTeam ? 'nhl' : null)} team={{ id: team.id, name: teamHeading(team) }} />}
 
       {loading && <div className="card muted">Loading team…</div>}
       {error && <div className="error">{fanError(error)}</div>}
@@ -634,6 +637,7 @@ export default function TeamPage() {
               factors) is not shown. */}
           {statsTeam && <StatsTeamSummaryCard data={statsTeam} showAdvanced={!season?.available} />}
           {nflTeam && <NflTeamSection v={nflTeam} />}
+          {nhlTeam && <NhlTeamSection v={nhlTeam} />}
           <StatsNewsList team={id} id="team-news" title="News" limit={4} />
           {/* The Play buttons still open on this team's next game (2026-12-30). */}
           <NextGamePlay token={token} teamId={team.id} />
@@ -679,7 +683,7 @@ export default function TeamPage() {
           )}
 
           {/* ---- RECENT RESULTS ---- */}
-          {finals.length > 0 && !season?.available && !nflTeam && <RecentResults finals={finals} />}
+          {finals.length > 0 && !season?.available && !nflTeam && !nhlTeam && <RecentResults finals={finals} />}
 
           {/* ---- ROSTER ---- */}
           {roster.length > 0 && (
