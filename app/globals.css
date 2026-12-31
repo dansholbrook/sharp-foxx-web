@@ -27671,3 +27671,45 @@ button.shot-call:disabled { background: var(--sf-raised); color: var(--sf-text-m
 .shot-record dd small { margin-left: 8px; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--sf-text-muted); }
 .shot-record p { margin-top: 10px; font-size: 15px; color: var(--sf-text-muted); }
 .shot-page a.shot-own { display: flex; justify-content: center; margin-top: 24px; }
+
+/* Call Your Shot on home (shot/featured.tsx), My games and the day's board (shot/today), 2026-12-31. */
+a.hshot { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px 56px; align-items: center; padding: 32px 36px; border-radius: var(--sf-radius-card); background: var(--sf-card); color: var(--sf-text); text-decoration: none; font-variant-numeric: tabular-nums; }
+a.hshot:hover { background: var(--sf-raised); text-decoration: none; }
+a.hshot:focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 3px; }
+.hshot-say, .hshot-proof { display: block; min-width: 0; }
+.hshot-name { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; color: var(--sf-text); }
+.hshot-name::after { content: ''; display: block; width: 44px; height: 4px; margin-top: 10px; background: var(--team-accent); }
+.hshot-num { display: flex; align-items: flex-end; gap: 14px; margin-top: 22px; }
+.hshot-num b { font-size: 190px; line-height: 0.76; font-weight: 900; letter-spacing: -0.035em; }
+.hshot-num--3 b { font-size: 150px; }
+.hshot-num > span { font-size: 22px; line-height: 1.15; font-weight: 700; color: var(--sf-text-muted); }
+.hshot-when { display: block; margin-top: 22px; font-size: 16px; color: var(--sf-text-muted); }
+.hshot-time { white-space: nowrap; }
+.hshot-cols { height: 150px; }
+.hshot-cols .shot-line { left: 0; right: 0; }
+.hshot-facts { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 16px; font-size: 17px; font-weight: 600; color: var(--sf-text-muted); white-space: nowrap; }
+.hshot-facts b { font-size: 40px; line-height: 1; font-weight: 900; letter-spacing: -0.03em; color: var(--sf-text); }
+.hshot-facts .hshot-pays b { color: var(--sf-blaze); }
+.hshot-btn { width: 100%; min-height: 50px; margin-top: 18px; border-color: var(--sf-blaze); color: var(--sf-blaze); font-size: 16px; font-weight: 700; }
+.hshot-fine { display: block; margin-top: 10px; text-align: center; font-size: 13px; color: var(--sf-text-muted); }
+@media (max-width: 760px) {
+  a.hshot { grid-template-columns: minmax(0, 1fr); padding: 22px 18px 18px; }
+  .hshot-name { font-size: 24px; }
+  .hshot-num b { font-size: 138px; }
+  .hshot-num--3 b { font-size: 112px; }
+  .hshot-num > span { font-size: 18px; }
+  .hshot-cols { height: 96px; }
+}
+.home-hold { min-height: 100vh; }
+.mygames-shots { margin-top: 16px; }
+.mygames-shots h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--sf-text); }
+.gcard-grid + .mygames-shots { margin-top: 20px; }
+.shot-page a.shot-today { display: inline-flex; align-items: center; min-height: 44px; color: var(--sf-blaze); font-size: 15px; font-weight: 700; }
+.shot-top { list-style: none; margin: 0; padding: 0; }
+.shot-top li + li { margin-top: 8px; }
+.shot-top li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: baseline; padding: 14px 16px 14px 20px; border-radius: var(--sf-radius-card); background: linear-gradient(var(--team-accent), var(--team-accent)) left / 4px 100% no-repeat var(--sf-card); color: var(--sf-text); font-size: 16px; line-height: 1.35; text-decoration: none; }
+.shot-top li a:hover { background-color: var(--sf-raised); }
+.shot-top__n { font-size: 14px; color: var(--sf-text-muted); white-space: nowrap; }
+.shot-top__n b { font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.02em; color: var(--sf-blaze); }
+.shot-top__by { grid-column: 1 / -1; font-size: 14px; color: var(--sf-text-muted); overflow-wrap: anywhere; }
+.shot-page a.shot-top__go { margin-top: 28px; }

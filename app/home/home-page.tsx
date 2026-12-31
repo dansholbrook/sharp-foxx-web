@@ -14,6 +14,9 @@
 //   My games             signed in only, first (GET /events/mine)
 //   Hero + sample card   the bingo read below, for the headline and the button; under the
 //                        button, a new fan's starting points (open-today's newFanPoints)
+//   Call Your Shot       2026-12-31: one real shot from today's games (shot/featured.tsx), out of
+//                        open-today's `callYourShot`, so no extra read. Hidden when the switch
+//                        is off or no game is left today
 //   Six ways to play     2026-12-30: the six games as compact tiles, open first, closed
 //                        ones saying when they open (play/six-games.tsx), then one line
 //                        naming the coming games and "See every game" (Play). It replaced
@@ -53,6 +56,7 @@ import { useTipClock } from '../play/cards-open';
 import { bingoCardHref, playHref } from '../play/play-links';
 import { SixGrid, sixTiles, waysTitle } from '../play/six-games';
 import { comingLine } from '../play/coming-next';
+import { FeaturedShot } from '../shot/featured';
 import { HomeLeaders } from './home-leaders';
 
 const BINGO_CARDS = 6;
@@ -353,7 +357,9 @@ export function HomePage() {
         {token && <MyGamesBand token={token} now={now} />}
         <Hero day={bingo.state === 'ok' ? bingo.value : null} now={now} signedIn={signedIn}
           newFanPoints={open.state === 'ok' ? open.value.newFanPoints ?? null : null} />
-        <SixWays bingo={bingo} open={open} now={now} signedIn={signedIn} />
+        <FeaturedShot promo={open.state === 'ok' ? open.value.callYourShot : null} />
+        {/* Holds a screen's room until both reads are in, so what sits below never jumps down the page. */}
+        {bingo.state === 'loading' || open.state === 'loading' ? <div className="home-hold" aria-hidden="true" /> : <SixWays bingo={bingo} open={open} now={now} signedIn={signedIn} />}
         {/* Renders nothing until the API serves GET /school-lookup. */}
         <SchoolFinder />
         <BingoGames load={bingo} now={now} signedIn={signedIn} />

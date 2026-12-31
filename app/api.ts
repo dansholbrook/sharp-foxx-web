@@ -2555,7 +2555,9 @@ export type CardGame = EventListItem & { chips?: GameChips | null };
 
 // MY GAMES -- every game the fan is in, grouped; `suggested` (up to three) only when
 // they are in none.
-export interface MyGames { live: CardGame[]; upcoming: CardGame[]; finished: CardGame[]; suggested: CardGame[] }
+export interface MyGames { live: CardGame[]; upcoming: CardGame[]; finished: CardGame[]; suggested: CardGame[];
+  // The shots they called, newest first (API 2026-12-31). Absent while Call Your Shot is off.
+  shots?: MyShot[] }
 export const getMyGames = (token: string) => authGet<MyGames>('/events/mine', token);
 
 // HOW YOU DID -- the fan's result on one game and what to play next.
@@ -10278,6 +10280,8 @@ export interface OpenToday {
   newFanPoints?: number | null;
   // Bureau Clash's live week (API 2026-12-30), null between weeks: Play shows Clash in "Play now" while set.
   clashWeek?: { weekNo: number; endsAt: string } | null;
+  // Call Your Shot (API 2026-12-31): null while CALL_YOUR_SHOT_ENABLED is off, and every sign of the game goes with it.
+  callYourShot?: ShotPromo | null;
 }
 // 'hidden' is a fault (the game exists but can't work right now): show nothing for it.
 // nextOpensAt is null when the code doesn't know: say "Check back soon".
@@ -10356,6 +10360,11 @@ export async function getOpenToday(): Promise<OpenTodayResult> {
       clashWeek: (() => {
         const c = b.clashWeek as { weekNo?: unknown; endsAt?: unknown } | null;
         return c && isNum(c.weekNo) && typeof c.endsAt === 'string' && !Number.isNaN(Date.parse(c.endsAt)) ? { weekNo: c.weekNo, endsAt: c.endsAt } : null;
+      })(),
+      callYourShot: (() => {
+        const c = b.callYourShot as ShotPromo | null | undefined;
+        if (!c || !isNum(c.aDay) || !isNum(c.open) || !Array.isArray(c.shots)) return null;
+        return { aDay: c.aDay, open: c.open, shots: c.shots.filter((x) => x && isNum(x.number) && isNum(x.points) && isNum(x.hits) && !Number.isNaN(Date.parse(x.at)) && Array.isArray(x.values) && x.values.length > 0 && x.values.every(isNum) && typeof x.words === 'string') };
       })(),
       squareBingo: (() => {
         const sb = b.squareBingo as { winPoints?: unknown; dailyPaidCards?: unknown } | null;
@@ -10882,6 +10891,19 @@ export interface ShotPage {
   noWay: { points: number; count: number; names: string[]; mine: { state: 'open' | 'won' | 'lost' | 'void'; points: number } | null; left: number | null };
   record: ShotRecord; headToHead: HeadToHead[];
 }
+// The shot home shows: one for each of the next start times today, soonest first (call-your-shot.service.ts `featured`).
+export interface FeaturedShot {
+  eventId: string; at: string; who: string; name: string; kind: 'player' | 'team'; team: ShotTeam; opponent: string; home: boolean;
+  stat: string; number: number; words: string; noun: string; one: string; values: number[]; hits: number; points: number;
+}
+export interface ShotPromo { aDay: number; open: number; shots: FeaturedShot[] }
+// The day's public board (shot-page.service.ts `today`): only lists with three fans or more.
+export interface TodayShot {
+  code: string; by: string; name: string; words: string; opponent: string; home: boolean; at: string; points: number; state: ShotState; value: number | null; noWays: number;
+  colors: { primary: string | null; secondary: string | null };
+}
+export interface ShotsToday { day: string; lists: { key: 'called' | 'hits' | 'doubted'; rows: TodayShot[] }[] }
+export const getShotsToday = () => authGet<ShotsToday>('/shots/today', null);
 export interface MyShots { aDay: number; left: number; shots: MyShot[] }
 export const getShotBoard = (sport?: string, event?: string) => authGet<ShotBoard>(`/shots/board${event ? qs({ event }) : sport ? qs({ sport }) : ''}`, null);
 export const getShotOpen = () => authGet<{ events: string[] }>('/shots/open', null);

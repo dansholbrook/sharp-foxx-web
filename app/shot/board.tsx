@@ -3,15 +3,16 @@
 // The front of Call Your Shot: the fan's shots still to come, then the coming games.
 import Link from 'next/link';
 import { useState } from 'react';
-import { etDateTime, etTime, MyShot, MyShots, HeadToHead, ShotBoard, ShotName, ShotRecord } from '../api';
+import { etDateTime, etTime, MyShots, HeadToHead, ShotBoard, ShotName, ShotRecord } from '../api';
 import { Record } from './[code]/shot-view';
+import { MineRow } from './mine-row';
 import { teamTheme, themeVars } from '../stats/stats-data';
 
 const FIRST = 4;
 export const shotHref = (event: string, who: string, stat?: string) => `/shot?event=${event}&who=${who}${stat ? `&stat=${stat}` : ''}`;
 export const leftWords = (m: MyShots | null, aDay: number) => (m ? (m.left === 0 ? 'No shots left today' : `${m.left} of ${m.aDay} shots left today`) : `${aDay} free shots a day`);
 
-export function Board({ board, failed, onRetry, mine, record }: { board: ShotBoard | null; failed: boolean; onRetry: () => void; mine: MyShots | null; record: (ShotRecord & { rivals: HeadToHead[] }) | null }) {
+export function Board({ board, failed, onRetry, mine, record, today }: { board: ShotBoard | null; failed: boolean; onRetry: () => void; mine: MyShots | null; record: (ShotRecord & { rivals: HeadToHead[] }) | null; today: boolean }) {
   const days = board ? [...new Set(board.games.map((g) => g.day))] : [];
   return (
     <main className="shot-page">
@@ -19,6 +20,7 @@ export function Board({ board, failed, onRetry, mine, record }: { board: ShotBoa
         <h1>Call Your Shot</h1>
         <p>Pick a player. Pick a number. The rarer it is, the more it pays. A miss costs nothing.</p>
         {board && <p className="shot-left">{leftWords(mine, board.aDay)}</p>}
+        {today && <p><Link href="/shot/today" className="shot-today">Today’s longest shots <span aria-hidden="true">→</span></Link></p>}
       </header>
 
       {mine && mine.shots.length > 0 && (
@@ -61,18 +63,6 @@ export function Board({ board, failed, onRetry, mine, record }: { board: ShotBoa
         </section>
       ))}
     </main>
-  );
-}
-
-function MineRow({ s }: { s: MyShot }) {
-  return (
-    <li>
-      <Link href={`/shot/${s.code}`}>
-        <span className="shot-mine__what"><b>{s.name}</b> {s.words} {s.home ? 'vs' : 'at'} {s.opponent}</span>
-        <span className="shot-mine__pays">{s.state === 'open' ? <>pays <b>{s.points}</b></> : s.state === 'hit' ? <b>+{s.paid}</b> : s.state === 'void' ? 'Void' : 'Missed'}</span>
-        <span className="shot-mine__when">{s.state === 'void' ? 'You got this shot back' : s.state !== 'open' ? `Finished with ${s.value}` : s.open ? etDateTime(s.at, { weekday: 'short', hour: 'numeric', minute: '2-digit', zone: true }) : 'Under way'}{s.noWays > 0 ? ` · ${s.noWays} said no way` : ''}</span>
-      </Link>
-    </li>
   );
 }
 

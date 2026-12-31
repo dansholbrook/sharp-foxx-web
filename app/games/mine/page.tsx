@@ -1,7 +1,7 @@
 'use client';
 
 // /games/mine -- MY GAMES (2026-12-29). Every game the fan is in -- a bingo card, a Who
-// Wins? pick or a square -- grouped Live now, Coming up and Finished, each as the one
+// Wins? pick, a square or a called shot -- grouped Live now, Coming up and Finished, each as the one
 // game card. One read (GET /events/mine). Signed out, it sends the visitor to log in and
 // back. (/my-games is the field reps' workspace and stays theirs.)
 import { useEffect, useState } from 'react';
@@ -34,7 +34,7 @@ export default function MyGamesPage() {
       <main className="pubhome-main">
         <header className="play-head">
           <h1 className="play-title">My games</h1>
-          <p className="pubhome-hero-sub">Every game you have a card, a pick or a square on.</p>
+          <p className="pubhome-hero-sub">Every game you have a card, a pick{data?.shots ? ', a square or a shot' : ' or a square'} on.</p>
         </header>
         <section className="pubhome-section">
           {!data && !error && <p className="pubhome-muted" aria-live="polite">Loading your games…</p>}

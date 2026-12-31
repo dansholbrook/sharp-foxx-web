@@ -16,6 +16,8 @@
 //   Play now              2026-12-30: the bingo card and the five game cards (play-cards.tsx),
 //                         open ones first; a closed card stays bright, says when it opens
 //                         (open-today's nextOpensAt, a week ahead) and links its explainer.
+//                         Call Your Shot (2026-12-31, shot-card.tsx) sits with them while the API
+//                         sends `callYourShot`, with the fan's shots left today.
 //   Coming next           the games built but not running by themselves (coming-next.tsx):
 //                         a picture and one line each, no button, no date.
 // When a read is missing or fails, what it would have shown is hidden and the page
@@ -42,8 +44,9 @@ import { useTipClock } from './cards-open';
 import { bingoCardPath, playHref } from './play-links';
 import { BingoGrid, GameGrid, gameCards } from './play-cards';
 import { TodayChecklist, useTodayChecklist } from './today-checklist';
+import { ShotCard } from './shot-card';
 import { COMING, ComingArt, ComingNextGrid } from './coming-next';
-import { etDateTime } from '../api';
+import { etDateTime, getMyShots, MyShots } from '../api';
 
 const BINGO_GAMES = 3;
 
@@ -218,9 +221,18 @@ export function PlayPage() {
 
   const day = bingo.state === 'ok' ? bingo.value : null;
   const flags = open.state === 'ok' ? open.value : null;
+  // Shots left today: read only for a signed-in fan, and only while the game is on.
+  const shotsOn = !!flags?.callYourShot;
+  const [myShots, setMyShots] = useState<MyShots | null>(null);
+  useEffect(() => {
+    if (!token || !shotsOn) { setMyShots(null); return; }
+    let live = true;
+    getMyShots(token).then((m) => { if (live) setMyShots(m); }).catch((err) => logDev('shots left failed to load', err));
+    return () => { live = false; };
+  }, [token, shotsOn]);
   const loading = bingo.state === 'loading' || open.state === 'loading';
   // What the page shows: the bingo card (whenever its read worked) and every game card.
-  const shown = loading ? null : (bingo.state === 'ok' ? 1 : 0) + (flags ? gameCards(flags, now).length + (flags.clashWeek ? 1 : 0) : 0);
+  const shown = loading ? null : (bingo.state === 'ok' ? 1 : 0) + (flags ? gameCards(flags, now).length + (flags.clashWeek ? 1 : 0) + (flags.callYourShot ? 1 : 0) : 0);
 
   return (
     <div className="pubhome play">
@@ -240,7 +252,10 @@ export function PlayPage() {
           {flags && (
             <div className="play-now-grid">
               <GameGrid open={flags} now={now} href={href} headingLevel={3}
-                openExtra={flags.clashWeek ? [<ClashCard key="clash" endsAt={flags.clashWeek.endsAt} href={href} />] : []} />
+                openExtra={[
+                  ...(flags.callYourShot ? [<ShotCard key="shot" promo={flags.callYourShot} mine={myShots} />] : []),
+                  ...(flags.clashWeek ? [<ClashCard key="clash" endsAt={flags.clashWeek.endsAt} href={href} />] : []),
+                ]} />
             </div>
           )}
           {bingo.state === 'ok' && !day && <div className="play-now-grid"><BingoCard day={null} now={now} href={href} points={flags?.squareBingo ?? null} /></div>}
