@@ -22,6 +22,9 @@ import { useStatsHub } from './stats-data';
 // ---- which Stats sport a team or a player belongs to ------------------------------------
 export const SPORT_OF_PLAYER_LEAGUE: Record<string, string> = { nba: 'nba', cbb: 'mens-college-basketball' };
 export function sportOfTeam(t: { sport: string; level: string; gender?: string | null; league?: string | null }): string | null {
+  // The NFL's 32 (2026-12-30): pro men's football (the team page's read carries no league;
+  // the 3 pro football rows with no gender are not NFL teams).
+  if (t.sport === 'football') return t.level === 'pro' && t.gender === 'mens' && (!t.league || t.league.toLowerCase() === 'nfl') ? 'nfl' : null;
   if (t.sport !== 'basketball') return null;
   // Pro men's basketball is the NBA's 30 (the 3 pro rows with no gender are not).
   if (t.level === 'pro' && t.gender === 'mens' && (!t.league || t.league.toLowerCase() === 'nba')) return 'nba';
@@ -82,10 +85,10 @@ export function CompareGameLink({ eventId, className = 'stats-compare-btn' }: { 
   return <Link href={`/stats/compare/teams?event=${encodeURIComponent(eventId)}`} className={className}>Compare the teams</Link>;
 }
 
-export function CompareWithLink({ kind, a, className = 'stats-compare-btn' }: { kind: 'players' | 'teams'; a: string; className?: string }) {
+export function CompareWithLink({ kind, a, sport, className = 'stats-compare-btn' }: { kind: 'players' | 'teams'; a: string; sport?: 'nfl'; className?: string }) {
   const hub = useStatsHub();
   if (!hub) return null;
-  return <Link href={`/stats/compare/${kind}?a=${encodeURIComponent(a)}`} className={className}>Compare with…</Link>;
+  return <Link href={`/stats/compare/${kind}?${sport ? `sport=${sport}&` : ''}a=${encodeURIComponent(a)}`} className={className}>Compare with…</Link>;
 }
 
 // Follow a player (signed in, while the section is on). A player follow is the Stats

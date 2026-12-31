@@ -10429,6 +10429,7 @@ export interface StatsSportSummary {
   stats: StatsStatDef[];
   // 'football' (NFL, NFL_STATS_ENABLED): the page draws the football tabs. Absent: basketball.
   family?: 'basketball' | 'football';
+  seasonTypes?: NflSeasonType[];   // NFL: 'postseason' once a playoff game is stored
 }
 // Advanced stats (ADVANCED_STATS_ENABLED): names and one plain line each. null while off.
 export type StatsAdvancedKey = 'pace' | 'offensiveRating' | 'defensiveRating' | 'netRating' | 'effectiveFgPct' | 'trueShootingPct' | 'usagePct' | 'reboundPct' | 'turnoverPct';
@@ -10512,9 +10513,12 @@ export interface StatsMine {
   players: { id: string; name: string; sport: { slug: string; label: string } | null; team: StatsRef | null;
     season: { games: number; points: number | null; rebounds: number | null; assists: number | null } | null;
     lastGame: { eventId: string; date: string; opponent: string; site?: StatsSite; points: number; rebounds: number; assists: number; minutes: number | null } | null;
-    tonight: StatsNextGame | null; form: 'hot' | 'cold' | 'steady' | null; formChange: number | null }[];
+    tonight: StatsNextGame | null; form: 'hot' | 'cold' | 'steady' | null; formChange: number | null;
+    // An NFL player (NFL_STATS_ENABLED): season main numbers and the last game's line.
+    football?: { sport: { slug: string; label: string }; team: NflTeamBrief | null; games: number; main: { label: string; numbers: NflNumber[] } | null;
+      lastGame: { eventId: string | null; date: string; weekLabel: string; opponent: string; home: boolean; result: string; line: string } | null; injury: string | null } | null }[];
   teams: { id: string; name: string; lastGame: { eventId: string; date: string; opponent: string; site?: StatsSite; result: string } | null; tonight: StatsNextGame | null }[];
-  comparisons: { id: string; kind: 'players' | 'teams'; a: StatsRef; b: StatsRef; savedAt: string }[];
+  comparisons: { id: string; kind: 'players' | 'teams'; sport?: string | null; a: StatsRef; b: StatsRef; savedAt: string }[];
   formRule: string;
 }
 
@@ -10567,7 +10571,7 @@ export interface StatsNews { stories: StatsStory[]; rule: string }
 export const getStatsNews = (f: { sport?: string; team?: string; player?: string; limit?: number }) => authGet<StatsNews>(`/stats/news${qs(f)}`, null);
 export interface StatsPuzzleClue { n: number; label: string; text: string }
 export type StatsPuzzleToday =
-  | { day: string; number: number; available: true; maxGuesses: number; clues: StatsPuzzleClue[]; rule: string }
+  | { day: string; number: number; available: true; maxGuesses: number; clues: StatsPuzzleClue[]; rule: string; sport?: 'nba' | 'nfl' }
   | { day: string; number: number; available: false; note: string };
 export interface StatsPuzzleResult {
   day: string; number: number; solved: boolean; guessesUsed: number; over: boolean;
@@ -10579,19 +10583,20 @@ export const getStatsPuzzleToday = () => authGet<StatsPuzzleToday>('/stats/puzzl
 // ---- NFL (2026-12-30, NFL_STATS_ENABLED and STATS_HUB_ENABLED) -----------------------------
 // Season totals from the game box scores (regular season); records from the provider's
 // standings; injuries with the time of the last update (none shown once it is 12 hours old).
+export type NflSeasonType = 'regular' | 'postseason';
 export interface NflTeamBrief { id: string; name: string; colors: StatsTeamColors }
 export interface NflPlayerBrief { id: string; name: string; position: string | null; team: NflTeamBrief | null }
 export interface NflCol { key: string; label: string; short: string; plain?: string; digits?: number }
 export interface NflBoard { key: string; label: string; group: string; digits: number; plain: string | null; rule: string; rows: { player: NflPlayerBrief; games: number; value: number }[] }
-export interface NflLeaders { season: string | null; note: string; boards: NflBoard[] }
+export interface NflLeaders { season: string | null; seasonType?: NflSeasonType; note: string; boards: NflBoard[] }
 export interface NflOverview { sport: { slug: string; label: string }; family: 'football'; leaders: NflLeaders }
 export interface NflPlayers {
-  season: string | null; group: string; groups: { key: string; label: string }[]; columns: NflCol[]; sort: string; dir: 'asc' | 'desc';
+  season: string | null; seasonType?: NflSeasonType; group: string; groups: { key: string; label: string }[]; columns: NflCol[]; sort: string; dir: 'asc' | 'desc';
   qualifiedOnly: boolean; qualifyRule: string | null; total: number; offset: number;
   rows: { player: NflPlayerBrief; games: number; values: Record<string, number | null> }[]; teams: NflTeamBrief[];
 }
 export interface NflTeams {
-  season: string | null; columns: NflCol[]; recordsAsOf: string | null; recordsNote?: string;
+  season: string | null; seasonType?: NflSeasonType; columns: NflCol[]; recordsAsOf: string | null; recordsNote?: string;
   rows: { team: NflTeamBrief; games: number; record: { wins: number; losses: number; ties: number } | null; possessionPerGame: number | null; values: Record<string, number | null> }[];
 }
 export interface NflStandingRow {
@@ -10608,17 +10613,46 @@ export interface NflPlayerView {
   player: NflPlayerBrief; season: string | null; games: number; note: string;
   groups: { key: string; label: string; columns: NflCol[]; values: Record<string, number | null> }[];
   log: {
-    week: number; day: string; home: boolean; opponent: NflTeamBrief | null; eventId: string | null; result: 'W' | 'L' | 'T'; score: string; played: boolean; started: boolean;
+    seasonType: NflSeasonType; week: number; weekLabel: string; day: string; home: boolean; opponent: NflTeamBrief | null; eventId: string | null; result: 'W' | 'L' | 'T'; score: string; played: boolean; started: boolean;
     line: Record<string, number | null>;
   }[];
   injury: (NflInjuryRow & { updatedAt: string }) | null;
+  main: { group: string; label: string; numbers: NflNumber[] } | null;
+  postseason: { games: number; groups: { key: string; label: string; columns: NflCol[]; values: Record<string, number | null> }[] } | null;
+}
+export interface NflNumber { key: string; short: string; label: string; digits: number; value: number | null }
+export interface NflResult { seasonType: NflSeasonType; week: number; weekLabel: string; day: string; home: boolean; opponent: NflTeamBrief | null; eventId: string | null; result: 'W' | 'L' | 'T'; score: string }
+export interface NflTeamView {
+  team: NflTeamBrief; season: string;
+  record: { wins: number; losses: number; ties: number } | null;
+  standing: { conference: string; division: string; divisionRank: number | null; pointsFor: number; pointsAgainst: number; streak: string | null; clinched: string | null } | null;
+  recordNote: string; playoffRecord: { wins: number; losses: number } | null;
+  last5: NflResult[]; results: { regular: NflResult[]; postseason: NflResult[] };
+  upcoming: { eventId: string; scheduledAt: string; startTimeTba: boolean; status: string; home: boolean; neutral: boolean; opponent: NflTeamBrief | null }[];
+  perGame: { games: number; columns: NflCol[]; values: Record<string, number | null> } | null;
+  leaders: { key: string; label: string; digits: number; value: number; games: number; player: NflPlayerBrief }[];
+  injuries: { available: boolean; updatedAt: string | null; note: string; players: NflInjuryRow[] };
+  note: string;
+}
+export interface NflComparePlayersView {
+  season: string | null; seasonType: NflSeasonType; open: string | null; lowerIsBetter: string[]; note: string;
+  groups: { key: string; label: string; columns: NflCol[]; both: boolean }[];
+  a: NflCompareSide; b: NflCompareSide;
+}
+export interface NflCompareSide { player: NflPlayerBrief; games: number; has: string[]; main: string | null; values: Record<string, Record<string, number | null>> }
+export interface NflCompareTeamsView {
+  season: string | null; seasonType: NflSeasonType; columns: NflCol[]; lowerIsBetter: string[]; note: string;
+  a: NflTeams['rows'][number]; b: NflTeams['rows'][number];
 }
 export const getNflOverview = () => authGet<NflOverview>('/stats/nfl', null);
-export const getNflLeaders = () => authGet<NflLeaders>('/stats/nfl/leaders', null);
-export const getNflPlayers = (f: { group?: string; team?: string; q?: string; sort?: string; dir?: 'asc' | 'desc'; qualified?: 'true' | 'false'; offset?: number; limit?: number }) =>
+export const getNflLeaders = (seasonType?: NflSeasonType) => authGet<NflLeaders>(`/stats/nfl/leaders${qs({ seasonType })}`, null);
+export const getNflPlayers = (f: { seasonType?: NflSeasonType; group?: string; team?: string; q?: string; sort?: string; dir?: 'asc' | 'desc'; qualified?: 'true' | 'false'; offset?: number; limit?: number }) =>
   authGet<NflPlayers>(`/stats/nfl/players${qs(f)}`, null);
 export const getNflPlayer = (id: string) => authGet<NflPlayerView>(`/stats/nfl/players/${encodeURIComponent(id)}`, null);
-export const getNflTeams = () => authGet<NflTeams>('/stats/nfl/teams', null);
+export const getNflTeams = (seasonType?: NflSeasonType) => authGet<NflTeams>(`/stats/nfl/teams${qs({ seasonType })}`, null);
+export const getNflTeam = (id: string) => authGet<NflTeamView>(`/stats/nfl/teams/${encodeURIComponent(id)}`, null);
+export const getNflComparePlayers = (a: string, b: string, seasonType?: NflSeasonType) => authGet<NflComparePlayersView>(`/stats/nfl/compare/players${qs({ a, b, seasonType })}`, null);
+export const getNflCompareTeams = (a: string, b: string, seasonType?: NflSeasonType) => authGet<NflCompareTeamsView>(`/stats/nfl/compare/teams${qs({ a, b, seasonType })}`, null);
 export const getNflStandings = () => authGet<NflStandings>('/stats/nfl/standings', null);
 export const getNflInjuries = (team?: string) => authGet<NflInjuries>(`/stats/nfl/injuries${qs({ team })}`, null);
 // Public: no account needed, so no Authorization header (a logged-out fan plays too). A GET:
@@ -10650,6 +10684,7 @@ export const deleteComparison = (token: string, id: string) => authDeleteJson<{ 
 // ---- SHARE STUDIO (2026-12-30), behind SHARE_STUDIO_ENABLED ---------------------------
 // sharp-foxx-api share-studio.service.ts. The numbers in a snapshot are display strings made
 // by the server from stored stats or the fan's own settled results; never typed here.
+export interface ShareBragCell { text: string; free: boolean; hit: boolean; push: boolean; inLine: boolean }
 export type ShareKind = 'player' | 'compare_players' | 'compare_teams' | 'top5' | 'starting5' | 'leaderboard' | 'brag_bingo' | 'brag_picks' | 'brag_puzzle';
 export interface ShareColors { primary: string | null; secondary: string | null }
 export interface ShareSide { id: string; name: string; sub: string; colors: ShareColors }
@@ -10664,7 +10699,8 @@ export interface ShareSnapshot {
   compare?: { a: ShareSide; b: ShareSide; rows: { label: string; a: string; b: string; better: 'a' | 'b' | null }[]; note: string | null; votable: true };
   list?: { statLabel: string; rows: { rank: number; id: string; name: string; sub: string; value: string; colors: ShareColors }[]; note: string };
   five?: { players: { id: string; name: string; sub: string; line: string; colors: ShareColors }[]; combined: ShareStat[]; note: string };
-  brag?: { big: string; bigLabel: string; lines: string[]; marks?: ('right' | 'wrong')[] };
+  // brag_bingo: the fan's own 25 squares as settled (hit, push, free; inLine = in a winning line).
+  brag?: { big: string; bigLabel: string; lines: string[]; marks?: ('right' | 'wrong')[]; card?: ShareBragCell[] };
   link: string | null;
 }
 export interface ShareVotes { a: number; b: number; mine: 'a' | 'b' | null }

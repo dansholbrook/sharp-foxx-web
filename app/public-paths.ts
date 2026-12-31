@@ -31,7 +31,7 @@ const BROWSE: RegExp[] = [
   /^\/stats\/nfl\/players\/[^/]+$/, // an NFL player (stats/[sport]/players/[id]), 2026-12-30, behind NFL_STATS_ENABLED
   /^\/s\/[^/]+$/,        // a Share Studio creation (s/[code]), 2026-12-30, behind SHARE_STUDIO_ENABLED
   /^\/share\/new$/,      // Share Studio's making page: a visitor sees what it is and Join free / Log in
-  /^\/players\/[^/]+$/,  // a provider player's page, open since 2026-12-29 (noindex: players/[id]/layout.tsx)
+  /^\/players\/[^/]+$/,  // a provider player's page, open since 2026-12-29, indexed since 2026-12-30
 ];
 
 // Ways in, and the pages around them. Logged-out by nature.

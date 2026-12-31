@@ -14,6 +14,7 @@ import { useAuth } from '../../../auth-context';
 import { getComparePlayers, StatsComparePlayers, StatsLine } from '../../../api';
 import { gamesWord, one, pct, teamTheme, themeVars, useStatsHub } from '../../stats-data';
 import { PlayerPicker, StatsTrail } from '../../stats-ui';
+import { NflComparePlayers } from '../nfl-compare';
 import { AdvancedRows, GamesRow, Row, ShareAndSave } from '../compare-shared';
 
 type SplitKey = 'season' | 'last5' | 'last10' | 'home' | 'away';
@@ -70,8 +71,8 @@ function ComparePlayers() {
       <StatsTrail crumbs={[{ href: '/stats', label: 'Stats' }, { label: 'Compare players' }]} />
       <h1 className="stats-h1">Compare players</h1>
       <div className="cmp-pickers">
-        <PlayerPicker label={data ? 'Change the first player' : 'First player'} chosen={chosen('a')} onPick={(p) => go(p.id, b)} />
-        <PlayerPicker label={data ? 'Change the second player' : 'Second player'} chosen={chosen('b')} onPick={(p) => go(a, p.id)} />
+        <PlayerPicker label={data ? 'Change the first player' : 'First player'} chosen={chosen('a')} onPick={(p) => (p.league === 'nfl' ? router.replace(`/stats/compare/players?sport=nfl&a=${p.id}`, { scroll: false }) : go(p.id, b))} />
+        <PlayerPicker label={data ? 'Change the second player' : 'Second player'} chosen={chosen('b')} onPick={(p) => (p.league === 'nfl' ? router.replace(`/stats/compare/players?sport=nfl&b=${p.id}`, { scroll: false }) : go(a, p.id))} />
       </div>
       {(!a || !b) && <p className="pubhome-muted">Pick two players to see them side by side.</p>}
       {a && b && a === b && <p className="error">Pick two different players.</p>}
@@ -118,5 +119,11 @@ function ComparePlayers() {
 }
 
 export default function Page() {
-  return <Suspense fallback={<main className="stats-page"><p className="pubhome-muted">Loading…</p></main>}><ComparePlayers /></Suspense>;
+  return <Suspense fallback={<main className="stats-page"><p className="pubhome-muted">Loading…</p></main>}><Which /></Suspense>;
+}
+
+// ?sport=nfl: NFL Compare (nfl-compare.tsx, 2026-12-30), its own reads and rows.
+function Which() {
+  const params = useSearchParams();
+  return params.get('sport') === 'nfl' ? <NflComparePlayers /> : <ComparePlayers />;
 }

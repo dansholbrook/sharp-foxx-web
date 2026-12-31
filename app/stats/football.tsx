@@ -7,6 +7,11 @@
 // Injuries. Every figure says what it is over: season totals with games beside them, the
 // records and their "as of" from the provider, the injury list with its update time.
 // Facts only: never who to pick.
+//
+// 2026-12-30 (finish): Leaders, Players and Teams switch between Regular season and Playoffs
+// once a playoff game is stored (never added together; ?season=playoffs). Every NFL table
+// is .nfl-table: numbers and their headings right-aligned, text columns (player, team,
+// opponent) left-aligned and kept on one line.
 // ============================================================================
 
 import { useEffect, useState } from 'react';
@@ -14,7 +19,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   etDateTime, getNflInjuries, getNflLeaders, getNflPlayers, getNflStandings, getNflTeams,
-  NflBoard, NflCol, NflInjuries, NflLeaders, NflPlayers, NflStandings, NflTeams, StatsSportSummary,
+  NflBoard, NflCol, NflInjuries, NflLeaders, NflPlayers, NflSeasonType, NflStandings, NflTeams, StatsSportSummary,
 } from '../api';
 import { gamesWord, shortDate, teamTheme, themeVars } from './stats-data';
 import { StatsTrail } from './stats-ui';
@@ -72,8 +77,8 @@ function NflBoardCard({ b }: { b: NflBoard }) {
   );
 }
 
-function LeadersTab() {
-  const { data, err } = useRead<NflLeaders>(() => getNflLeaders(), []);
+function LeadersTab({ st }: { st: NflSeasonType }) {
+  const { data, err } = useRead<NflLeaders>(() => getNflLeaders(st), [st]);
   if (!data) return <Loading err={err} />;
   return (
     <>
@@ -108,7 +113,7 @@ export function NflLeaderCards({ leaders }: { leaders: NflLeaders }) {
 }
 
 // ---- players --------------------------------------------------------------------------
-function PlayersTab() {
+function PlayersTab({ st }: { st: NflSeasonType }) {
   const [group, setGroup] = useState('passing');
   const [sort, setSort] = useState<string | undefined>(undefined);
   const [dir, setDir] = useState<'asc' | 'desc'>('desc');
@@ -116,7 +121,7 @@ function PlayersTab() {
   const [q, setQ] = useState('');
   const [offset, setOffset] = useState(0);
   const limit = 50;
-  const { data, err } = useRead<NflPlayers>(() => getNflPlayers({ group, sort, dir, team: team || undefined, q: q.trim() || undefined, offset, limit }), [group, sort, dir, team, q, offset]);
+  const { data, err } = useRead<NflPlayers>(() => getNflPlayers({ seasonType: st, group, sort, dir, team: team || undefined, q: q.trim() || undefined, offset, limit }), [st, group, sort, dir, team, q, offset]);
   const by = (k: string) => { if (k === (data?.sort ?? sort)) setDir(dir === 'desc' ? 'asc' : 'desc'); else { setSort(k); setDir('desc'); } setOffset(0); };
   const groups = data?.groups ?? [{ key: 'passing', label: 'Passing' }, { key: 'rushing', label: 'Rushing' }, { key: 'receiving', label: 'Receiving' }, { key: 'defense', label: 'Defense' }, { key: 'kicking', label: 'Kicking' }];
   return (
@@ -138,12 +143,12 @@ function PlayersTab() {
       </div>
       {!data ? <Loading err={err} /> : (
         <>
-          <p className="stats-dim stats-small">{data.total.toLocaleString('en-US')} players · {data.season} regular season · season totals{data.qualifiedOnly && data.qualifyRule ? ` · qualified players only (${data.qualifyRule})` : ''}</p>
+          <p className="stats-dim stats-small">{data.total.toLocaleString('en-US')} players · {data.season} {st === 'postseason' ? 'playoffs' : 'regular season'} · totals{data.qualifiedOnly && data.qualifyRule ? ` · qualified players only (${data.qualifyRule})` : ''}</p>
           <div className="stats-tablewrap">
-            <table className="stats-table stats-table--players">
+            <table className="stats-table stats-table--players nfl-table">
               <thead>
                 <tr>
-                  <th scope="col">Player</th>
+                  <th scope="col" className="nfl-l">Player</th>
                   <th scope="col" title="Games played">G</th>
                   {data.columns.map((c) => (
                     <th key={c.key} scope="col" title={c.plain ?? c.label} aria-sort={data.sort === c.key ? (data.dir === 'desc' ? 'descending' : 'ascending') : undefined}>
@@ -155,7 +160,7 @@ function PlayersTab() {
               <tbody>
                 {data.rows.map((r) => (
                   <tr key={r.player.id}>
-                    <th scope="row"><Link href={nflPlayerHref(r.player.id)}>{r.player.name}</Link>
+                    <th scope="row" className="nfl-l"><Link href={nflPlayerHref(r.player.id)}>{r.player.name}</Link>
                       <div className="stats-dim stats-small">{r.player.position ?? ''}{r.player.team && <> · <Link href={`/teams/${r.player.team.id}`}>{r.player.team.name}</Link></>}</div></th>
                     <td>{r.games}</td>
                     {data.columns.map((c) => <td key={c.key}>{fmtVal(r.values[c.key], c.digits)}</td>)}
@@ -185,8 +190,8 @@ function ColumnKey({ cols, extra }: { cols: NflCol[]; extra: string }) {
 }
 
 // ---- teams ----------------------------------------------------------------------------
-function TeamsTab() {
-  const { data, err } = useRead<NflTeams>(() => getNflTeams(), []);
+function TeamsTab({ st }: { st: NflSeasonType }) {
+  const { data, err } = useRead<NflTeams>(() => getNflTeams(st), [st]);
   const [sort, setSort] = useState<string>('name');
   const [dir, setDir] = useState<'asc' | 'desc'>('asc');
   if (!data) return <Loading err={err} />;
@@ -200,10 +205,10 @@ function TeamsTab() {
   return (
     <>
       <div className="stats-tablewrap">
-        <table className="stats-table stats-table--players">
+        <table className="stats-table stats-table--players nfl-table">
           <thead>
             <tr>
-              <th scope="col"><button type="button" className="stats-sort" onClick={() => by('name')}>Team</button></th>
+              <th scope="col" className="nfl-l"><button type="button" className="stats-sort" onClick={() => by('name')}>Team</button></th>
               <th scope="col">Record</th>
               {data.columns.map((c) => (
                 <th key={c.key} scope="col" title={c.plain ?? c.label} aria-sort={sort === c.key ? (dir === 'desc' ? 'descending' : 'ascending') : undefined}>
@@ -216,7 +221,7 @@ function TeamsTab() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.team.id}>
-                <th scope="row"><Link href={`/teams/${r.team.id}`}>{r.team.name}</Link><div className="stats-dim stats-small">{gamesWord(r.games)}</div></th>
+                <th scope="row" className="nfl-l"><Link href={`/teams/${r.team.id}`}>{r.team.name}</Link><div className="stats-dim stats-small">{gamesWord(r.games)}</div></th>
                 <td>{rec(r.record)}</td>
                 {data.columns.map((c) => <td key={c.key}>{c.key === 'to' ? signed(r.values[c.key]) : fmtVal(r.values[c.key], c.digits)}</td>)}
                 <td>{mmss(r.possessionPerGame)}</td>
@@ -225,7 +230,7 @@ function TeamsTab() {
           </tbody>
         </table>
       </div>
-      <p className="stats-rule">{data.recordsNote} Per-game figures are season totals divided by games, regular season. TOP: time of possession per game.</p>
+      <p className="stats-rule">{data.recordsNote} Per-game figures are totals divided by games, {st === 'postseason' ? 'playoffs only' : 'regular season only'}. TOP: time of possession per game.</p>
       <ColumnKey cols={data.columns} extra="" />
     </>
   );
@@ -247,12 +252,12 @@ function StandingsTab() {
               <section key={d.name} className="stats-card stand-group">
                 <h3 className="stats-h3">{d.name}</h3>
                 <div className="stats-tablewrap">
-                  <table className="stats-table stats-table--stand">
-                    <thead><tr><th scope="col">Team</th><th scope="col">W</th><th scope="col">L</th><th scope="col">T</th><th scope="col">Pct</th><th scope="col">PF</th><th scope="col">PA</th><th scope="col">Diff</th><th scope="col">Home</th><th scope="col">Away</th><th scope="col">Div</th><th scope="col">Conf</th><th scope="col">Streak</th></tr></thead>
+                  <table className="stats-table stats-table--stand nfl-table">
+                    <thead><tr><th scope="col" className="nfl-l">Team</th><th scope="col">W</th><th scope="col">L</th><th scope="col">T</th><th scope="col">Pct</th><th scope="col">PF</th><th scope="col">PA</th><th scope="col">Diff</th><th scope="col">Home</th><th scope="col">Away</th><th scope="col">Div</th><th scope="col">Conf</th><th scope="col">Streak</th></tr></thead>
                     <tbody>
                       {d.rows.map((r, i) => (
                         <tr key={r.team?.id ?? i}>
-                          <th scope="row">{r.team ? <Link href={`/teams/${r.team.id}`}>{r.team.name}</Link> : '?'}{r.clinched && <span className={`stats-tag ${r.clinched === 'eliminated' ? 'stats-tag--cold' : 'stats-tag--hot'}`} title={CLINCH[r.clinched]}>{r.clinched === 'eliminated' ? 'Elim' : r.clinched === 'bye' ? 'Bye' : r.clinched === 'division' ? 'Div' : 'WC'}</span>}</th>
+                          <th scope="row" className="nfl-l">{r.team ? <Link href={`/teams/${r.team.id}`}>{r.team.name}</Link> : '?'}{r.clinched && <span className={`stats-tag ${r.clinched === 'eliminated' ? 'stats-tag--cold' : 'stats-tag--hot'}`} title={CLINCH[r.clinched]}>{r.clinched === 'eliminated' ? 'Elim' : r.clinched === 'bye' ? 'Bye' : r.clinched === 'division' ? 'Div' : 'WC'}</span>}</th>
                           <td>{r.wins}</td><td>{r.losses}</td><td>{r.ties}</td>
                           <td>{r.pct !== null ? r.pct.toFixed(3).replace(/^0/, '') : '–'}</td>
                           <td>{r.pointsFor}</td><td>{r.pointsAgainst}</td><td>{signed(r.diff)}</td>
@@ -292,12 +297,12 @@ function InjuriesTab() {
         <section key={t.team?.id ?? 'x'} className="stats-card stand-group">
           <h2 className="stats-h3">{t.team ? <Link href={`/teams/${t.team.id}`}>{t.team.name}</Link> : 'Team'}</h2>
           <div className="stats-tablewrap">
-            <table className="stats-table">
-              <thead><tr><th scope="col">Player</th><th scope="col">Pos</th><th scope="col">Status</th><th scope="col">Injury</th><th scope="col">Since</th><th scope="col">Roster</th></tr></thead>
+            <table className="stats-table nfl-table nfl-table--text">
+              <thead><tr><th scope="col" className="nfl-l">Player</th><th scope="col" className="nfl-l">Pos</th><th scope="col" className="nfl-l">Status</th><th scope="col" className="nfl-l">Injury</th><th scope="col" className="nfl-l">Since</th><th scope="col" className="nfl-l">Roster</th></tr></thead>
               <tbody>
                 {t.players.map((p) => (
                   <tr key={p.player.id}>
-                    <th scope="row"><Link href={nflPlayerHref(p.player.id)}>{p.player.name}</Link></th>
+                    <th scope="row" className="nfl-l"><Link href={nflPlayerHref(p.player.id)}>{p.player.name}</Link></th>
                     <td>{p.player.position ?? '–'}</td>
                     <td><span className={`nfl-status nfl-status--${p.status.toLowerCase()}`}>{p.status}</span>{p.statusSince && <div className="stats-dim stats-small">since {etDateTime(p.statusSince, { month: 'short', day: 'numeric' })}</div>}</td>
                     <td>{p.bodyPart ?? '–'}</td>
@@ -322,6 +327,10 @@ export function FootballSport({ sport }: { sport: StatsSportSummary }) {
   const tabs = TABS.filter((t) => t.has(sport));
   const asked = params.get('tab') as Tab | null;
   const tab = tabs.find((t) => t.key === asked)?.key ?? tabs[0].key;
+  const hasPlayoffs = !!sport.seasonTypes?.includes('postseason');
+  const st: NflSeasonType = hasPlayoffs && params.get('season') === 'playoffs' ? 'postseason' : 'regular';
+  const go = (t: Tab, s: NflSeasonType) => router.replace(`/stats/${sport.slug}?tab=${t}${s === 'postseason' ? '&season=playoffs' : ''}`, { scroll: false });
+  const splits = tab === 'leaders' || tab === 'players' || tab === 'teams';
   return (
     <main className="stats-page">
       <StatsTrail crumbs={[{ href: '/stats', label: 'Stats' }, { label: sport.shortLabel }]} />
@@ -330,14 +339,20 @@ export function FootballSport({ sport }: { sport: StatsSportSummary }) {
       <div className="stats-tabs" role="tablist" aria-label={`${sport.label} sections`}>
         {tabs.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={t.key === tab} className="stats-tab"
-            onClick={() => router.replace(`/stats/${sport.slug}?tab=${t.key}`, { scroll: false })}>{t.label}</button>
+            onClick={() => go(t.key, st)}>{t.label}</button>
         ))}
       </div>
       <div className="stats-tabpanel" role="tabpanel">
+        {hasPlayoffs && splits && (
+          <div className="stats-switch nfl-season" role="tablist" aria-label="Regular season or playoffs">
+            <button type="button" role="tab" aria-selected={st === 'regular'} className="stats-switch__tab" onClick={() => go(tab, 'regular')}>Regular season</button>
+            <button type="button" role="tab" aria-selected={st === 'postseason'} className="stats-switch__tab" onClick={() => go(tab, 'postseason')}>Playoffs</button>
+          </div>
+        )}
         {tab === 'standings' && <StandingsTab />}
-        {tab === 'leaders' && <LeadersTab />}
-        {tab === 'players' && <PlayersTab />}
-        {tab === 'teams' && <TeamsTab />}
+        {tab === 'leaders' && <LeadersTab key={st} st={st} />}
+        {tab === 'players' && <PlayersTab key={st} st={st} />}
+        {tab === 'teams' && <TeamsTab key={st} st={st} />}
         {tab === 'injuries' && <InjuriesTab />}
       </div>
     </main>

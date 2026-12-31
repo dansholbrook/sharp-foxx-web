@@ -311,7 +311,8 @@ export default function PlayerPage() {
   // OPEN TO LOGGED-OUT VISITORS ONLY WHILE NIGHTLY LEADERS' SWITCH IS ON (2026-12-29;
   // GET /players/:id follows the same switch). With it off -- or while it is being read, or
   // when the read fails -- a logged-out visitor is sent to log in, exactly as before. The
-  // page is on public-paths.ts BROWSE and carries noindex (players/[id]/layout.tsx). It
+  // page is on public-paths.ts BROWSE and open to search engines (2026-12-30: SportsDataIO
+  // approved public player pages, no limits; the noindex layout is gone). It
   // shows the same for everyone: box score lines only, no link to /athletes, no fan activity.
   // 2026-12-30: with the switch on, EVERYONE -- a signed-in fan with no staff role included
   // (the API's assertPlayerAccess already let them; this page used to refuse them).

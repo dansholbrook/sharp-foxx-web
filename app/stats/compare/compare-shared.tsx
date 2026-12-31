@@ -31,10 +31,10 @@ export function GamesRow({ a, b, label = 'Games' }: { a: number; b: number; labe
   );
 }
 
-export function ShareAndSave({ token, kind, a, b, title }: { token: string | null; kind: 'players' | 'teams'; a: string; b: string; title: string }) {
+export function ShareAndSave({ token, kind, a, b, title, sport }: { token: string | null; kind: 'players' | 'teams'; a: string; b: string; title: string; sport?: 'nfl' }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const url = typeof window !== 'undefined' ? `${window.location.origin}/stats/compare/${kind}?a=${a}&b=${b}` : '';
+  const url = typeof window !== 'undefined' ? `${window.location.origin}/stats/compare/${kind}?${sport ? `sport=${sport}&` : ''}a=${a}&b=${b}` : '';
   const share = async () => {
     try {
       if (navigator.share) { await navigator.share({ title, url }); return; }

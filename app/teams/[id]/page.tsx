@@ -25,6 +25,7 @@ import { SocialLinksRow } from '../../social-links';
 import { TeamSeason } from '../../team-season';
 import { CompareWithLink, NextGamePlay, sportOfTeam, StatsTrailFor } from '../../stats/stats-ui';
 import { StatsTeamSummaryCard, useStatsTeam } from '../../stats/team-summary';
+import { NflTeamSection, useNflTeam } from '../../stats/nfl-team';
 import { StatsNewsList } from '../../stats/news-list';
 import { teamTheme, themeVars } from '../../stats/stats-data';
 import {
@@ -361,7 +362,9 @@ export default function TeamPage() {
   const [season, setSeason] = useState<TeamSeasonView | null>(null);
   // While Stats is on (2026-12-30): record, points, last 5 and top players lead the page, in the team's colors.
   const statsTeam = useStatsTeam(id);
-  const statsTheme = statsTeam ? teamTheme(statsTeam.colors) : null;
+  // An NFL team (2026-12-30): its own section from GET /stats/nfl/teams/:id, in its colours.
+  const nflTeam = useNflTeam(id, !!team && sportOfTeam(team) === 'nfl');
+  const statsTheme = statsTeam ? teamTheme(statsTeam.colors) : nflTeam ? teamTheme(nflTeam.team.colors) : null;
   const [seasonError, setSeasonError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -612,7 +615,7 @@ export default function TeamPage() {
                 {token && followEntry && (
                   <FollowButton entry={followEntry} className="team-follow" />
                 )}
-                {sportOfTeam(team) && <CompareWithLink kind="teams" a={team.id} />}
+                {sportOfTeam(team) && <CompareWithLink kind="teams" a={team.id} sport={sportOfTeam(team) === 'nfl' ? 'nfl' : undefined} />}
                 {sportOfTeam(team) && <MakePictureButton query={{ kind: 'compare_teams', a: team.id }} label="Share" className="stats-linkbtn" />}
               </div>
             </div>
@@ -630,6 +633,7 @@ export default function TeamPage() {
           {/* Advanced stats once: in the summary only when the season section below (its four
               factors) is not shown. */}
           {statsTeam && <StatsTeamSummaryCard data={statsTeam} showAdvanced={!season?.available} />}
+          {nflTeam && <NflTeamSection v={nflTeam} />}
           <StatsNewsList team={id} id="team-news" title="News" limit={4} />
           {/* The Play buttons still open on this team's next game (2026-12-30). */}
           <NextGamePlay token={token} teamId={team.id} />
@@ -675,7 +679,7 @@ export default function TeamPage() {
           )}
 
           {/* ---- RECENT RESULTS ---- */}
-          {finals.length > 0 && !season?.available && <RecentResults finals={finals} />}
+          {finals.length > 0 && !season?.available && !nflTeam && <RecentResults finals={finals} />}
 
           {/* ---- ROSTER ---- */}
           {roster.length > 0 && (

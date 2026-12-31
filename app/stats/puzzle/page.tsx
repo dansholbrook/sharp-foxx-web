@@ -71,6 +71,7 @@ export default function PuzzlePage() {
     } catch { /* closed the share sheet */ }
   }
 
+  const ansHref = result?.answer ? (today && today.available && today.sport === 'nfl' ? `/stats/nfl/players/${result.answer.id}` : `/players/${result.answer.id}`) : '#';
   return (
     <main className="stats-page puzzle-page">
       <StatsTrail crumbs={[{ href: '/stats', label: 'Stats' }, { label: 'Guess the Player' }]} />
@@ -111,13 +112,14 @@ export default function PuzzlePage() {
         </div>
       )}
 
+      {/* NFL days (Mondays and Thursdays, 2026-12-30): the answer's page is the NFL one. */}
       {over && result?.answer && (
         <section className={result.solved ? 'puzzle-end puzzle-end--won' : 'puzzle-end'}>
           <p className="puzzle-end__big">{result.solved ? `Got it in ${result.guessesUsed}!` : 'Out of guesses.'}</p>
-          <p className="puzzle-end__ans">It was <Link href={`/players/${result.answer.id}`}>{result.answer.name}</Link>{result.answer.team ? ` of ${result.answer.team.name}` : ''}.</p>
+          <p className="puzzle-end__ans">It was <Link href={ansHref}>{result.answer.name}</Link>{result.answer.team ? ` of ${result.answer.team.name}` : ''}.</p>
           <div className="puzzle-end__actions">
             <button type="button" className="pubhome-btn-primary" onClick={share}>{copied ? 'Copied' : 'Share your score'}</button>
-            <Link href={`/players/${result.answer.id}`} className="pubhome-btn-ghost">See the stats</Link>
+            <Link href={ansHref} className="pubhome-btn-ghost">See the stats</Link>
             <MakePictureButton query={{ kind: 'brag_puzzle' }} label="Make a brag card" />
           </div>
           <p className="pubhome-muted">A new puzzle every day.</p>

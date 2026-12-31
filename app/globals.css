@@ -27433,3 +27433,60 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 .nfl-status--out, .nfl-status--doubtful { color: #FF7A7A; }
 .nfl-status--questionable { color: #F5B841; }
 .nfl-status--probable { color: inherit; opacity: .8; }
+
+/* NFL tables (2026-12-30, finish): every heading straight over its numbers (both right-aligned,
+   the sort button too), text columns left-aligned, team and opponent names on one line. */
+.nfl-table th, .nfl-table td { text-align: right; vertical-align: top; }
+.nfl-table thead th .stats-sort { display: block; width: 100%; text-align: right; }
+.nfl-table .nfl-l, .nfl-table thead th.nfl-l, .nfl-table thead th.nfl-l .stats-sort { text-align: left; }
+.nfl-table .nfl-l > a, .nfl-table .nfl-opp { white-space: nowrap; }
+.nfl-table--text td { text-align: left; }
+.nfl-season { margin-bottom: 12px; }
+/* NFL player page (2026-12-30, finish): the top in team colours, big numbers; the game log
+   as a table on wide screens and a list on phones (no sideways scrolling). */
+.nfl-hero { margin-bottom: 10px; }
+.nfl-hero__nums { flex-wrap: wrap; row-gap: 10px; }
+.nfl-hero .spot__num--lead small { white-space: nowrap; }
+.nfl-res { white-space: nowrap; font-weight: 700; }
+.nfl-res a { text-decoration: none; }
+.nfl-res--w { color: var(--sf-good, #22C55E); }
+.nfl-res--l { color: var(--sf-text-muted, #9AA7BD); }
+.nfl-log-m { display: none; list-style: none; margin: 0; padding: 0; }
+.nfl-log-m__game { padding: 10px 2px; border-bottom: 1px solid var(--sf-line, #1E2B45); }
+.nfl-log-m__game:last-child { border-bottom: 0; }
+.nfl-log-m__top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; font-weight: 600; }
+.nfl-log-m__top .nfl-opp { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nfl-log-m__top .nfl-opp a { text-decoration: none; color: var(--sf-text, #fff); }
+.nfl-log-m__stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 13px; color: var(--sf-text-muted, #9AA7BD); font-variant-numeric: tabular-nums; }
+.nfl-log-m__stat b { color: var(--sf-text, #fff); font-weight: 700; }
+.nfl-log-m__when { font-size: 12px; }
+@media (max-width: 640px) {
+  .nfl-log-d { display: none; }
+  .nfl-log-m { display: block; }
+  .nfl-hero .spot__num--lead span { font-size: 56px; }
+  .nfl-hero .spot__num span { font-size: 32px; }
+}
+/* NFL team section (2026-12-30, finish). */
+.nfl-team__top { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 6px 0 10px; }
+.nfl-team__rec { display: flex; flex-direction: column; line-height: 1; }
+.nfl-team__rec span { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nfl-team__rec small { margin-top: 6px; font-size: 12px; color: var(--sf-text-muted, #9AA7BD); }
+.nfl-team__last5 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; }
+.nfl-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 13px; font-weight: 800; background: var(--sf-card, #131F36); border: 1px solid var(--sf-line, #1E2B45); }
+.nfl-chip small { font-weight: 500; font-size: 11px; color: var(--sf-text-muted, #9AA7BD); }
+.nfl-chip--w { color: var(--sf-good, #22C55E); border-color: rgba(34, 197, 94, .45); }
+.nfl-chip--l { color: #F87171; border-color: rgba(248, 113, 113, .4); }
+.nfl-team__leaders { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.nfl-team__leaders li { display: flex; flex-direction: column; padding: 10px 12px; border: 1px solid var(--sf-line, #1E2B45); border-top: 3px solid var(--team-accent, var(--sf-line, #1E2B45)); border-radius: 12px; }
+.nfl-team__lv { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nfl-team__ll { font-size: 12px; color: var(--sf-text-muted, #9AA7BD); }
+.nfl-team__lp { margin-top: 4px; font-weight: 700; text-decoration: none; }
+.nfl-team__next, .nfl-team__inj { list-style: none; margin: 0 0 10px; padding: 0; }
+.nfl-team__next li, .nfl-team__inj li { padding: 6px 0; border-bottom: 1px solid var(--sf-line, #1E2B45); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.nfl-team__inj a, .nfl-team__next a { font-weight: 700; text-decoration: none; }
+.nfl-log-m__right { display: inline-flex; align-items: baseline; gap: 8px; flex-shrink: 0; }
+.nfl-log-m__right .nfl-log-m__when { font-size: 12px; font-weight: 500; color: var(--sf-text-muted, #9AA7BD); }
+.stats-actions + .nfl-injury, .stats-actions + .stats-h2 { margin-top: 18px; }
+.nfl-opp-cell { font-weight: 600; }
+.nfl-opp-cell a { color: var(--sf-text, #fff); text-decoration: none; }
+.nfl-table thead th { vertical-align: bottom; }

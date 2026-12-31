@@ -59,11 +59,20 @@ function YourStats({ token }: { token: string }) {
           {mine.players.map((p) => (
             <li key={p.id} className="stats-mine__row">
               <div className="stats-mine__who">
-                <Link href={`/players/${p.id}`} className="stats-strong">{p.name}</Link>
+                <Link href={p.football || p.sport?.slug === 'nfl' ? `/stats/nfl/players/${p.id}` : `/players/${p.id}`} className="stats-strong">{p.name}</Link>
                 {p.team && <span className="stats-dim"> · {p.team.name}</span>}
                 {p.form === 'hot' && <span className="stats-tag stats-tag--hot">Hot</span>}
                 {p.form === 'cold' && <span className="stats-tag stats-tag--cold">Cold</span>}
+                {p.football?.injury && <span className={`nfl-status nfl-status--${p.football.injury.toLowerCase()}`}>{p.football.injury}</span>}
               </div>
+              {/* An NFL player (2026-12-30): the last game's line and the season's main numbers. */}
+              {p.football?.lastGame && (
+                <div className="stats-mine__last">
+                  Last game: {p.football.lastGame.eventId ? <Link href={`/games/${p.football.lastGame.eventId}`}>{p.football.lastGame.line} {p.football.lastGame.home ? 'vs' : 'at'} {p.football.lastGame.opponent}</Link> : <>{p.football.lastGame.line} {p.football.lastGame.home ? 'vs' : 'at'} {p.football.lastGame.opponent}</>}
+                  <span className="stats-dim"> · {p.football.lastGame.result} · {p.football.lastGame.weekLabel}</span>
+                </div>
+              )}
+              {p.football?.main && <div className="stats-dim">Season: {p.football.main.numbers.slice(0, 3).map((x) => `${x.value === null ? '–' : x.digits ? x.value.toFixed(x.digits) : x.value.toLocaleString('en-US')} ${x.short}`).join(', ')} ({p.football.main.label.toLowerCase()}) over {gamesWord(p.football.games)}</div>}
               {p.lastGame && (
                 <div className="stats-mine__last">
                   Last game: <Link href={`/games/${p.lastGame.eventId}#box-score`}>{p.lastGame.points} pts, {p.lastGame.rebounds} reb, {p.lastGame.assists} ast {siteWord(p.lastGame.site)} {p.lastGame.opponent}</Link>
@@ -94,7 +103,7 @@ function YourStats({ token }: { token: string }) {
           <ul className="stats-saved">
             {mine.comparisons.map((c) => (
               <li key={c.id}>
-                <Link href={`/stats/compare/${c.kind}?a=${c.a.id}&b=${c.b.id}`}>{c.a.name} vs {c.b.name}</Link>
+                <Link href={`/stats/compare/${c.kind}?${c.sport === 'nfl' ? 'sport=nfl&' : ''}a=${c.a.id}&b=${c.b.id}`}>{c.a.name} vs {c.b.name}</Link>
                 <button type="button" className="stats-linkbtn" onClick={() => remove(c.id)} aria-label={`Remove ${c.a.name} vs ${c.b.name}`}>Remove</button>
               </li>
             ))}
