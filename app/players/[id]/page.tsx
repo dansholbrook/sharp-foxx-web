@@ -1,5 +1,6 @@
 'use client';
 
+import { CallShotForPlayer } from '../../shot/shots-on';
 import { MakePictureButton } from '../../s/share-studio-on';
 // ============================================================================
 // A PROVIDER PLAYER'S PAGE (/players/[id]) -- from GET /players/:id. The id is
@@ -378,7 +379,8 @@ export default function PlayerPage() {
         {missingLine(view) && <p className="pmissing" role="note">{missingLine(view)}</p>}
         <div className="stats-actions">
           <FollowPlayerButton token={token} playerId={p.id} />
-          {SPORT_OF_PLAYER_LEAGUE[p.league] && <CompareWithLink kind="players" a={p.id} />}
+          <CallShotForPlayer playerId={p.id} />
+        {SPORT_OF_PLAYER_LEAGUE[p.league] && <CompareWithLink kind="players" a={p.id} />}
           {SPORT_OF_PLAYER_LEAGUE[p.league] && <MakePictureButton query={{ kind: 'player', player: p.id }} label="Share" className="stats-linkbtn" />}
         </div>
       </section>

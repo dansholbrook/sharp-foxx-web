@@ -10834,3 +10834,61 @@ export const getShareAdminSummary = (token: string) => authGet<ShareAdminSummary
 export const takeDownShare = (token: string, id: string, reason: string) => authPost<{ takenDown: true }>(`/share/admin/creations/${id}/takedown`, token, { reason });
 export const restoreShare = (token: string, id: string) => authPost<{ restored: true }>(`/share/admin/creations/${id}/restore`, token, {});
 export const dismissShareReports = (token: string, id: string) => authPost<{ dismissed: true }>(`/share/admin/creations/${id}/dismiss`, token, {});
+
+// ---- Call Your Shot (API 2026-12-31, behind CALL_YOUR_SHOT_ENABLED) -------------------
+// Mirrors call-your-shot.service.ts. Every route is a 404 while the switch is off. The board
+// and the dial are public; calling a shot needs a signed-in fan and is AGE-GATED (wrap it in
+// useAgeGate().runGated()). College shots are a TEAM's: `who` is then the team's id.
+export type ShotSport = 'nba' | 'nfl' | 'nhl' | 'cbb';
+export interface ShotTeam { id: string; name: string; colors: { primary: string | null; secondary: string | null } }
+export interface ShotName { id: string; name: string; position: string | null; injury: string | null; teamId: string; stat: string; average: number; weight: number }
+export interface ShotBoard {
+  sports: { key: ShotSport; label: string; who: string; games: number }[];
+  sport: ShotSport | null;
+  aDay: number;
+  one: boolean;   // only the game asked for
+  games: { eventId: string; at: string; day: string; home: ShotTeam; away: ShotTeam; who: ShotName[] }[];
+}
+// One place the dial stops. points is null where the number can't be called (it happens too often).
+export interface ShotStop { x: number; hits: number; points: number | null; chance: number }
+export interface ShotDial {
+  event: { id: string; at: string; day: string; open: boolean; home: ShotTeam; away: ShotTeam };
+  sport: ShotSport;
+  who: { id: string; name: string; position: string | null; injury: string | null; team: ShotTeam; kind: 'player' | 'team' };
+  stats: { key: string; label: string }[];
+  stat: { key: string; label: string; verb: string; noun: string; one: string; step: number };
+  average: number;
+  games: { day: string; opponent: string; home: boolean; value: number }[]; // oldest first
+  stops: ShotStop[];
+  start: number;
+  formula: { perShot: number; borrowed: number; asOf: string };
+  // Real averages behind the price: what teams get against this opponent, the average team, his
+  // own, and his at home or on the road (null: too few games).
+  why: { tilt: number; allows: number | null; leagueAllows: number; average: number; here: { average: number; games: number; home: boolean } | null };
+}
+export interface MyShot {
+  id: string; eventId: string; who: string; name: string; stat: string; words: string; points: number;
+  games: number; hits: number; at: string; opponent: string; home: boolean; open: boolean;
+  code: string; state: ShotState; value: number | null; paid: number | null; noWays: number;
+}
+export type ShotState = 'open' | 'hit' | 'miss' | 'void';
+export interface ShotRecord { called: number; hits: number; misses: number; noWays: number; noWayWins: number; longest: { code: string; words: string; points: number } | null }
+export interface HeadToHead { them: string; a: number; b: number }   // a: the viewer's wins
+// One called shot by its link (shot-page.service.ts). Display names only.
+export interface ShotPage {
+  code: string; by: string; own: boolean; sport: ShotSport; eventId: string; who: string; name: string; kind: 'player' | 'team'; stat: string; number: number; words: string; noun: string; one: string;
+  team: { name: string; colors: { primary: string | null; secondary: string | null } }; opponent: string; home: boolean; at: string; open: boolean; live: boolean;
+  games: number; hits: number; values: number[]; points: number; state: ShotState; value: number | null; voidReason: string | null; corrected: { value: number | null } | null;
+  noWay: { points: number; count: number; names: string[]; mine: { state: 'open' | 'won' | 'lost' | 'void'; points: number } | null; left: number | null };
+  record: ShotRecord; headToHead: HeadToHead[];
+}
+export interface MyShots { aDay: number; left: number; shots: MyShot[] }
+export const getShotBoard = (sport?: string, event?: string) => authGet<ShotBoard>(`/shots/board${event ? qs({ event }) : sport ? qs({ sport }) : ''}`, null);
+export const getShotOpen = () => authGet<{ events: string[] }>('/shots/open', null);
+export const getShotNext = (who: string) => authGet<{ event: { id: string; at: string } | null }>(`/shots/next${qs({ who })}`, null);
+export const getShotPage = (code: string, token: string | null) => authGet<ShotPage>(`/shots/c/${encodeURIComponent(code)}`, token);
+export const sayNoWay = (token: string, code: string) => authPost<ShotPage>(`/shots/c/${encodeURIComponent(code)}/no-way`, token, {});
+export const getShotRecord = (token: string) => authGet<ShotRecord & { rivals: HeadToHead[] }>('/shots/record', token);
+export const getShotDial = (event: string, who: string, stat?: string) => authGet<ShotDial>(`/shots/dial${qs(stat ? { event, who, stat } : { event, who })}`, null);
+export const getMyShots = (token: string) => authGet<MyShots>('/shots/mine', token);
+export const callShot = (token: string, shot: { eventId: string; who: string; stat: string; number: number; points: number }) => authPost<MyShots>('/shots', token, shot);

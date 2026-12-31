@@ -15,6 +15,7 @@
 // injury notes are shown: the provider's notes are free text, and none are stored.
 // ============================================================================
 
+import { CallShotForPlayer } from '../../../../shot/shots-on';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { notFound, useParams } from 'next/navigation';
@@ -188,6 +189,7 @@ export default function NflPlayerPage() {
       </section>
       <div className="stats-actions">
         <FollowPlayerButton token={token} playerId={v.player.id} />
+        <CallShotForPlayer playerId={v.player.id} />
         <CompareWithLink kind="players" a={v.player.id} sport="nfl" />
         <MakePictureButton query={{ kind: 'player', player: v.player.id }} label="Share" className="stats-linkbtn" />
       </div>

@@ -542,6 +542,7 @@ function kickerFor(item: NotificationItem): string {
   // Square Bingo's wins, Four Corners and result changes; then two more games that used to
   // fall through to the house name (2026-12-28).
   if (item.type.startsWith('square_bingo_')) return 'Square Bingo';
+  if (item.type.startsWith('shot_')) return 'Call Your Shot';
   if (item.type.startsWith('scout_')) return 'Scout Book';
   if (item.type.startsWith('clash_')) return 'Bureau Clash';
   return 'SharpFoxx';

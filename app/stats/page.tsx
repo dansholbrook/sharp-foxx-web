@@ -1,4 +1,5 @@
 'use client';
+import { CallShotBanner } from '../shot/shots-on';
 import { useShareStudioOn } from '../s/share-studio-on';
 import { deleteShare, getMyShares, ShareMineItem } from '../api';
 
@@ -221,6 +222,7 @@ export default function StatsHome() {
       {football && nfl && nfl.leaders.boards.some((b) => b.rows.length > 0) && <NflLeaderCards leaders={nfl.leaders} />}
       {hockey && nhl && nhl.leaders.boards.some((b) => b.rows.length > 0) && <NhlLeaderCards leaders={nhl.leaders} />}
       {ov?.spotlight && <Spotlight s={ov.spotlight} />}
+      <CallShotBanner />
       {hub.puzzle && (
         <Link href="/stats/puzzle" className="stats-puzzle-cta">
           <div><b>Guess the Player</b><br /><span>Today&apos;s puzzle, from real season stats. Six guesses.</span></div>

@@ -12,6 +12,7 @@
 // approval covers player pages in every sport (the noindex layout is gone).
 // ============================================================================
 
+import { CallShotForPlayer } from '../shot/shots-on';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { etDateTime, getNhlPlayer, NhlCol, NhlPlayerView, StatsSportSummary } from '../api';
@@ -156,6 +157,7 @@ export function HockeyPlayer({ sport, id }: { sport: StatsSportSummary; id: stri
       </section>
       <div className="stats-actions">
         <FollowPlayerButton token={token} playerId={v.player.id} />
+        <CallShotForPlayer playerId={v.player.id} />
         <CompareWithLink kind="players" a={v.player.id} sport="nhl" />
         <MakePictureButton query={{ kind: 'player', player: v.player.id }} label="Share" className="stats-linkbtn" />
       </div>

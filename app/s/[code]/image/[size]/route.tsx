@@ -4,23 +4,16 @@
 // by a messaging app or a social site is not counted as a visit.
 // Drawn once per creation and size, then reused (../picture-cache.ts); the creation itself is
 // still read on every request, so a deleted or taken-down one stops at once.
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { getShareCreation } from '../../../../api';
 import { ART_PX, ArtSize, ShareArt } from '../../../share-art';
+import { loadFonts } from '../../../share-fonts';
 import { cachedPicture, forgetPictures, pictureKey } from '../picture-cache';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 // Never Next's data cache: a deleted or taken-down creation must stop showing at once.
 export const fetchCache = 'force-no-store';
-
-let fonts: Promise<{ name: string; data: Buffer; weight: 500 | 700 | 800; style: 'normal' }[]> | null = null;
-const loadFonts = () => (fonts ??= Promise.all(([500, 700, 800] as const).map(async (w) => ({
-  name: 'Inter', weight: w, style: 'normal' as const,
-  data: await readFile(join(process.cwd(), 'app', 's', 'fonts', `inter-${w}.ttf`)),
-}))));
 
 export async function GET(_req: Request, { params }: { params: { code: string; size: string } }) {
   const size = params.size.replace(/\.png$/, '') as ArtSize;

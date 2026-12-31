@@ -3,6 +3,7 @@
 // The Stats section's lists (2026-12-30), shared by /stats and the sport pages. Every
 // number links to where it came from and says how many games it is over.
 
+import { CallShotForGame } from '../shot/shots-on';
 import Link from 'next/link';
 import { etDateTime, StatsHotColdRow, StatsLastNight, StatsLeaderBoard, StatsMatchups, StatsSpotlight } from '../api';
 import { gamesWord, one, pct, shortDate, siteWord, teamTheme, themeVars, wl } from './stats-data';
@@ -72,6 +73,7 @@ export function MatchupList({ data }: { data: StatsMatchups }) {
               <span>{g.home.name} <span className="stats-dim">{wl(g.home.record)}</span></span>
             </Link>
             <span className="stats-game__when">{g.status === 'live' ? 'Live' : g.startTimeTba ? 'Time TBA' : etDateTime(g.scheduledAt, { hour: 'numeric', minute: '2-digit', zone: true })}</span>
+            <CallShotForGame eventId={g.eventId} />
             {g.home.id && g.away.id && <Link className="stats-compare-btn" href={`/stats/compare/teams?a=${g.away.id}&b=${g.home.id}`}>Compare</Link>}
           </li>
         ))}
