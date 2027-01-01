@@ -62,7 +62,7 @@ export default function HalftimeConfirmPage() {
 
   async function confirm() {
     if (!token || !entered) return;
-    setBusy(true);
+    setBusy(true); setError(null);
     try {
       const r = await confirmSquareBingoHalftime(token, eventId, entered);
       setView(r.view); setOutcome({ kind: r.outcome, entered }); setStep('enter'); setFixing(false);
