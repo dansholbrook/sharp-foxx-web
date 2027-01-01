@@ -13,8 +13,16 @@ const FoundingSeal = () => (
   </svg>
 );
 
+const ChallengeSeal = () => (
+  <svg className="fan-seal" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M12 .8l9.7 5.6v11.2L12 23.2l-9.7-5.6V6.4z" />
+    <path fill="var(--seal-star)" d="M6.6 13h2.6v4H6.6zm4.1-3.4h2.6V17h-2.6zm4.1-3.6h2.6v11h-2.6z" />
+  </svg>
+);
+
 const BADGES: Record<string, { name: string; art: ReactNode }> = {
   founding_fan: { name: 'Founding Fan', art: <FoundingSeal /> },
+  founding_challenge: { name: 'Founding Fan Challenge', art: <ChallengeSeal /> },
 };
 const known = (badges: string[] | undefined) => (badges ?? []).flatMap((key) => (Object.hasOwn(BADGES, key) ? [{ key, ...BADGES[key] }] : []));
 

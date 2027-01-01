@@ -30,6 +30,7 @@ const BROWSE: RegExp[] = [
   /^\/p\/[^/]+$/,        // a private party's link (p/[code]), 2027-01-01, behind GAME_PARTIES_ENABLED: its name and game only
   /^\/survivor$/,        // weekly Survivor (survivor/page.tsx), 2026-12-31, behind SURVIVOR_WEEKLY_ENABLED
   /^\/bracket$/,         // the Playoff Bracket Challenge and Second Chance (bracket/page.tsx), 2027-01-01, behind NFL_BRACKET_ENABLED
+  /^\/challenge(\/(standings|rules))?$/, // the Founding Fan Challenge (challenge/), 2027-01-01, behind FOUNDING_FAN_CHALLENGE_ENABLED. Not /challenge/admin
   /^\/leaders$/,         // Nightly Leaders (leaders/page.tsx), 2026-12-29
   /^\/search$/,          // the header search's full results (search/page.tsx), 2026-12-30
   /^\/stats(\/[^/]+)?$/, // the Stats section (stats/), 2026-12-30, behind STATS_HUB_ENABLED
@@ -80,6 +81,7 @@ const NEW_LOOK: RegExp[] = [
   /^\/shot(\/[^/]+)?$/,
   /^\/survivor$/,
   /^\/bracket$/,
+  /^\/challenge(\/(standings|rules))?$/,
   /^\/p\/[^/]+$/,
   /^\/party(\/[^/]+(\/(tv|print))?)?$/,
   /^\/arena\/(oracle|trail|bingo|clash|call|scout)$/,

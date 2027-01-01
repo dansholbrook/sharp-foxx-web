@@ -10486,6 +10486,8 @@ export interface OpenToday {
   survivor?: SurvivorPromo | null;
   // The Playoff Bracket Challenge (2027-01-01): ONLY while a bracket takes picks. Absent otherwise.
   playoffBracket?: PlayoffBracketPromo | null;
+  // The Founding Fan Challenge (API 2027-01-01): null while its switch is off, or nothing is on or coming.
+  challenge?: ChallengePromo | null;
 }
 // 'hidden' is a fault (the game exists but can't work right now): show nothing for it.
 // nextOpensAt is null when the code doesn't know: say "Check back soon".
@@ -10583,6 +10585,10 @@ export async function getOpenToday(fresh = false): Promise<OpenTodayResult> {
         if (!p || typeof p.contestId !== 'string' || (p.kind !== 'main' && p.kind !== 'second') || typeof p.title !== 'string'
           || !isNum(p.entries) || !isNum(p.games) || !isNum(p.maxPoints) || !isIsoOrNull(p.closesAt ?? null)) return null;
         return { contestId: p.contestId, kind: p.kind, title: p.title, closesAt: p.closesAt ?? null, entries: p.entries, games: p.games, maxPoints: p.maxPoints };
+      })(),
+      challenge: (() => {
+        const c = b.challenge as ChallengePromo | null | undefined;
+        return c && (c.state === 'before' || c.state === 'on') && typeof c.startsOn === 'string' && typeof c.endsOn === 'string' ? { state: c.state, startsOn: c.startsOn, endsOn: c.endsOn, week: numOrNull(c.week) } : null;
       })(),
       squareBingo: (() => {
         const sb = b.squareBingo as { winPoints?: unknown; dailyPaidCards?: unknown } | null;
@@ -11217,3 +11223,44 @@ export interface MyInvite { path: string; url: string | null; qr: { size: number
 // null while it is off (404).
 export const getMyInvite = (token: string): Promise<MyInvite | null> =>
   authGet<{ invite: MyInvite | null }>('/founding/me', token).then((r) => r.invite, (e) => { if (String((e as Error)?.message).startsWith('404')) return null; throw e; });
+
+// ---- The Founding Fan Challenge (API challenge.service.ts, behind FOUNDING_FAN_CHALLENGE_ENABLED; off: 404) ----
+export interface ChallengePromo { state: 'before' | 'on'; startsOn: string; endsOn: string; week: number | null }
+export interface ChallengeRun { id: string; startsOn: string; endsOn: string; state: 'before' | 'on' | 'checking' | 'final'; week: number | null; refreshedAt: string | null }
+export type ChallengeGameKey = 'bingo' | 'pickem' | 'oracle' | 'shot';
+export type ChallengeMark = 'staff' | 'founder' | 'household' | 'player' | 'coach';
+export interface ChallengeTodayGame {
+  game: ChallengeGameKey; status: 'played' | 'open' | 'later' | 'closed' | 'full'; opensAt: string | null;
+  counted: boolean; play: number; win: 'pending' | 'won' | 'lost' | 'off' | 'none' | null; worth: number | null; won: number;
+  eventId: string | null; contestId: string | null; percent: number | null; right: number | null;
+}
+export interface ChallengeWeek {
+  n: number; startsOn: string; endsOn: string; points: number; daysPlayed: number; counted: boolean;
+  days: { date: string; points: number; counted: boolean; waiting: number }[];      // only days played
+}
+export interface ChallengeMine {
+  score: number; wins: number; daysPlayed: number; place: number | null; level: number; canWin: boolean; whyNot: ChallengeMark | 'test' | null;
+  hasBadge: boolean; badgeWeeks: number;
+  today: { date: string; limit: number; points: number; counts: boolean; games: ChallengeTodayGame[] } | null;
+  weeks: ChallengeWeek[];
+}
+export interface ChallengeView { run: ChallengeRun | null; next: ChallengeRun | null; me: ChallengeMine | null }
+export interface ChallengeRow { name: string; score: number; wins: number; daysPlayed: number; place: number; me: boolean; badges?: string[] }
+export interface ChallengeStandings { run: ChallengeRun | null; next: ChallengeRun | null; rows: ChallengeRow[]; more: boolean; me: ChallengeRow | null }
+export interface ChallengeAccount { id: string; name: string; email: string; joined: string; score: number | null; why: ChallengeMark | 'test' | null; place: number | null }
+export interface ChallengeAdmin {
+  today: string; run: ChallengeRun | null; runs: ChallengeRun[];
+  top: { id: string; name: string; email: string; joined: string; score: number; wins: number; daysPlayed: number; reachedAt: string | null; place: number; flagged: boolean }[];
+  marked: { id: string; name: string; email: string; reason: ChallengeMark; by: string | null; at: string; score: number | null }[];
+  flags: { devices: number; lastSeen: string; reviewed: boolean; accounts: ChallengeAccount[] }[];
+  job: { enabled: boolean; reason: string; lastFinishedAt: string | null; lastError: string | null };
+}
+export const getChallenge = (token: string | null) => authGet<ChallengeView>('/challenge', token);
+export const getChallengeStandings = (token: string | null) => authGet<ChallengeStandings>('/challenge/standings', token);
+export const sendChallengeDevice = (token: string, deviceId: string) => authPost<{ ok: true }>('/challenge/device', token, { deviceId });
+export const getChallengeAdmin = (token: string) => authGet<ChallengeAdmin>('/challenge/admin', token);
+export const addChallengeRun = (token: string, startsOn: string) => authPost<{ id: string }>('/challenge/admin/runs', token, { startsOn });
+export const removeChallengeRun = (token: string, id: string) => authDelete(`/challenge/admin/runs/${id}`, token);
+export const markChallengeAccount = (token: string, input: { email: string; reason: ChallengeMark } | { userId: string; reason: ChallengeMark }) => authPost<{ name: string }>('/challenge/admin/marks', token, input);
+export const unmarkChallengeAccount = (token: string, userId: string) => authDelete(`/challenge/admin/marks/${userId}`, token);
+export const reviewChallengeFlag = (token: string, userIds: string[]) => authPost<{ devices: number }>('/challenge/admin/flags/reviewed', token, { userIds });

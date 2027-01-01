@@ -230,6 +230,8 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/share-admin', label: 'Fan creations', roles: ['admin'], group: 'console' },
   // The Playoff Bracket Challenge's seed check and canceled-game calls (NFL_BRACKET_ENABLED; off, it says so).
   { href: '/bracket/admin', label: 'Playoff bracket', roles: ['admin', 'regional_manager'], group: 'console' },
+  // The Founding Fan Challenge: dates, top 10, shared devices, who can't win (FOUNDING_FAN_CHALLENGE_ENABLED; off, it says so).
+  { href: '/challenge/admin', label: 'Challenge', roles: ['admin'], group: 'console' },
   // Tracked links and QR codes, and what each brought (TRACKING_ENABLED).
   { href: '/tracking', label: 'Sign-up links', roles: ['admin'], group: 'console' },
   // What people sent from the home page's two forms.
@@ -307,6 +309,7 @@ const PAGE_ACCESS: Array<{ match: (path: string) => boolean; roles: Role[] }> = 
   { match: (p) => p === '/share-admin', roles: ['admin'] },
   { match: (p) => p === '/bracket/admin', roles: ['admin', 'regional_manager'] },
   { match: (p) => p === '/party/admin', roles: ['admin'] },
+  { match: (p) => p === '/challenge/admin', roles: ['admin'] },
   { match: (p) => p === '/messages', roles: ['admin'] },
   { match: (p) => p === '/tracking' || p.startsWith('/print/code/'), roles: ['admin'] },
   { match: (p) => p === '/results-review', roles: ['admin'] },

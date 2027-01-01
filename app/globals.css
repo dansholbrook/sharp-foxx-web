@@ -28282,3 +28282,83 @@ button.party-big[aria-pressed='true'], button.party-big[aria-pressed='true']:hov
 .not-you button:hover { background: none; color: var(--accent); }
 .not-you button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .jl-state .not-you, .party-in .not-you { margin: 0; text-align: center; }
+
+/* ---- The Founding Fan Challenge (challenge/), 2027-01-01. Built on Survivor's .surv page. ---- */
+.chal-over { margin: 0 0 6px; font-size: 16px; font-weight: 700; color: var(--sf-blaze); }
+.chal-tabs { display: flex; gap: 24px; margin-top: 20px; border-bottom: 1px solid var(--sf-line); }
+.chal-tabs a { display: inline-flex; align-items: center; min-height: 48px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--sf-text-muted); font-size: 16px; font-weight: 600; text-decoration: none; }
+.chal-tabs a:hover { color: var(--sf-text); }
+.chal-tabs a[aria-current] { border-color: var(--sf-blaze); color: var(--sf-text); }
+.chal-total { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 0 28px; margin-top: 28px; }
+.chal-total p { margin: 0; }
+.chal-total__n { font-size: 22px; font-weight: 700; color: var(--sf-text); }
+.chal-total__n b { margin-right: 6px; font-size: 88px; line-height: 0.95; font-weight: 900; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.chal-total__more { padding-bottom: 8px; font-size: 17px; line-height: 1.5; color: var(--sf-text-muted); }
+.chal-total .surv-fine { grid-column: 1 / -1; margin-top: 14px; font-size: 16px; }
+.chal .pubhome-section { margin-top: 44px; }
+.chal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.chal-head p { margin: 0; font-size: 20px; font-weight: 700; color: var(--sf-text); white-space: nowrap; }
+.chal-line { margin: 8px 0 0; font-size: 17px; line-height: 1.5; color: var(--sf-text-muted); }
+.chal .surv-rows li { min-height: 68px; }
+.chal .surv-rows b { font-size: 18px; }
+.chal .surv-rows b a { color: inherit; text-decoration: none; }
+.chal .surv-rows b a:hover { text-decoration: underline; }
+.chal .surv-rows .pubhome-btn-primary { flex: none; min-width: 92px; }
+.chal-dim, .chal .chal-dim b { color: var(--sf-text-muted); }
+.chal-got { flex: none; text-align: right; }
+.chal .surv-rows .chal-got b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.chal-got small { display: block; font-size: 13px; color: var(--sf-text-muted); white-space: nowrap; }
+.chal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.chal-days li { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 84px; padding: 10px 2px; border-radius: var(--sf-radius-control); border: 1px solid var(--sf-line); color: var(--sf-text-muted); font-size: 14px; }
+.chal-days b { font-size: 26px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.chal-days small { font-size: 12px; }
+.chal-days .on { background: var(--sf-raised); border-color: var(--sf-raised); }
+.chal-days .on b { color: var(--sf-text); }
+.chal-days .today { border-color: var(--sf-blaze); }
+.chal-prizes { margin-top: 44px; }
+.chal .chal-join { margin-top: 20px; }
+.chal-board { display: table; table-layout: fixed; width: 100%; min-width: 0; margin-top: 24px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.chal-board th, .chal-board td { padding: 14px 8px; border: 0; border-bottom: 1px solid var(--sf-line); background: none; font-size: 17px; text-align: right; white-space: normal; color: var(--sf-text-muted); text-transform: none; letter-spacing: 0; }
+.chal-board thead th:nth-child(n + 3) { width: 72px; }
+.chal-board thead th { font-size: 14px; font-weight: 600; }
+.chal-board td:first-child, .chal-board thead th:first-child { width: 52px; padding-left: 0; text-align: left; }
+.chal-board th:nth-child(2) { text-align: left; overflow-wrap: anywhere; }
+.chal-board tbody th, .chal-board td b { font-weight: 700; color: var(--sf-text); }
+.chal-board .me { background: var(--sf-raised); }
+.chal-board .me td:first-child { padding-left: 10px; }
+.chal-board .chal-gap td { padding: 4px; text-align: center; }
+.chal-rules h2 { margin: 32px 0 6px; font-size: 22px; font-weight: 800; color: var(--sf-text); }
+.chal-rules p { margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: var(--sf-text-muted); }
+.chal-rules li b { color: var(--sf-text); }
+a.chal-card { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 20px 0; padding: 18px 20px; border: 1px solid var(--sf-blaze); border-radius: var(--sf-radius-card); background: var(--sf-card); color: var(--sf-text); text-decoration: none; }
+a.chal-card:hover { background: var(--sf-raised); text-decoration: none; }
+a.chal-card:focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 2px; }
+.chal-card b { display: block; font-size: 20px; font-weight: 800; }
+.chal-card b + span { display: block; margin-top: 4px; font-size: 16px; line-height: 1.4; color: var(--sf-text-muted); }
+.chal-card__go { flex: none; font-weight: 700; color: var(--sf-blaze); }
+@media (max-width: 599px) {
+  .chal-tabs { gap: 20px; }
+  .chal-total { grid-template-columns: 1fr; gap: 10px; }
+  .chal-total__n b { font-size: 76px; }
+  .chal-days { gap: 4px; }
+  .chal-days li { font-size: 13px; }
+  .chal-board th, .chal-board td { padding: 12px 5px; font-size: 16px; }
+  .chal-board td:first-child, .chal-board thead th:first-child { width: 46px; }
+  .chal-board thead th:nth-child(n + 3) { width: 46px; }
+  .chal-board thead th { font-size: 13px; }
+  a.chal-card { flex-direction: column; align-items: flex-start; }
+}
+/* Its admin page. */
+.chal-admin h2 { margin-top: 36px; }
+.chal-admin .trk-form { margin-top: 20px; }
+.chal-admin__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.chal-admin__row p { flex: 1 1 260px; margin: 0; overflow-wrap: anywhere; }
+.chal-admin button { min-height: 44px; margin: 0; }
+.chal-admin select { min-height: 44px; margin: 0; font-size: 16px; }
+.chal-markit { display: flex; gap: 8px; }
+.chal-scroll { overflow-x: auto; }
+.chal-scroll table { min-width: 720px; }
+.chal-flag { display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1px solid var(--accent); border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--accent); }
+.chal-shared { margin: 16px 0; padding: 16px 18px; border: 1px solid var(--border-strong); border-radius: 12px; }
+.chal-shared > p { margin: 0; }
+.chal-shared > button { margin-top: 14px; }
