@@ -27699,40 +27699,52 @@ button.shot-call:disabled { background: var(--sf-raised); color: var(--sf-text-m
 .shot-page a.shot-own { display: flex; justify-content: center; margin-top: 24px; }
 
 /* Call Your Shot on home (shot/featured.tsx), My games and the day's board (shot/today), 2026-12-31. */
-a.hshot { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px 56px; align-items: center; padding: 32px 36px; border-radius: var(--sf-radius-card); background: var(--sf-card); color: var(--sf-text); text-decoration: none; font-variant-numeric: tabular-nums; }
-a.hshot:hover { background: var(--sf-raised); text-decoration: none; }
-a.hshot:focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 3px; }
+.hshot { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px 56px; align-items: center; padding: 32px 36px; border-radius: var(--sf-radius-card); background: var(--sf-card); color: var(--sf-text); font-variant-numeric: tabular-nums; }
+.hshot:hover { background: var(--sf-raised); }
 .hshot-say, .hshot-proof { display: block; min-width: 0; }
-.hshot-name { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; color: var(--sf-text); }
-.hshot-name::after { content: ''; display: block; width: 44px; height: 4px; margin-top: 10px; background: var(--team-accent); }
-.hshot-num { display: flex; align-items: flex-end; gap: 14px; margin-top: 22px; }
-.hshot-num b { font-size: 190px; line-height: 0.76; font-weight: 900; letter-spacing: -0.035em; }
-.hshot-num--3 b { font-size: 150px; }
-.hshot-num > span { font-size: 22px; line-height: 1.15; font-weight: 700; color: var(--sf-text-muted); }
-.hshot-when { display: block; margin-top: 22px; font-size: 16px; color: var(--sf-text-muted); }
+.hshot p { margin: 0; }
+.hshot-name { margin: 0; font-size: 20px; line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; color: var(--sf-text); }
+.hshot-name::after { content: ''; display: block; width: 44px; height: 4px; margin-top: 10px; background: var(--team-accent, var(--sf-blaze)); }
+.hshot .hshot-q { margin-top: 18px; font-size: 38px; line-height: 1.08; font-weight: 900; letter-spacing: -0.03em; color: var(--sf-text); overflow-wrap: anywhere; text-wrap: balance; }
+.hshot-q b { font-weight: inherit; color: var(--sf-blaze); }
+.hshot .hshot-when { margin-top: 14px; font-size: 16px; color: var(--sf-text-muted); }
 .hshot-time { white-space: nowrap; }
-.hshot-cols { height: 150px; }
+.hshot .hshot-how { margin-top: 14px; font-size: 17px; line-height: 1.45; color: var(--sf-text); }
+.hshot .hshot-label { margin-bottom: 12px; font-size: 14px; line-height: 1.35; color: var(--sf-text-muted); }
+.hshot-cols { height: 134px; }
 .hshot-cols .shot-line { left: 0; right: 0; }
-.hshot-facts { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 16px; font-size: 17px; font-weight: 600; color: var(--sf-text-muted); white-space: nowrap; }
-.hshot-facts b { font-size: 40px; line-height: 1; font-weight: 900; letter-spacing: -0.03em; color: var(--sf-text); }
-.hshot-facts .hshot-pays b { color: var(--sf-blaze); }
-.hshot-btn { width: 100%; min-height: 50px; margin-top: 18px; border-color: var(--sf-blaze); color: var(--sf-blaze); font-size: 16px; font-weight: 700; }
-.hshot-fine { display: block; margin-top: 10px; text-align: center; font-size: 13px; color: var(--sf-text-muted); }
+.hshot .hshot-facts { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; margin-top: 14px; font-size: 16px; font-weight: 600; color: var(--sf-text); }
+.hshot-facts b { font-size: 22px; line-height: 1.2; font-weight: 900; letter-spacing: -0.02em; color: var(--sf-blaze); white-space: nowrap; }
+.hshot-btn { width: 100%; min-height: 50px; margin-top: 16px; border-color: var(--sf-blaze); color: var(--sf-blaze); font-size: 16px; font-weight: 700; }
+/* The whole box opens the shot; "Pick someone else" sits above that. */
+.hshot-btn::after { content: ''; position: absolute; inset: 0; border-radius: var(--sf-radius-card); }
+.hshot .hshot-fine { margin-top: 6px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--sf-text-muted); }
+a.hshot-else { position: relative; z-index: 1; display: inline-block; padding: 4px 6px; font-weight: 700; color: var(--sf-text); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+a.hshot-else::after { content: ''; position: absolute; inset: -4px -12px -10px; }      /* room for a thumb */
 /* A shot that arrived after the page did: the box is as tall as the tallest one, so filling it moves nothing. */
-a.hshot--late { align-content: center; min-height: 372px; }
-@media (max-width: 1023px) { a.hshot--late { min-height: 418px; } }
-@media (max-width: 760px) { a.hshot--late { min-height: 530px; } }
-@media (max-width: 599px) { a.hshot--late { min-height: 582px; } }
+.hshot--late { align-content: center; min-height: 386px; }
+@media (max-width: 1023px) { .hshot--late { min-height: 428px; } }
+@media (max-width: 760px) { .hshot--late { min-height: 530px; } }
 .hshot-art { display: block; }
 .hshot-art svg { display: block; height: 150px; margin: 0 auto; }
-@media (max-width: 760px) {
-  a.hshot { grid-template-columns: minmax(0, 1fr); padding: 22px 18px 18px; }
-  .hshot-name { font-size: 24px; }
-  .hshot-num b { font-size: 138px; }
-  .hshot-num--3 b { font-size: 112px; }
-  .hshot-num > span { font-size: 18px; }
-  .hshot-cols { height: 96px; }
+@media (max-width: 1023px) {
+  .hshot { gap: 20px 36px; padding: 28px; }
+  .hshot .hshot-q { margin-top: 16px; font-size: 30px; }
 }
+@media (max-width: 760px) {
+  .hshot { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px 18px 12px; }
+  .hshot-name { font-size: 18px; }
+  .hshot-name::after { height: 3px; margin-top: 6px; }
+  .hshot .hshot-q { margin-top: 10px; font-size: 25px; }
+  .hshot .hshot-when { margin-top: 6px; font-size: 14px; }
+  .hshot .hshot-how { margin-top: 8px; font-size: 15px; line-height: 1.35; }
+  .hshot .hshot-label { margin-bottom: 8px; font-size: 13px; }
+  .hshot-cols { height: 78px; }
+  .hshot .hshot-facts { margin-top: 10px; font-size: 14px; }
+  .hshot-facts b { font-size: 17px; }
+  .hshot-btn { min-height: 48px; margin-top: 10px; }
+}
+@media (max-width: 389px) { .hshot .hshot-q { font-size: 23px; } }
 .home-hold { min-height: 100vh; }
 .mygames-shots { margin-top: 16px; }
 .mygames-shots h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--sf-text); }
