@@ -34,6 +34,7 @@
 // ============================================================================
 import Link from 'next/link';
 import { JoinForm } from './join-form';
+import { TrackSign } from '../../track-beacon';
 import {
   etDateTime, eventStatusLabel, getJoinLanding, JoinLanding, startLabel, teamLabel,
 } from '../../api';
@@ -83,6 +84,7 @@ export default async function JoinLandingPage({ params }: { params: { code: stri
     <Shell>
       <Matchup landing={landing} />
       <State landing={landing} />
+      {landing.tracked && <TrackSign code={landing.code} />}
     </Shell>
   );
 }
