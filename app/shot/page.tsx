@@ -52,7 +52,18 @@ function Shot() {
 
   useShotRefresh(mine?.shots ?? [], () => { if (token) getMyShots(token).then(setMine).catch(() => { /* the last read stays up */ }); }, 60_000);
 
+  // Midnight Eastern: the day's shots come back on an open page. A sleeping tab asks when it is looked at.
+  const moreAt = mine?.moreAt;
+  useEffect(() => {
+    if (!token || !moreAt) return;
+    const wait = Date.parse(moreAt) - Date.now() + 1000;
+    const go = () => { if (!document.hidden && Date.now() >= Date.parse(moreAt)) getMyShots(token).then(setMine).catch(() => { /* asks again when looked at */ }); };
+    const t = setTimeout(go, Math.max(wait, 5000));
+    document.addEventListener('visibilitychange', go);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', go); };
+  }, [token, moreAt]);
+
   if (state === 'off') notFound();
   if (event && who) return <Dial key={`${event}${who}`} event={event} who={who} mine={mine} onMine={setMine} />;
-  return <Board board={board} failed={state === 'failed'} onRetry={load} mine={mine} record={record} today={today} />;
+  return <Board board={board} failed={state === 'failed'} onRetry={load} mine={mine} record={record} today={today} token={token} />;
 }

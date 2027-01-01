@@ -10883,6 +10883,7 @@ export interface MyShot {
   games: number; hits: number; at: string; opponent: string; home: boolean; open: boolean;
   code: string; state: ShotState; value: number | null; paid: number | null; noWays: number;
   number?: number; noun?: string; one?: string; phase?: ShotPhase; unofficial?: number | null;
+  today?: boolean;   // called today (Eastern), whenever the game is
 }
 export type ShotState = 'open' | 'hit' | 'miss' | 'void';
 // Where it stands (API shot-phase.ts). 'checking': final, the official box score not settled yet; `unofficial` is then his
@@ -10912,7 +10913,8 @@ export interface TodayShot {
 }
 export interface ShotsToday { day: string; lists: { key: 'called' | 'hits' | 'doubted'; rows: TodayShot[] }[] }
 export const getShotsToday = () => authGet<ShotsToday>('/shots/today', null);
-export interface MyShots { aDay: number; left: number; shots: MyShot[] }
+// moreAt: the next midnight Eastern, when the day's shots come back. Absent from an older API.
+export interface MyShots { aDay: number; left: number; moreAt?: string; shots: MyShot[] }
 export const getShotBoard = (sport?: string, event?: string) => authGet<ShotBoard>(`/shots/board${event ? qs({ event }) : sport ? qs({ sport }) : ''}`, null);
 export const getShotOpen = () => authGet<{ events: string[] }>('/shots/open', null);
 export const getShotNext = (who: string) => authGet<{ event: { id: string; at: string } | null }>(`/shots/next${qs({ who })}`, null);
