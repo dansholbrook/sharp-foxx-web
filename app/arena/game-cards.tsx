@@ -207,7 +207,7 @@ function OracleState({ day }: { day: NonNullable<OracleToday['day']> }) {
     return (
       <p className="arena-tile__state arena-tile__state--quiet">
         {mine.outcome === 'void'
-          ? 'Pushed — streaks safe.'
+          ? 'No result, streaks safe.'
           : 'Settled — see how it went.'}
       </p>
     );

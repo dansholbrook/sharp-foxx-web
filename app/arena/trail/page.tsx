@@ -664,7 +664,7 @@ export default function TrailPage() {
           </HowToPlay>
 
           <p className="trail-fineprint">
-            Points only · no cash value · never redeemable. Trail payouts land
+            Points only · no cash value · never redeemable. Trail points land
             when the game grades, not when you call it.
           </p>
         </>

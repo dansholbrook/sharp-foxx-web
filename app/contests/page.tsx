@@ -124,7 +124,7 @@ function ContestCard({ contest }: { contest: Contest }) {
         </span>
         {payoutRanks > 0 && (
           <span className="contest-card__meta">
-            {payoutRanks === 1 ? '1 payout' : `${payoutRanks} payouts`}
+            {payoutRanks === 1 ? '1 place wins points' : `${payoutRanks} places win points`}
           </span>
         )}
         {countdown && <span className="contest-card__meta">{countdown}</span>}

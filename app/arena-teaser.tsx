@@ -149,7 +149,7 @@ function oracleTeaser(today: OracleToday | null, now: number): Teaser | null {
             {mine.choice === 'fade' ? 'you beat the Oracle' : 'you and the Oracle got it right'}
           </>
         ) : mine.outcome === 'void' ? (
-          <>Pushed — streaks safe</>
+          <>No result, streaks safe</>
         ) : (
           <>Settled — see how it went</>
         ),
