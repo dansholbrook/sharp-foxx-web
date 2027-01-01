@@ -14,6 +14,7 @@ import { getPartyIfIn, getPartyInvite, joinParty, PartyInvite } from '../../api'
 import { AgeGateDeclinedError, useAgeGate } from '../../age-gate';
 import { useAuth } from '../../auth-context';
 import { fanError } from '../../fan-error';
+import { NotYou } from '../../not-you';
 import { joinHref, loginHref } from '../../safe-next';
 import { useSignupEnabled } from '../../signup-status';
 import { arrived, tapped } from '../../party/on-the-way';
@@ -68,6 +69,7 @@ export default function PartyLinkPage({ params }: { params: { code: string } }) 
                 <Link href={loginHref(path)} className="party-textlink" onClick={() => tapped.set(code)}>I already have an account</Link>
               </>
             )}
+          {!busy && <NotYou />}
           <p className="party-fine">18 or older. Other guests will see your display name.</p>
         </>
       )}

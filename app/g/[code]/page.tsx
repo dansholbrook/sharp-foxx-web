@@ -153,7 +153,6 @@ function State({ landing }: { landing: JoinLanding }) {
           <p className="jl-when">
             {final ? `Final ${teamLabel(event.away.name, null)} ${event.awayScore}, ${teamLabel(event.home.name, null)} ${event.homeScore}` : 'Second half'}
           </p>
-          <p className="jl-note">Cards for this game are closed. Sign up now and you&rsquo;ll be ready at the next game.</p>
           <JoinForm joinCode={landing.code} eventId={event.id} ageGate={landing.ageGate} terms={landing.terms} mode="signup" />
           <Link className="jl-secondary" href={`/arena/square-bingo/${event.id}`}>See my card</Link>
         </section>

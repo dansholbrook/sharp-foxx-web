@@ -28275,3 +28275,10 @@ button.party-big[aria-pressed='true'], button.party-big[aria-pressed='true']:hov
   .invite-card__qr { width: 200px; margin: 0 auto; }
   .invite-btn { width: 100%; }
 }
+
+/* ---- "Not you? Sign out" under a link's button (app/not-you.tsx). ---- */
+.not-you { margin: 14px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.not-you button { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.not-you button:hover { background: none; color: var(--accent); }
+.not-you button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.jl-state .not-you, .party-in .not-you { margin: 0; text-align: center; }
