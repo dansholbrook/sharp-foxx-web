@@ -2038,8 +2038,9 @@ export const getPlayer = (token: string | null, id: string) =>
 // ---- NIGHTLY LEADERS (GET /leaders/nightly, @Public()) -- mirrors the API's
 // LeadersService.read (src/modules/leaders/leaders.service.ts). enabled false (the switch
 // is off) or no leagues: the link, the page and the home section are all hidden.
-export type LeaderLeague = 'cbb' | 'nba';
-export type LeaderStat = 'points' | 'rebounds' | 'assists' | 'threes';
+export type LeaderLeague = 'cbb' | 'nba' | 'nhl' | 'nfl';
+export type LeaderStat = 'points' | 'rebounds' | 'assists' | 'threes' | 'goals' | 'shots' | 'saves'
+  | 'pass_yds' | 'rush_yds' | 'rec_yds' | 'touchdowns' | 'receptions' | 'sacks' | 'interceptions';
 export interface LeaderRow {
   rank: number;
   value: number;
@@ -2048,25 +2049,28 @@ export interface LeaderRow {
   team: { id: string; name: string };
   opponent: { id: string; name: string; playersPublished: boolean };
   home: boolean | null;          // null = neutral site
-  eventId: string;
+  eventId: string | null;        // null: an NHL or NFL game with no page here
 }
 export interface LeaderBoard { rows: LeaderRow[]; tiedBeyond: number }
 export interface LeagueLeaders {
   league: LeaderLeague;
-  night: string;                 // the ET date of tip-off, YYYY-MM-DD
+  night: string;                 // the ET date of tip-off, YYYY-MM-DD; the NFL: its week's last game day so far
   included: boolean;             // false: fewer than 90% of the night's games have player stats
   coverage: { finals: number; gamesWithLines: number };
   publishedAt: string | null;
   updatedAt: string | null;      // set: the boards changed after they were first shown
-  boards: Record<LeaderStat, LeaderBoard> | null;
+  boards: Partial<Record<LeaderStat, LeaderBoard>> | null;
+  week: { label: string; from: string; to: string } | null;   // the NFL's "Week 16" and its first and last game days so far
+  soFar: boolean;                // games of this night or week are still to come: coverage counts all of them
+  lastPlayedAt: string;          // leagues come in this order, latest first
+  lastNight: 'none' | 'pending' | null;   // it had no games last night / it did and they aren't in yet
 }
 export interface NightlyLeaders { enabled: boolean; today: string; leagues: LeagueLeaders[] }
 export const getNightlyLeaders = (params: { league?: LeaderLeague; date?: string } = {}) => {
-  const q = new URLSearchParams();
+  const q = new URLSearchParams({ all: '1' });   // the NHL and NFL too
   if (params.league) q.set('league', params.league);
   if (params.date) q.set('date', params.date);
-  const qs = q.toString();
-  return authGet<NightlyLeaders>(`/leaders/nightly${qs ? `?${qs}` : ''}`, null);
+  return authGet<NightlyLeaders>(`/leaders/nightly?${q.toString()}`, null);
 };
 
 // ---- THE HEADER SEARCH (GET /search, 2026-12-30) -- mirrors the API's SearchService.

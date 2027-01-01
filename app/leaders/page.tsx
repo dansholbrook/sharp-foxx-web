@@ -6,10 +6,12 @@ import { MakePictureButton } from '../s/share-studio-on';
 // visitors (public-paths.ts BROWSE) and on the new look. Plan:
 // notes/2026-12-27-nightly-leaders-v1-plan.md.
 //
-//   * College and NBA tabs, four boards each. A heading per league with its night:
+//   * A tab per sport, the one that played last first (the API's order). College, the NBA and the
+//     NHL go by night, the NFL by week, "NFL · Week 16, Dec 24 to Dec 28". A sport with no games
+//     last night says so. A heading per league with its night:
 //     "College basketball · Wednesday, Dec 23", or "Last night, ..." only when it was.
 //   * A row: place, value, player (links to the player page), team, "at Seton Hall"
-//     (links to the game), minutes in small type.
+//     (links to the game, if it has a page here), minutes in small type.
 //   * Coverage: "10 of 10 games". "Updated 10:05 AM" when a correction changed the boards
 //     after they were first shown. A league under the 90% rule says it isn't ready.
 //   * Ties: a board of 8 rows or fewer is shown whole; longer, the places above the tie,
@@ -23,19 +25,19 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { etDateKey, etDateTime, etTime, LeaderBoard, LeaderLeague, LeaderRow, LeaderStat, LeagueLeaders } from '../api';
 import {
-  foldBoard, LEAGUE_NAME, LEAGUE_TAB, nightWords, notReadyWords, opponentWords, STAT_TITLE, statWord, STATS, useNightlyLeaders,
+  foldBoard, lastNightWords, LEAGUE_NAME, LEAGUE_TAB, nightWords, notReadyWords, opponentWords, playerHref, STAT_TITLE, statWord, STATS, useNightlyLeaders,
 } from './leaders-data';
 
-function Row({ r, stat }: { r: LeaderRow; stat: LeaderStat }) {
+function Row({ r, stat, league }: { r: LeaderRow; stat: LeaderStat; league: LeaderLeague }) {
   return (
     <li className="lead-row">
       <span className="lead-place" aria-label={`Place ${r.rank}`}>{r.rank}</span>
       <span className="lead-value">{r.value}<span className="sr-only"> {statWord(stat, r.value)}</span></span>
       <span className="lead-who">
-        <Link href={`/players/${r.player.id}`} className="lead-player">{r.player.name}</Link>
+        <Link href={playerHref(league, r.player.id)} className="lead-player">{r.player.name}</Link>
         <span className="lead-meta">
           <Link href={`/teams/${r.team.id}`} className="lead-team">{r.team.name}</Link>{' '}
-          <Link href={`/games/${r.eventId}`} className="lead-opp">{opponentWords(r)}</Link>
+          {r.eventId ? <Link href={`/games/${r.eventId}`} className="lead-opp">{opponentWords(r)}</Link> : opponentWords(r)}
           {r.minutes !== null && <span className="lead-min"> · {r.minutes} min</span>}
         </span>
       </span>
@@ -43,10 +45,10 @@ function Row({ r, stat }: { r: LeaderRow; stat: LeaderStat }) {
   );
 }
 
-function Board({ stat, board }: { stat: LeaderStat; board: LeaderBoard }) {
+function Board({ stat, board, league }: { stat: LeaderStat; board: LeaderBoard; league: LeaderLeague }) {
   const [open, setOpen] = useState(false);
   const { above, tied, tiedCount } = foldBoard(board.rows, board.tiedBeyond);
-  const titleId = `lead-${stat}`;
+  const titleId = `lead-${league}-${stat}`;
   return (
     <section className="lead-board" aria-labelledby={titleId}>
       <h3 id={titleId} className="lead-board-title">{STAT_TITLE[stat]}</h3>
@@ -54,7 +56,7 @@ function Board({ stat, board }: { stat: LeaderStat; board: LeaderBoard }) {
         <p className="pubhome-muted">No one recorded {statWord(stat, 2)}.</p>
       ) : (
         <ol className="lead-list">
-          {above.map((r) => <Row key={r.player.id} r={r} stat={stat} />)}
+          {above.map((r) => <Row key={r.player.id} r={r} stat={stat} league={league} />)}
           {tied.length > 0 && (
             <li className="lead-tie">
               <button type="button" className="lead-tie-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -66,7 +68,7 @@ function Board({ stat, board }: { stat: LeaderStat; board: LeaderBoard }) {
               </button>
               {open && (
                 <ol className="lead-list lead-list--tied">
-                  {tied.map((r) => <Row key={r.player.id} r={r} stat={stat} />)}
+                  {tied.map((r) => <Row key={r.player.id} r={r} stat={stat} league={league} />)}
                   {board.tiedBeyond > 0 && <li className="lead-more">and {board.tiedBeyond} more</li>}
                 </ol>
               )}
@@ -86,20 +88,21 @@ function updatedWords(iso: string, today: string): string {
 }
 
 function League({ l, today }: { l: LeagueLeaders; today: string }) {
-  const headId = `lead-head-${l.league}`;
+  const headId = `lead-head-${l.league}`; const older = lastNightWords(l);
   return (
     <section className="lead-league" aria-labelledby={headId}>
       <h2 id={headId} className="lead-league-title">
-        {LEAGUE_NAME[l.league]} <span className="lead-dot" aria-hidden="true">·</span> <span className="lead-night">{nightWords(l.night, today)}</span>
+        {LEAGUE_NAME[l.league]} <span className="lead-dot" aria-hidden="true">·</span> <span className="lead-night">{nightWords(l, today)}</span>
       </h2>
+      {older && <p className="lead-older">{older}</p>}
       {l.included && l.boards ? (
         <>
           <p className="lead-coverage">
-            {l.coverage.gamesWithLines} of {l.coverage.finals} game{l.coverage.finals === 1 ? '' : 's'}
+            {l.coverage.gamesWithLines} of {l.coverage.finals} game{l.coverage.finals === 1 ? '' : 's'}{l.soFar && ' so far'}
             {l.updatedAt && <> · <span className="lead-updated">Updated {updatedWords(l.updatedAt, today)}</span></>}
           </p>
-          <div className="lead-boards">
-            {STATS.map((s) => <Board key={s} stat={s} board={l.boards![s]} />)}
+          <div className={`lead-boards lead-boards--${l.league}`}>
+            {STATS[l.league].map((s) => l.boards![s] && <Board key={s} stat={s} league={l.league} board={l.boards![s]!} />)}
           </div>
         </>
       ) : (
@@ -122,8 +125,10 @@ export default function LeadersPage() {
       <main className="pubhome-main">
         <header className="play-head">
           <h1 className="play-title">Leaders</h1>
-          <p className="lead-sub">The top five in points, rebounds, assists and threes, from each night&rsquo;s box scores.</p>
-          <MakePictureButton query={{ kind: 'leaderboard', sport: 'nba' }} label="Make your own leaderboard" />
+          <p className="lead-sub">The top five in each stat, from the box scores. The NFL goes by week, everyone else by night.</p>
+          {/* Share Studio ranks basketball seasons only; for the NHL and NFL it makes player cards. */}
+          {tab === 'nhl' || tab === 'nfl' ? <MakePictureButton query={{ kind: 'player' }} label="Make a player card" />
+            : <MakePictureButton query={{ kind: 'leaderboard', sport: tab === 'cbb' ? 'mens-college-basketball' : 'nba' }} label="Make your own leaderboard" />}
         </header>
         {data === undefined && <p className="pubhome-muted lead-loading" aria-live="polite">Loading leaders…</p>}
         {data && (
@@ -145,7 +150,7 @@ export default function LeadersPage() {
                 <League l={l} today={data.today} />
               </div>
             ))}
-            <p className="lead-foot">Stats from SportsDataIO box scores. Preseason games aren&rsquo;t counted.</p>
+            <p className="lead-foot">Stats from SportsDataIO box scores. Preseason games aren&rsquo;t counted.{tab === 'nfl' && ' Touchdowns are the ones a player scored: running, catching, on defense or on a return.'}</p>
           </>
         )}
       </main>

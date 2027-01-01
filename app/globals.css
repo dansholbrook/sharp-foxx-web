@@ -26220,16 +26220,20 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
   min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--sf-line);
   background: transparent; color: var(--sf-text); font: inherit; font-weight: 700; cursor: pointer;
 }
-.lead-tab[aria-selected="true"] { background: var(--sf-blaze); border-color: var(--sf-blaze); color: var(--sf-ground); }
+.lead-tab[aria-selected="true"], .lead-tab[aria-pressed="true"] { background: var(--sf-blaze); border-color: var(--sf-blaze); color: var(--sf-ground); }
 .lead-tab:focus-visible, .lead-tie-btn:focus-visible { outline: 2px solid var(--sf-live); outline-offset: 2px; }
 .lead-league { margin-top: 28px; }
 .pubhome .lead-league-title, .pubhome .hlead-league-title { margin: 0; font-size: clamp(20px, 2vw, 26px); font-weight: 800; line-height: 1.25; color: var(--sf-text); }
 .lead-dot { color: var(--sf-text-dim); }
 .lead-night { color: var(--sf-text-muted); font-weight: 600; }
 .lead-coverage { margin: 6px 0 0; color: var(--sf-text-muted); font-size: 15px; }
+.lead-older { margin: 6px 0 0; color: var(--sf-text); font-size: 15px; }
 .lead-updated { color: var(--sf-text); font-weight: 600; }
 .lead-notready { margin: 12px 0 0; padding: 16px 20px; background: var(--sf-card); border-radius: var(--sf-radius-card); color: var(--sf-text); max-width: 760px; line-height: 1.5; }
 .lead-boards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+/* Five NHL boards and seven NFL ones: three across. Yards need room for three digits. */
+.lead-boards--nhl, .lead-boards--nfl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lead-boards--nfl .lead-row { grid-template-columns: 22px 46px minmax(0, 1fr); }
 @media (max-width: 1180px) { .lead-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .lead-boards { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 .lead-board { background: var(--sf-card); border-radius: var(--sf-radius-card); padding: 18px 18px 8px; min-width: 0; }
@@ -26264,10 +26268,21 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
 /* Home: one card per league, side by side on a wide screen. */
 .hlead-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .hlead-grid > :only-child { max-width: 760px; }
-@media (max-width: 900px) { .hlead-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1181px) {
+  .hlead-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hlead-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+}
+.hlead-tabs { display: none; margin: 0 0 14px; }
+@media (max-width: 900px) {
+  .hlead-grid { grid-template-columns: minmax(0, 1fr); }
+  .hlead-tabs { display: flex; flex-wrap: wrap; }
+  .hlead-league--off { display: none; }
+}
+@media (max-width: 640px) { .lead-tabs .lead-tab { padding: 0 15px; } }
 .hlead-league { background: var(--sf-card); border-radius: var(--sf-radius-card); padding: 20px 20px 8px; min-width: 0; }
 .pubhome .hlead-league-title { font-size: 19px; margin-bottom: 4px; }
 .hlead-list { list-style: none; margin: 0; padding: 0; }
+.hlead-row { grid-template-columns: 22px 46px minmax(0, 1fr); }
 .hlead-stat { color: var(--sf-blaze); font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .hlead-names { overflow-wrap: anywhere; }
 
