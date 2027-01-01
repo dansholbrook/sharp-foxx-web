@@ -227,6 +227,7 @@ export interface ManagerSummary {
 // joined to their events. Teams come back as raw UUIDs (no name join) and are
 // nullable; scheduledAt/assignedAt are ISO strings (timestamptz, mode 'string').
 export interface MyAssignment {
+  gameLabel?: GameLabel;
   id: string;
   status: 'assigned' | 'accepted' | 'submitted';
   source: 'assigned' | 'self_claimed';
@@ -294,7 +295,17 @@ export interface UpdateAssignmentInput {
 // joins to `teams`, so those names are nullable (LEFT join / unset FK). sport
 // and status are the backend enums; scheduledAt is a timestamptz ISO string.
 // Ordered soonest-first by the backend for the Upcoming Games carousel.
+// "Women's" or "Men's", and the day's other game (API src/modules/arena/game-pair.ts). Sent only on
+// a game that needs the word; absent everywhere else and from an older API.
+export interface OtherGame {
+  eventId: string; word: "Women's" | "Men's"; scheduledAt: string; startTimeTba: boolean; status: string;
+  homeScore: number | null; awayScore: number | null;
+  cardsOpen: boolean;       // a new card can be had now
+}
+export interface GameLabel { word: "Women's" | "Men's"; other: OtherGame | null }
+
 export interface EventListItem {
+  gameLabel?: GameLabel;
   id: string;
   externalRef: string | null;
   // WHO produced this event, straight off the events.source column. NULL for a
@@ -2221,7 +2232,8 @@ export interface MasseyRanking {
 }
 export interface MasseyRankingsView {
   source: 'massey';
-  sport: 'cb';
+  sport: 'cb' | 'cbw';
+  womens?: true;            // the women's ratings can be asked for too
   season: number;
   attribution: { text: string; url: string };
   generation: { fetchedAt: string; teamCount: number; fileRowCount: number };
@@ -2234,7 +2246,7 @@ export interface MasseyRankingsView {
 }
 export const getMasseyRankings = (
   token: string | null,
-  params: { season?: number; association?: string; conference?: string; limit?: number; offset?: number } = {},
+  params: { season?: number; association?: string; conference?: string; limit?: number; offset?: number; womens?: boolean } = {},
 ) => {
   const qs = new URLSearchParams();
   if (params.season !== undefined) qs.set('season', String(params.season));
@@ -2243,7 +2255,7 @@ export const getMasseyRankings = (
   if (params.limit !== undefined) qs.set('limit', String(params.limit));
   if (params.offset !== undefined) qs.set('offset', String(params.offset));
   const q = qs.toString();
-  return authGet<MasseyRankingsView>(`/rankings/massey/cb${q ? `?${q}` : ''}`, token);
+  return authGet<MasseyRankingsView>(`/rankings/massey/${params.womens ? 'cbw' : 'cb'}${q ? `?${q}` : ''}`, token);
 };
 
 // ---- The weekly Massey import, admin only (/ratings-review, the header count). ----
@@ -2304,6 +2316,7 @@ export interface SettleItem {
   reason: string;
   eventId: string | null;
   eventIds: string[];
+  gameWord?: string;        // "Women's" or "Men's"
   scheduledAt: string | null;
   patchBody: { status: 'final'; homeScore: number; awayScore: number; periodScores: Array<{ period: number; home: number; away: number }> } | null;
   sources: SettleSource[];
@@ -4450,7 +4463,8 @@ export function isNationalOverdue(p: {
 // characterful. The trade is accepted -- a mascot lost beats a sport printed
 // twice -- but it is a trade.
 //
-// GENDER IS ON THE WIRE AND RENDERS NOWHERE. The old helper promoted a "(M)"/
+// GENDER RENDERS ONLY AS A WORD BESIDE THE GAME (app/game-label.tsx, 2027-01-01), where the API says
+// one is needed; never inside a team's name. Before that it rendered nowhere. The old helper promoted a "(M)"/
 // "(W)" suffix to a tag, and teams.gender is a better source for it: 25,973 of
 // 26,012 rows populated, never disagreeing with the name. It is not rendered
 // because it currently has no work to do -- NO team on the schedule carries a
@@ -8604,7 +8618,7 @@ export function bingoCallCountdown(
 //   * pushesFill is READ OFF THE CARD, never assumed: it was fixed at issue.
 // ----------------------------------------------------------------------------
 
-export type SquareBingoLeague = 'cbb' | 'nba' | 'nfl';   // nfl: API 2026-12-31, off until its switch is on
+export type SquareBingoLeague = 'cbb' | 'nba' | 'nfl' | 'cwbb';   // nfl: API 2026-12-31, off until its switch is on
 export type SquareBingoBand = 'high' | 'mid' | 'low';
 
 export interface SquareBingoSquareCell {
@@ -8660,6 +8674,7 @@ export interface SquareBingoCard {
   // through squareBingoFourCorners(), never directly.
   fourCornersRule?: SquareBingoFourCornersRule;
   fourCorners?: unknown;
+  gameLabel?: GameLabel;
 }
 
 // ---- Four Corners at halftime (API 2026-12-29) --------------------------------------
@@ -8746,10 +8761,13 @@ export interface HalftimeConfirmView {
   settledCards: number;     // of those, how many are decided
   // Entries refused because a live score disagreed: saved and shown, never paid from.
   refused: { home: number; away: number; feed: HalftimeScore | null; byName: string; at: string }[];
+  // A game that says "Women's" or "Men's": the form names it, and the person confirms which it is.
+  scheduledAt?: string;
+  gameLabel?: GameLabel;
 }
 export const getSquareBingoHalftime = (token: string, eventId: string) =>
   authGet<HalftimeConfirmView>(`/arena/square-bingo/events/${encodeURIComponent(eventId)}/halftime`, token);
-export const confirmSquareBingoHalftime = (token: string, eventId: string, score: HalftimeScore) =>
+export const confirmSquareBingoHalftime = (token: string, eventId: string, score: HalftimeScore & { game?: 'womens' | 'mens' }) =>
   authPost<{ outcome: HalftimeConfirmOutcome; view: HalftimeConfirmView }>(`/arena/square-bingo/events/${encodeURIComponent(eventId)}/halftime`, token, score);
 
 // ---- Square Bingo points (API 2026-12-28) ------------------------------------------
@@ -8886,6 +8904,7 @@ export interface SquareBingoCardListItem {
   homeScore: number | null;
   awayScore: number | null;
   issuedAt: string;
+  gameLabel?: GameLabel;
   patternsVersion: string;
   patternMasks: SquareBingoCard['patternMasks'];
   settledAt?: string | null; // when its latest outcome was recorded; null until there is one
@@ -10087,6 +10106,8 @@ export interface JoinLanding {
     awayScore: number | null;
   };
   cards: { window: JoinCardWindow };
+  gameLabel?: GameLabel;
+  day?: true;               // a sign for the day's two games: `event` is the one on now or next
   ageGate: AgeAttestationTerms;
   // The terms version the fan accepts and the page that holds the text
   // (sharp-foxx-api src/common/terms.ts). A draft until counsel supplies it.
@@ -10287,6 +10308,7 @@ export interface SchoolLookupTeam {
   teamId: string;
   gender: 'mens' | 'womens';
   nextGame: SchoolLookupGame | null;
+  listed?: true;            // a women's team whose games we do list
 }
 export interface SchoolLookupItem {
   id: string;

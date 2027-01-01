@@ -9,6 +9,7 @@ import { useAuth } from '../../auth-context';
 import { AccessDenied } from '../../nav';
 import { StatLinesPanel } from './stat-lines';
 import { HalftimeConfirmLink } from './halftime-link';
+import { labelled } from '../../game-label';
 import { canAccess } from '../../roles';
 import { useOwnRep, TrainingGate } from '../../training-gate';
 import { getMyAssignments, updateAssignment, generateArticle, getEventContent, getContentItem, updateContent, submitContent, publishContent, unpublishContent, getEventsByIds, updateEventResult, getMyAdOrders, getAdvertisers, getEventSponsorship, createSponsorship, deleteSponsorship, getLiveEvents, createLiveEvent, deleteLiveEvent, presignGamePhoto, uploadToPresignedUrl, confirmMedia, getGamePhotos, deleteMedia, getEventPredictions, createPrediction, lockPrediction, resolvePrediction, voidPrediction, getCallEvents, callWeekLabel, callListPhase, callStaffRoute, points, etDateTime, etDateKey, eventStatusLabel, etTime, etWallClockToIso, CallListItem, Prediction, PredictionKind, MyAssignment, ContentItem, EventContentItem, UpdateEventResultInput, EventResult, AdOrder, Sponsorship, LiveEvent, LiveEventType, GamePhoto, teamLabel, startLabel } from '../../api';
@@ -2707,7 +2708,7 @@ function GameWorkspace({
   const headerBlock = (
       <header className="ws-header">
         <span className="game-kicker">{assignment.event.sport}</span>
-        <h1 className="ws-title">{matchup(assignment) ?? assignment.event.sport}</h1>
+        <h1 className="ws-title">{labelled(assignment.gameLabel, matchup(assignment) ?? assignment.event.sport)}</h1>
         <div className="game-meta ws-meta">
           {assignment.event.venue && (
             <span className="game-meta__seg">{assignment.event.venue}</span>

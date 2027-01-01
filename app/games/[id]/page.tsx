@@ -1,6 +1,7 @@
 'use client';
 
 import { HowYouDid } from './how-you-did';
+import { DayGames, GameWord, OtherCardOffer } from '../../game-label';
 import { HalftimeConfirmLink } from '../../my-games/[eventId]/halftime-link';
 import { BackLink } from '../../back-link';
 import { SquareBingoEntry } from '../../square-bingo-mine';
@@ -686,7 +687,7 @@ function RailGameCard({ event }: { event: EventListItem }) {
   return (
     <Link href={`/games/${event.id}`} className="game-railcard">
       <span className="game-railcard__matchup">
-        {home} <span className="game-railcard__vs">vs</span> {away}
+        {event.gameLabel && <><GameWord label={event.gameLabel} /> </>}{home} <span className="game-railcard__vs">vs</span> {away}
       </span>
       <span className="game-railcard__meta">
         {hasScore ? (
@@ -1352,6 +1353,8 @@ export default function GamePage() {
             // it's scoreboard -> predictions, nothing else. No video, photos,
             // courtside feed, sponsor strip, or watch language. ----
             <div className="game-main">
+              <DayGames label={event.gameLabel} here={event} hrefFor={(x) => `/games/${encodeURIComponent(x)}`} />
+              <OtherCardOffer label={event.gameLabel} over={event.status === 'final'} signedIn={!!token} />
               <HowYouDid token={token} eventId={id} final={event.status === 'final'} />
               {/* Says only what the page can back: no "Live", and no promise of
                   a pick below -- the predictions board self-hides when a game
@@ -1502,6 +1505,8 @@ export default function GamePage() {
             // ---- COVERED layout: the full SharpFoxx broadcast experience,
             // unchanged. ----
             <div className="game-main game-main--live-anchor">
+              <DayGames label={event.gameLabel} here={event} hrefFor={(x) => `/games/${encodeURIComponent(x)}`} />
+              <OtherCardOffer label={event.gameLabel} over={event.status === 'final'} signedIn={!!token} />
               <HowYouDid token={token} eventId={id} final={event.status === 'final'} />
               {live && pulse.takeover && (
                 <SponsorTakeover

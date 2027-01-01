@@ -92,7 +92,7 @@ function possessive(word: string): string {
 }
 
 function matchup(e: EventListItem): string {
-  return `${teamLabel(e.awayInstitution, e.awayTeam) || 'Away team'} ${e.neutralSite ? 'vs' : 'at'} ${teamLabel(e.homeInstitution, e.homeTeam) || 'Home team'}`;
+  return `${e.gameLabel ? `${e.gameLabel.word}: ` : ''}${teamLabel(e.awayInstitution, e.awayTeam) || 'Away team'} ${e.neutralSite ? 'vs' : 'at'} ${teamLabel(e.homeInstitution, e.homeTeam) || 'Home team'}`;
 }
 
 const holds = (e: EventListItem) => (e as EventListItem & { chips?: { bingo?: { state?: string } | null } | null }).chips?.bingo?.state === 'in';

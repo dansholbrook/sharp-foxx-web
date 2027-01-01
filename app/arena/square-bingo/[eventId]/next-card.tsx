@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { EventListItem, getGames, teamLabel, etDateTime } from '../../../api';
+import { labelled } from '../../../game-label';
 import { bingoCardHref } from '../../../play/play-links';
 import { cardOpenNow } from '../../../play/cards-open';
 
@@ -28,7 +29,7 @@ export function NextCard({ token, eventId }: { token: string; eventId: string })
   return (
     <div className="sqb-next">
       <p className="sqb-next__lead">Next game with cards open</p>
-      <p className="sqb-next__game">{name}</p>
+      <p className="sqb-next__game">{labelled(next.gameLabel, name)}</p>
       <p className="sqb-next__when">{etDateTime(next.scheduledAt, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', zone: true })}</p>
       <Link href={bingoCardHref(next.id, true)} className="pubhome-btn-primary sqb-next__btn">Get my card</Link>
     </div>

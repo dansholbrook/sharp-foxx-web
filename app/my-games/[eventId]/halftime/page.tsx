@@ -15,6 +15,7 @@
 // ============================================================================
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { useAuth } from '../../../auth-context';
 import { AccessDenied } from '../../../nav';
@@ -43,6 +44,8 @@ export default function HalftimeConfirmPage() {
   const [fixing, setFixing] = useState(false);
   const [away, setAway] = useState('');
   const [home, setHome] = useState('');
+  // A women's and men's doubleheader: which game the person says this is. Asked every time, never pre-filled.
+  const [which, setWhich] = useState<'womens' | 'mens' | null>(null);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<{ kind: HalftimeConfirmOutcome; entered: HalftimeScore } | null>(null);
 
@@ -64,8 +67,8 @@ export default function HalftimeConfirmPage() {
     if (!token || !entered) return;
     setBusy(true); setError(null);
     try {
-      const r = await confirmSquareBingoHalftime(token, eventId, entered);
-      setView(r.view); setOutcome({ kind: r.outcome, entered }); setStep('enter'); setFixing(false);
+      const r = await confirmSquareBingoHalftime(token, eventId, v?.gameLabel && which ? { ...entered, game: which } : entered);
+      setView(r.view); setOutcome({ kind: r.outcome, entered }); setStep('enter'); setFixing(false); setWhich(null);
       if (r.outcome === 'feed_mismatch') { setHome(''); setAway(''); }
     } catch (e) {
       setError((e instanceof Error ? e.message : String(e)).replace(/^\d{3} /, ''));
@@ -73,6 +76,7 @@ export default function HalftimeConfirmPage() {
   }
 
   const v = view;
+  const mine = v?.gameLabel ? (v.gameLabel.word === "Women's" ? 'womens' : 'mens') : null;
   const showForm = !!v && (v.state === 'enter' || v.state === 'waiting' || fixing) && v.state !== 'final';
 
   return (
@@ -85,6 +89,17 @@ export default function HalftimeConfirmPage() {
       {error && <p className="htc-error" role="alert">{error}</p>}
       {v && (
         <>
+          {v.gameLabel && (
+            <div className="htc-which">
+              <p className="htc-which__word">{v.gameLabel.word} game</p>
+              <p className="htc-which__when">{v.scheduledAt ? etTime(v.scheduledAt) : ''}</p>
+              {v.gameLabel.other && (
+                <Link className="htc-which__other" href={`/my-games/${encodeURIComponent(v.gameLabel.other.eventId)}/halftime`}>
+                  Go to the {v.gameLabel.other.word.toLowerCase()} game, {etTime(v.gameLabel.other.scheduledAt)}
+                </Link>
+              )}
+            </div>
+          )}
           <p className="htc-matchup">{v.away} at {v.home}</p>
           {v.state === 'final'
             ? v.settledCards > 0 && <p className="htc-note">{v.settledCards} Four Corners {v.settledCards === 1 ? 'card was' : 'cards were'} settled from this result.</p>
@@ -175,8 +190,25 @@ export default function HalftimeConfirmPage() {
           {showForm && step === 'review' && entered && (
             <section className="htc-box">
               <p className="htc-big">{scoreLine(v, entered)}.</p>
+              {v.gameLabel && (
+                <fieldset className="htc-pick">
+                  <legend>Which game is this score from?</legend>
+                  {(['womens', 'mens'] as const).map((g) => (
+                    <label key={g} className={`htc-pick__one${which === g ? ' htc-pick__one--on' : ''}`}>
+                      <input type="radio" name="which" checked={which === g} onChange={() => setWhich(g)} />
+                      {g === 'womens' ? 'Women’s' : 'Men’s'}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {v.gameLabel && which && which !== mine && (
+                <p className="htc-error" role="alert">
+                  This form is for the {v.gameLabel.word.toLowerCase()} game, so this score can’t be saved here.
+                  {v.gameLabel.other && <> <Link href={`/my-games/${encodeURIComponent(v.gameLabel.other.eventId)}/halftime`}>Open the {v.gameLabel.other.word.toLowerCase()} game</Link>.</>}
+                </p>
+              )}
               <p className="htc-box__lead">Is this right?</p>
-              <button type="button" className="htc-btn" disabled={busy} onClick={() => void confirm()}>{busy ? 'Confirming…' : 'Yes, confirm'}</button>
+              <button type="button" className="htc-btn" disabled={busy || (!!v.gameLabel && which !== mine)} onClick={() => void confirm()}>{busy ? 'Confirming…' : 'Yes, confirm'}</button>
               <button type="button" className="htc-btn htc-btn--ghost" disabled={busy} onClick={() => setStep('enter')}>No, change it</button>
             </section>
           )}

@@ -34,6 +34,7 @@
 // ============================================================================
 import Link from 'next/link';
 import { JoinForm } from './join-form';
+import { DayGames, labelled, OtherCardOffer } from '../../game-label';
 import {
   etDateTime, eventStatusLabel, getJoinLanding, JoinLanding, startLabel, teamLabel,
 } from '../../api';
@@ -81,7 +82,9 @@ export default async function JoinLandingPage({ params }: { params: { code: stri
   const { landing } = result;
   return (
     <Shell>
+      <DayGames label={landing.gameLabel} here={landing.event} hrefFor={(x) => `/games/${x}`} />
       <Matchup landing={landing} />
+      <OtherCardOffer label={landing.gameLabel} over={landing.cards.window === 'closed'} signedIn={false} />
       <State landing={landing} />
     </Shell>
   );
@@ -97,8 +100,8 @@ function Matchup({ landing }: { landing: JoinLanding }) {
   const home = teamLabel(event.home.name, null) || 'Home';
   return (
     <header className="jl-matchup">
-      <p className="jl-school">{landing.school.name} · Bingo</p>
-      <h1 className="jl-teams" aria-label={`${away} at ${home}`}>
+      <p className="jl-school">{landing.school.name} · {landing.gameLabel ? `${landing.gameLabel.word} ` : ''}Bingo</p>
+      <h1 className="jl-teams" aria-label={labelled(landing.gameLabel, `${away} at ${home}`)}>
         <span className="jl-team" style={teamStyle(event.away.color)}>{away}</span>
         <span className="jl-at">at</span>
         <span className="jl-team" style={teamStyle(event.home.color)}>{home}</span>
@@ -149,7 +152,7 @@ function State({ landing }: { landing: JoinLanding }) {
       return (
         <section className="jl-state">
           <p className="jl-when">
-            {final ? `Final ${teamLabel(event.away.name, null)} ${event.awayScore}, ${teamLabel(event.home.name, null)} ${event.homeScore}` : 'Second half'}
+            {final ? `Final ${teamLabel(event.away.name, null)} ${event.awayScore}, ${teamLabel(event.home.name, null)} ${event.homeScore}` : landing.gameLabel?.word === "Women's" ? 'In progress' : 'Second half'}
           </p>
           <p className="jl-note">Cards for this game are closed. Sign up now and you&rsquo;ll be ready at the next game.</p>
           <JoinForm joinCode={landing.code} eventId={event.id} ageGate={landing.ageGate} terms={landing.terms} mode="signup" />

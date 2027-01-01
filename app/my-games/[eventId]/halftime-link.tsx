@@ -18,13 +18,14 @@ export function HalftimeConfirmLink({ token, eventId }: { token: string | null; 
     return () => { live = false; };
   }, [token, eventId]);
   if (!view || (view.cards === 0 && view.state === 'enter')) return null;
+  const word = view.gameLabel ? `${view.gameLabel.word}: ` : '';
   const href = `/my-games/${encodeURIComponent(eventId)}/halftime`;
   if (view.state === 'final' || view.state === 'paying') {
-    return <Link href={href} className="ws-halftime-link ws-halftime-link--quiet">Halftime score: {view.state === 'final' ? 'final' : 'confirmed'} →</Link>;
+    return <Link href={href} className="ws-halftime-link ws-halftime-link--quiet">{word}{word ? 'halftime' : 'Halftime'} score: {view.state === 'final' ? 'final' : 'confirmed'} →</Link>;
   }
   return (
     <Link href={href} className="ws-halftime-link">
-      {view.state === 'fixable' ? 'Halftime score: fix it' : view.state === 'waiting' ? 'Halftime score: check again' : 'Confirm halftime score'}
+      {word}{view.state === 'fixable' ? 'Halftime score: fix it' : view.state === 'waiting' ? 'Halftime score: check again' : 'Confirm halftime score'}
     </Link>
   );
 }

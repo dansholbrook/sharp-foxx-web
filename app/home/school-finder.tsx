@@ -65,7 +65,7 @@ function TeamRow({ t }: { t: SchoolLookupTeam }) {
           <span className="pubhome-finder-when">{gameWhen(g)}</span>
         </p>
       ) : (
-        <p className="pubhome-muted">{t.gender === 'womens' ? 'Women’s games aren’t on SharpFoxx yet.' : 'No upcoming games.'}</p>
+        <p className="pubhome-muted">{t.gender === 'womens' && !t.listed ? 'Women’s games aren’t on SharpFoxx yet.' : 'No upcoming games.'}</p>
       )}
       <div className="pubhome-finder-actions">
         {g && g.bingo && (
@@ -73,7 +73,7 @@ function TeamRow({ t }: { t: SchoolLookupTeam }) {
         )}
         {/* Not for a women's team with no game: its page is empty ("Nothing here yet"), a dead
             end right after "Women's games aren't on SharpFoxx yet." (2026-12-28 walkthrough). */}
-        {(g || t.gender !== 'womens') && (
+        {(g || t.listed || t.gender !== 'womens') && (
           <Link href={`/teams/${t.teamId}`} className="pubhome-inline-link">{label} team page</Link>
         )}
       </div>

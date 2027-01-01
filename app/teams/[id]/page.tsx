@@ -127,7 +127,7 @@ function NextUpCard({ event }: { event: EventListItem }) {
     >
       <div className="team-nextup__head">
         {isLive ? <LiveBadge /> : <span className="game-kicker">{isAwaitingFinal(event) ? 'No final yet' : 'Next up'}</span>}
-        <span className="team-nextup__sport">{titleCase(event.sport)}</span>
+        <span className="team-nextup__sport">{event.gameLabel ? `${event.gameLabel.word} ` : ''}{titleCase(event.sport)}</span>
       </div>
       <div className="team-nextup__matchup">
         {home} <span className="team-nextup__vs">vs</span> {away}
@@ -172,7 +172,7 @@ function RecentResults({ finals }: { finals: EventListItem[] }) {
           return (
             <Link key={g.id} href={`/games/${g.id}`} className="team-result">
               <span className="team-result__matchup">
-                {home} <span className="team-result__vs">vs</span> {away}
+                {g.gameLabel ? `${g.gameLabel.word}: ` : ''}{home} <span className="team-result__vs">vs</span> {away}
               </span>
               <span className="team-result__meta">
                 {hasScore && (

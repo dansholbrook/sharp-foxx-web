@@ -44,11 +44,12 @@ export function liveCellWords(c: SquareBingoLiveCell | undefined): string {
 }
 
 const clockText = (s: number | null) => (s === null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+const quarterText = (p: number | null) => (p === null ? '' : p <= 4 ? ['1st', '2nd', '3rd', '4th'][p - 1] + ' quarter' : p === 5 ? 'OT' : `${p - 4}OT`);
 const periodText = (p: number | null) => (p === null ? '' : p === 1 ? '1st half' : p === 2 ? '2nd half' : p === 3 ? 'OT' : `${p - 2}OT`);
 const timeText = (iso: string) => etDateTime(iso, { hour: 'numeric', minute: '2-digit', zone: true });
 
 // The band above the card: where the game is, said once.
-export function liveBand(v: SquareBingoLiveOn): { tone: 'live' | 'halftime' | 'paused' | 'over' | 'waiting'; title: string; text: string } {
+export function liveBand(v: SquareBingoLiveOn, league?: string): { tone: 'live' | 'halftime' | 'paused' | 'over' | 'waiting'; title: string; text: string } {
   const at = v.lastUpdateAt ? timeText(v.lastUpdateAt) : null;
   switch (v.status) {
     case 'halftime':
@@ -60,6 +61,6 @@ export function liveBand(v: SquareBingoLiveOn): { tone: 'live' | 'halftime' | 'p
     case 'waiting':
       return { tone: 'waiting', title: 'Live, not final', text: 'Live stats haven’t started for this game yet. Squares light up once they do.' };
     default:
-      return { tone: 'live', title: 'Live, not final', text: `${v.period !== null ? `${periodText(v.period)} ${clockText(v.clockS)}. ` : ''}Squares light up from the school’s live stats; your card settles from the final box score.` };
+      return { tone: 'live', title: 'Live, not final', text: `${v.period !== null ? `${(league === 'cwbb' ? quarterText : periodText)(v.period)} ${clockText(v.clockS)}. ` : ''}Squares light up from the school’s live stats; your card settles from the final box score.` };
   }
 }
