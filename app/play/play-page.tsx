@@ -48,6 +48,7 @@ import { bingoCardPath, playHref } from './play-links';
 import { BingoGrid, GameGrid } from './play-cards';
 import { TodayChecklist, useTodayChecklist } from './today-checklist';
 import { ShotCard } from './shot-card';
+import { PartyBand } from '../party/party-band';
 import { SurvivorCard } from '../survivor/survivor-card';
 import { PlayoffBracketCard } from '../bracket/bracket-promo';
 import { sixTiles } from './six-games';
@@ -284,6 +285,7 @@ export function PlayPage() {
           )}
           {bingo.state === 'ok' && !day && <div className="play-now-grid"><BingoCard day={null} now={now} href={href} points={flags?.squareBingo ?? null} /></div>}
         </section>
+        <PartyBand signedIn={!!token} />
         {/* COMING NEXT: built, not yet running by themselves. No button, no date. */}
         <section className="pubhome-section play-coming" aria-labelledby="play-coming">
           <h2 id="play-coming" className="pubhome-section-title">Coming next</h2>

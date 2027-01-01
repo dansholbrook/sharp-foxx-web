@@ -25,12 +25,14 @@ import {
   AgeGateAnswer,
   SignupClosedError,
 } from '../api';
+import { sourceCode } from '../track';
 import { useSignupEnabled } from '../signup-status';
 import { AgeGateField } from '../age-gate-field';
 import { useAuth } from '../auth-context';
 import { safeNext } from '../safe-next';
 import { EntryLink } from '../sign-in-link';
 import { fanError } from '../fan-error';
+import { partyErrand, tapped, typed } from '../party/on-the-way';
 
 // Client mirror of signupSchema so a fan gets instant feedback before the round
 // trip. Keyed by the same field names the server's zod flatten() returns, so a
@@ -80,6 +82,7 @@ function JoinForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [ageGate, setAgeGate] = useState<AgeGateAnswer | null>(null);
 
   // THE AFFIRMATION SENTENCE, from the server. Seeded with the documented
@@ -112,6 +115,15 @@ function JoinForm() {
   const [isDuplicate, setIsDuplicate] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Sent here by a party's link (/join?next=/p/<code>), or to host one (?next=/party): a shorter
+  // form, and straight back there. What they typed waits for them if they close the browser.
+  const { guest, host } = partyErrand(params.get('next')); const forParty = !!guest || host;
+  useEffect(() => {
+    const d = forParty ? typed.get() : null; if (!d) return;
+    setDisplayName((v) => v || d.name); setEmail((v) => v || d.email);
+  }, [forParty]);
+  useEffect(() => { if (forParty && (displayName || email)) typed.set(displayName, email); }, [forParty, displayName, email]);
+
   // The code actually sent: the URL's ref wins; otherwise the hand-typed one.
   const effectiveCode = refFromUrl || manualCode.trim();
 
@@ -120,7 +132,8 @@ function JoinForm() {
     setGeneralError(null);
     setIsDuplicate(false);
 
-    const errors = validate({ displayName, email, password, confirm, ageGate });
+    // A party guest types the password once and can look at it (below).
+    const errors = validate({ displayName, email, password, confirm: forParty ? password : confirm, ageGate });
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -132,12 +145,15 @@ function JoinForm() {
       ageGate,
     };
     if (effectiveCode) input.referralCode = effectiveCode;
+    input.sourceCode = sourceCode();
 
     setSubmitting(true);
     try {
       const res = await signup(input);
       // Auto-login: establish the session exactly as the login page does, then
       // land the new fan where they were headed (?next=, safe-next.ts), else the feed.
+      if (forParty) typed.clear();
+      if (guest) tapped.set(guest);     // the button said "Join the party"
       setSession(res);
       leaveEntryPage(router, safeNext(params.get('next')) ?? '/');
     } catch (err) {
@@ -171,11 +187,21 @@ function JoinForm() {
   const forBingo = (safeNext(params.get('next')) ?? '').startsWith('/arena/square-bingo/');
 
   return (
-    <main className="apply-page join-page">
+    <main className={`apply-page join-page${forParty ? ' join-page--party' : ''}`}>
       <div className="masthead">
         <span className="masthead-kicker">Join free</span>
         {/* Sent here by "Get my card" (?next=/arena/square-bingo/...): say what they came for. */}
-        {forBingo ? (
+        {host ? (
+          <>
+            <h1 className="masthead-title">Host a party</h1>
+            <p className="masthead-standfirst">Make a free account, then set up your party. It takes about a minute.</p>
+          </>
+        ) : forParty ? (
+          <>
+            <h1 className="masthead-title">Join the party</h1>
+            <p className="masthead-standfirst">Make a free account and you&rsquo;re in. It takes less than a minute.</p>
+          </>
+        ) : forBingo ? (
           <>
             <h1 className="masthead-title">Get your free bingo card</h1>
             <p className="masthead-standfirst">
@@ -241,9 +267,9 @@ function JoinForm() {
             <label htmlFor="password">Password</label>
             <input
               id="password"
-              type="password"
+              type={forParty && showPassword ? 'text' : 'password'}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); if (fieldErrors.password && e.target.value.length >= 8) setFieldErrors(({ password: _, ...rest }) => rest); }}
               placeholder="At least 8 characters"
               autoComplete="new-password"
             />
@@ -252,7 +278,9 @@ function JoinForm() {
             )}
           </div>
 
-          <div className="field">
+          {forParty ? (
+            <label className="checkbox-label join-show"><input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} />Show password</label>
+          ) : <div className="field">
             <label htmlFor="confirm">Confirm password</label>
             <input
               id="confirm"
@@ -265,13 +293,13 @@ function JoinForm() {
             {fieldErrors.confirm && (
               <span className="apply-field-error">{fieldErrors.confirm}</span>
             )}
-          </div>
+          </div>}
 
           {/* The 18+ gate at the door. The sentence is the SERVER'S — rendered
               from `terms.text`, never typed here — so a legal reword plus a
               version bump on the backend reaches this page with no edit. */}
           <div className="field field--wide join-age">
-            <AgeGateField terms={terms} value={ageGate} onChange={setAgeGate} className="checkbox-label join-age__label" />
+            <AgeGateField terms={terms} value={ageGate} onChange={(a) => { setAgeGate(a); if (a) setFieldErrors(({ ageGate: _, ...rest }) => rest); }} className="checkbox-label join-age__label" />
             {fieldErrors.ageGate && (
               <span className="apply-field-error">{fieldErrors.ageGate}</span>
             )}
@@ -279,7 +307,7 @@ function JoinForm() {
 
           {/* Manual invite code, only when the URL carried none. Collapsed so the
               default funnel stays three clean fields. */}
-          {!refFromUrl && (
+          {!refFromUrl && !forParty && (
             <div className="field field--wide join-code">
               {!codeOpen ? (
                 <button
@@ -307,7 +335,7 @@ function JoinForm() {
 
           <div className="rep-form-actions join-actions">
             <button type="submit" disabled={submitting}>
-              {submitting ? 'Creating your account…' : 'Create free account'}
+              {submitting ? 'Creating your account…' : guest ? 'Join the party' : host ? 'Continue' : 'Create free account'}
             </button>
             <span className="join-signin-nudge">
               Already have an account?{' '}

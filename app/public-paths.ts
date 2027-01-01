@@ -25,6 +25,7 @@ const BROWSE: RegExp[] = [
   /^\/play$/,            // Play (play/play-page.tsx), open to visitors since 2026-12-27
   /^\/play\/game\/[^/]+$/, // one game explained (play/game/[slug]), 2026-12-30: where a closed tile goes
   /^\/shot(\/[^/]+)?$/,            // Call Your Shot (shot/page.tsx), its links and /shot/today, 2026-12-31, behind CALL_YOUR_SHOT_ENABLED
+  /^\/p\/[^/]+$/,        // a private party's link (p/[code]), 2027-01-01, behind GAME_PARTIES_ENABLED: its name and game only
   /^\/survivor$/,        // weekly Survivor (survivor/page.tsx), 2026-12-31, behind SURVIVOR_WEEKLY_ENABLED
   /^\/bracket$/,         // the Playoff Bracket Challenge and Second Chance (bracket/page.tsx), 2027-01-01, behind NFL_BRACKET_ENABLED
   /^\/leaders$/,         // Nightly Leaders (leaders/page.tsx), 2026-12-29
@@ -76,6 +77,8 @@ const NEW_LOOK: RegExp[] = [
   /^\/shot(\/[^/]+)?$/,
   /^\/survivor$/,
   /^\/bracket$/,
+  /^\/p\/[^/]+$/,
+  /^\/party(\/[^/]+(\/(tv|print))?)?$/,
   /^\/arena\/(oracle|trail|bingo|clash|call|scout)$/,
   /^\/arena\/scout\/[^/]+$/,
   /^\/arena\/square-bingo(\/[^/]+)?$/,

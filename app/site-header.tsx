@@ -55,12 +55,13 @@
 // initials that carry the same answer at a glance.
 // ============================================================================
 
-import { useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { isJoinLandingPath, useAuth } from './auth-context';
 import { AppNav } from './nav';
 import { isBrowsePage, isPublicPage } from './public-paths';
+import { partyErrand } from './party/on-the-way';
 import { isNavCurrent } from './roles';
 import { useSignupEnabled } from './signup-status';
 import { useStatsMenu } from './stats/stats-data';
@@ -213,7 +214,9 @@ export function SiteHeader() {
 
   // The QR landing page: the wordmark and nothing else. A fan who scanned a sign
   // has one thing to do there, and a Sign-in link would compete with it.
-  if (isJoinLandingPath(pathname)) {
+  // A party's link is the same kind of page. Its big screen and its printed sign have no header.
+  if (/^\/party\/[^/]+\/(tv|print)$/.test(pathname)) return null;
+  if (isJoinLandingPath(pathname) || /^\/p\/[^/]+$/.test(pathname)) {
     return (
       <div className="header-row">
         <span className="wordmark"><WordmarkText /></span>
@@ -236,9 +239,9 @@ export function SiteHeader() {
                 New here? Join free →
               </EntryLink>
             )}
-            <Link href="/apply" className="link-btn">
+            <NotForParty><Link href="/apply" className="link-btn">
               Apply to join
-            </Link>
+            </Link></NotForParty>
           </div>
         ) : (
           <EntryLink to="login" className="link-btn">
@@ -266,4 +269,13 @@ export function SiteHeader() {
       <AppNav />
     </div>
   );
+}
+
+// "Apply to join" is for correspondents: a party guest would take it for the way in.
+function NotForParty({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={children}><UnlessParty>{children}</UnlessParty></Suspense>;
+}
+function UnlessParty({ children }: { children: React.ReactNode }) {
+  const { guest, host } = partyErrand(useSearchParams().get('next'));
+  return guest || host ? null : <>{children}</>;
 }

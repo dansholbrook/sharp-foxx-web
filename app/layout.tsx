@@ -9,6 +9,7 @@ import { NotificationsProvider } from './notifications-context';
 import { SiteHeader } from './site-header';
 import { Look } from './look';
 import { NavHistory } from './back-link';
+import { TrackBeacon } from './track-beacon';
 import { inter, playfair } from './fonts';
 
 // The home page's own headline and subline (home/home-page.tsx), not new copy.
@@ -79,6 +80,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         `restoring`, which carries its own minimal wordmark bar. */}
                     <SiteHeader />
                     {children}
+                    <TrackBeacon />
                   </NotificationsProvider>
                 </FollowsProvider>
               </EarnProvider>

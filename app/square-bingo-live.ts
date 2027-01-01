@@ -13,8 +13,14 @@ const UNIT: Readonly<Record<string, [string, string]>> = {
   stl: ['steal', 'steals'], blk: ['block', 'blocks'], pf: ['foul', 'fouls'], fta: ['free throw attempt', 'free throw attempts'],
   ftm: ['free throw', 'free throws'], tov: ['turnover', 'turnovers'], orb: ['offensive rebound', 'offensive rebounds'], minutes: ['minute', 'minutes'],
 };
+// NFL counts (API live-bingo/nfl/nfl-live-squares.ts). Its player names come written properly.
+const NFL_UNIT: Readonly<Record<string, [string, string]>> = {
+  passing_yards: ['passing yard', 'passing yards'], rushing_yards: ['rushing yard', 'rushing yards'], receiving_yards: ['receiving yard', 'receiving yards'], yards: ['yard', 'yards'],
+  td_passes: ['touchdown pass', 'touchdown passes'], rushing_tds: ['rushing touchdown', 'rushing touchdowns'], completions: ['completion', 'completions'], catches: ['catch', 'catches'],
+  sacks: ['sack', 'sacks'], takeaways: ['takeaway', 'takeaways'], tackles: ['tackle', 'tackles'], field_goals: ['field goal', 'field goals'], punts: ['punt', 'punts'], penalties: ['penalty', 'penalties'], players: ['player', 'players'],
+};
 const unitWord = (unit: string | undefined, n: number) => {
-  const u = unit ? UNIT[unit] : undefined;
+  const u = unit ? UNIT[unit] ?? NFL_UNIT[unit] : undefined;
   return u ? (n === 1 ? u[0] : u[1]) : '';
 };
 const titleName = (s: string) => s.toLowerCase().replace(/(^|[\s.'-])([a-z])/g, (_, a, b) => a + b.toUpperCase());
@@ -24,7 +30,7 @@ export function progressWords(c: SquareBingoLiveCell | undefined, teams?: { home
   if (!c || c.current === undefined) return null;
   const cur = Math.round(c.current * 10) / 10;
   const base = c.target !== undefined ? `${cur} of ${c.target} ${unitWord(c.unit, c.target)}` : `${cur} ${unitWord(c.unit, cur)}`;
-  const who = c.leader === 'home' ? teams?.home : c.leader === 'away' ? teams?.away : c.leader ? titleName(c.leader) : null;
+  const who = c.leader === 'home' ? teams?.home : c.leader === 'away' ? teams?.away : c.leader ? (c.unit && c.unit in NFL_UNIT ? c.leader : titleName(c.leader)) : null;
   return who ? `${base.trim()} (${who})` : base.trim();
 }
 
@@ -37,6 +43,7 @@ export function progressShort(c: SquareBingoLiveCell | undefined): string | null
 // The state words for one square on the live card (panel, list, aria-label).
 export function liveCellWords(c: SquareBingoLiveCell | undefined): string {
   if (!c) return 'Live, not final';
+  if (c.lit && c.canDrop) return 'Lit by live stats. Live, not final: yards can be lost, so it can go dark again before the final box score';
   if (c.lit) return 'Lit by live stats. Live, not final: the final box score decides';
   if (c.waitsFor === 'four-corners') return 'A Four Corners square: decided by the halftime score';
   if (c.waitsFor === 'final') return 'This one can still change, so it stays unlit until the final box score';
@@ -47,8 +54,24 @@ const clockText = (s: number | null) => (s === null ? '' : `${Math.floor(s / 60)
 const periodText = (p: number | null) => (p === null ? '' : p === 1 ? '1st half' : p === 2 ? '2nd half' : p === 3 ? 'OT' : `${p - 2}OT`);
 const timeText = (iso: string) => etDateTime(iso, { hour: 'numeric', minute: '2-digit', zone: true });
 
+const QUARTERS = ['1st quarter', '2nd quarter', '3rd quarter', '4th quarter', 'Overtime'];
+// An NFL card's band. "Frozen" is the feed answering with a game clock and score that do not move.
+function footballBand(v: SquareBingoLiveOn): ReturnType<typeof liveBand> {
+  const at = v.lastUpdateAt ? timeText(v.lastUpdateAt) : null;
+  const score = v.score ? `${v.score.away}–${v.score.home}` : '';
+  const settles = 'Squares light up from live stats, a minute or two behind the game; your card settles from the final box score.';
+  if (v.status === 'paused' && v.stall === 'frozen') {
+    return { tone: 'paused', title: 'Live stats look frozen', text: `The game clock and score in our live stats haven’t moved since ${at}. Your squares stay as they are and catch up when the stats move again. Points come from the final box score either way.` };
+  }
+  if (v.status === 'paused') return { tone: 'paused', title: 'Live stats paused', text: `${at ? `Last update ${at}. ` : ''}Your card catches up when the stats come back. Points come from the final box score either way.` };
+  if (v.status === 'halftime') return { tone: 'halftime', title: `Halftime, ${score}`, text: `Live, not final. ${settles}` };
+  const q = v.period !== null ? QUARTERS[v.period - 1] : undefined;
+  return { tone: 'live', title: 'Live, not final', text: `${q ? `${q}${v.clockS === null ? '' : ` ${clockText(v.clockS)}`}, ${score}. ` : ''}${settles}` };
+}
+
 // The band above the card: where the game is, said once.
 export function liveBand(v: SquareBingoLiveOn): { tone: 'live' | 'halftime' | 'paused' | 'over' | 'waiting'; title: string; text: string } {
+  if (v.sport === 'football' && v.status !== 'waiting' && v.status !== 'game-over') return footballBand(v);
   const at = v.lastUpdateAt ? timeText(v.lastUpdateAt) : null;
   switch (v.status) {
     case 'halftime':

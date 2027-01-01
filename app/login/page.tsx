@@ -8,6 +8,9 @@ import { useAuth } from '../auth-context';
 import { landingFor } from '../roles';
 import { markLoggedOut, safeNext } from '../safe-next';
 import { fanError } from '../fan-error';
+import { partyErrand, tapped, typed } from '../party/on-the-way';
+import { EntryLink } from '../sign-in-link';
+import { useSignupEnabled } from '../signup-status';
 
 // /login -- the front door: a branded email + password sign-in. It lived at /
 // until 2026-12-15, when / became the public home; every sign-in redirect and
@@ -27,6 +30,10 @@ function LoginForm() {
   // ?next= -- where the visitor was when they chose to sign in (a gated "Sign in to
   // play"). Honoured only as a same-origin relative path; see safe-next.ts.
   const next = safeNext(useSearchParams().get('next'));
+  // On the way to a party: say so, and help with a mistyped password.
+  const { guest, host } = partyErrand(next); const forParty = !!guest || host; const signupOpen = useSignupEnabled();
+  const [showPassword, setShowPassword] = useState(false);
+  useEffect(() => { const d = forParty ? typed.get() : null; if (d) setEmail((v) => v || d.email); }, [forParty]);
 
   useEffect(() => markLoggedOut(false), []);   // the log-out redirect has landed
 
@@ -45,6 +52,8 @@ function LoginForm() {
   // forced password change still comes first, and carries `next` through it.
   // Otherwise back to where they were, else the role landing as before.
   function proceed(res: LoginResponse) {
+    if (forParty) typed.clear();
+    if (guest) tapped.set(guest);       // the button said "Sign in and join"
     setSession(res);
     if (res.mustChangePassword) {
       markReplace();
@@ -79,12 +88,12 @@ function LoginForm() {
   }
 
   return (
-    <main className="apply-page">
+    <main className={`apply-page${forParty ? ' join-page--party' : ''}`}>
       <div className="masthead">
         <span className="masthead-kicker">Members</span>
         <h1 className="masthead-title">Sign in</h1>
         <p className="masthead-standfirst">
-          Welcome back. Sign in with your email and password.
+          {guest ? 'Welcome back. Sign in and you’re in the party.' : host ? 'Sign in, then set up your party.' : 'Welcome back. Sign in with your email and password.'}
         </p>
       </div>
 
@@ -110,7 +119,7 @@ function LoginForm() {
             <label htmlFor="password">Password</label>
             <input
               id="password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Your password"
@@ -118,13 +127,16 @@ function LoginForm() {
             />
           </div>
 
-          <div className="rep-form-actions">
+          {forParty && <label className="checkbox-label join-show"><input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} />Show password</label>}
+
+          <div className={`rep-form-actions${forParty ? ' join-actions' : ''}`}>
             <button type="submit" disabled={busy || !email.trim() || !password}>
-              {busy ? 'Signing in…' : 'Sign in'}
+              {busy ? 'Signing in…' : guest ? 'Sign in and join' : 'Sign in'}
             </button>
+            {forParty && signupOpen && <span className="join-signin-nudge">New here?{' '}<EntryLink to="join" className="apply-signin-link">Make a free account</EntryLink></span>}
           </div>
 
-          {error && <div className="error rep-form-msg">{fanError(error)}</div>}
+          {error && <div className="error rep-form-msg" role="alert">{forParty && error.startsWith('401') ? 'That email and password don’t match. Tap Show password to check your typing, then try again.' : fanError(error)}</div>}
         </form>
       </section>
 

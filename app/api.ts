@@ -1219,6 +1219,8 @@ export interface SignupInput {
   password: string;
   displayName: string;
   referralCode?: string;
+  // The first tracked code this browser used (track.ts).
+  sourceCode?: string;
   // The 18+ gate at the door: the AgeGateField's answer. REQUIRED -- the
   // backend refuses an absent or unchecked answer (fieldErrors.ageGate) and a
   // stale wording version (code AGE_ATTESTATION_REQUIRED, with the current terms).
@@ -5640,6 +5642,71 @@ export const confirmNflBracketSeeds = (token: string, body: { contestId?: string
   authPost<NflBracketAdmin>('/brackets/nfl/admin/seeds', token, body);
 export const setNflBracketWinner = (token: string, id: string, body: { winnerTeamId: string; loserTeamId: string; reason: string }) =>
   authPost<NflBracketAdmin>(`/brackets/nfl/admin/${id}/winner`, token, body);
+// ---- PRIVATE GAME PARTIES (API 2027-01-01, parties.service.ts, behind GAME_PARTIES_ENABLED) ----
+// Every route but /status answers 404 while it is off, and to anyone who isn't in the party.
+// Guests are known by `no`, their number in the party: never an id.
+export type PartyLeague = 'nfl' | 'nba' | 'cbb';
+export type PartyWinnerKey = 'q1' | 'half' | 'q3' | 'final';
+// undecided: the Big Game before its teams are known. Its sides are then called AFC and NFC.
+export interface PartyGameFacts { undecided?: boolean; league: PartyLeague; bigGame: boolean; away: string; home: string; neutral: boolean; scheduledAt: string; startTimeTba: boolean }
+export interface PartyGame extends PartyGameFacts {
+  eventId: string | null; status: 'scheduled' | 'live' | 'final' | 'postponed' | 'canceled';   // eventId null: undecided
+  score: { home: number; away: number } | null; period: string | null; scoreAt: string | null;   // scoreAt: when the score was last checked
+}
+export interface PartyGameChoice extends PartyGameFacts { eventId: string | null; bingo: boolean; winners: PartyWinnerKey[] }
+// unofficial: the square that would win if the quarter ended now. waiting: over, its score by quarter still to come.
+export interface PartyWinner {
+  key: PartyWinnerKey; label: string; state: 'upcoming' | 'unofficial' | 'waiting' | 'official'; score: { home: number; away: number } | null;
+  boards: { board: number; cell: number; member: number | null; why: 'removed' | 'nobody' | null }[];
+}
+export interface PartyGuest { no: number; name: string; host: boolean; late: boolean; squares: number; wins: number; card: 'none' | 'in' | 'checking' | 'done'; filled: number | null; bingo: boolean; lit: number | null }   // filled, bingo and lit are so far while bingoLive is set
+// cells: 100, row by row; a guest's number, 0 for a removed guest, null for an open square. Rows are the home team.
+export interface PartyBoard { no: number; homeDigits: number[] | null; awayDigits: number[] | null; cells: (number | null)[]; dealt: number[]; open: number }
+export interface Party {
+  id: string; name: string; prize: string | null; state: 'open' | 'playing' | 'over' | 'off'; closed: boolean; bingo: boolean; squares: boolean;
+  game: PartyGame; squareLimit: number; winners: PartyWinner[]; boards: PartyBoard[]; guests: PartyGuest[]; rows: 'home' | 'away';   // rows: whose last digit the board's rows are
+  bingoLive: { status: SquareBingoLiveStatus; stall: 'frozen' | 'silent' | null; lastUpdateAt: string | null } | null;
+  bingoPlaces: { no: number; place: number }[]; squaresPlaces: { no: number; place: number }[];
+  next: (PartyGameFacts & { eventId: string }) | null;      // for someone who came too late to play
+  me: { no: number; late: boolean; left: number; card: boolean } | null;
+  host: { path: string; url: string | null; offerBoard: boolean; full: boolean } | null;
+  now: string;
+}
+export interface PartyInvite { name: string; host: string | null; bingo: boolean; squares: boolean; closed: boolean; started: boolean; game: PartyGameFacts }
+export interface MyParty { id: string; name: string; host: boolean; closed: boolean; home: string; away: string; neutral: boolean; undecided: boolean; scheduledAt: string; startTimeTba: boolean; status: PartyGame['status'] }
+export interface NewParty { name: string; eventId?: string; bigGame?: true; bingo: boolean; squares: boolean; winners: PartyWinnerKey[]; squareLimit: number; hostPlays: boolean; prize: string }
+export const getPartiesOn = () => authGet<{ enabled: boolean }>('/parties/status', null).then((r) => r.enabled).catch(() => false);
+export const getPartyGames = (token: string) => authGet<{ games: PartyGameChoice[]; bigGameSoon: PartyGameChoice | null }>('/parties/games', token);   // bigGameSoon: until its teams are known
+export const getMyParties = (token: string) => authGet<{ parties: MyParty[] }>('/parties/mine', token).then((r) => r.parties);
+export const getPartyInvite = (code: string) => authGet<PartyInvite>(`/parties/invite/${encodeURIComponent(code)}`, null);
+export const getPartyIfIn = (token: string, code: string) => authGet<{ id: string | null }>(`/parties/in/${encodeURIComponent(code)}`, token);   // null: not in it
+export const createParty = (token: string, body: NewParty) => authPost<{ id: string }>('/parties', token, body);
+export const joinParty = (token: string, code: string) => authPost<{ id: string }>(`/parties/join/${encodeURIComponent(code)}`, token, {});
+export const getParty = (token: string, id: string) => authGet<Party>(`/parties/${id}`, token);
+export const changeParty = (token: string, id: string, body: { name?: string; prize?: string; squareLimit?: number }) => authPatch<Party>(`/parties/${id}`, token, body);
+export const getPartyCard = (token: string, id: string) => authPost<Party>(`/parties/${id}/card`, token, {});
+export const claimPartySquare = (token: string, id: string, board: number, cell: number) => authPost<Party>(`/parties/${id}/squares`, token, { board, cell });
+export const quickPartySquares = (token: string, id: string) => authPost<Party>(`/parties/${id}/squares/quick`, token, {});
+export const releasePartySquare = (token: string, id: string, board: number, cell: number) => authDeleteJson<Party>(`/parties/${id}/squares/${board}/${cell}`, token);
+export const addPartyBoard = (token: string, id: string) => authPost<Party>(`/parties/${id}/boards`, token, {});
+export const resetPartyLink = (token: string, id: string) => authPost<Party>(`/parties/${id}/link`, token, {});
+export const removePartyGuest = (token: string, id: string, no: number) => authDeleteJson<Party>(`/parties/${id}/guests/${no}`, token);
+export const closeParty = (token: string, id: string) => authPost<Party>(`/parties/${id}/close`, token, {});
+// Admin (/tracking): every party with its host, guests and new members. Totals count people, each once.
+export interface PartyReport {
+  total: { parties: number; hosts: number; guests: number; people: number; newSignups: number; otherCode: number };
+  parties: { id: string; name: string; host: string; away: string; home: string; scheduledAt: string; bingo: boolean; squares: boolean; closed: boolean; undecided: boolean; guests: number; newSignups: number }[];
+}
+export const getPartyReport = (token: string) => authGet<PartyReport>('/parties/admin/report', token);
+// Admin (/party/admin): the Big Game for parties made before its teams were known. problem: why it isn't
+// attached by itself. canAttach: by hand.
+export interface BigGameStatus {
+  day: string | null; waiting: number; attached: number;
+  games: { eventId: string; away: string; home: string; scheduledAt: string; startTimeTba: boolean; problem: string | null; canAttach: boolean }[];
+}
+export const getBigGameStatus = (token: string) => authGet<BigGameStatus>('/parties/admin/big-game', token);
+export const attachBigGame = (token: string, eventId: string) => authPost<BigGameStatus & { done: number }>('/parties/admin/big-game/attach', token, { eventId });
+export const getPartyQr = (token: string, id: string) => authGet<{ url: string; size: number; path: string }>(`/parties/${id}/qr`, token);
 
 // ============================================================================
 // BRACKET — the single-elimination TREE on a type='bracket' contest. The chassis
@@ -8987,15 +9054,20 @@ export const getSquareBingoResolution = (token: string, id: string) =>
 // squares the school's live stats have lit, progress on counts, and where the game is. DISPLAY
 // ONLY -- never a result: the card is graded from the final box score as before. While the API's
 // SQUARE_BINGO_LIVE_ENABLED is off the answer is { enabled: false } and the page is unchanged.
+// An NFL card has the same view from its own reader (live-bingo/nfl/nfl-live-view.ts, SQUARE_BINGO_NFL_LIVE_ENABLED),
+// with sport 'football': period is the quarter, 5 in overtime.
 export type SquareBingoLiveStatus = 'waiting' | 'live' | 'halftime' | 'paused' | 'game-over';
 export interface SquareBingoLiveCell {
   index: number;
   lit: boolean;                                   // two accepted reads agree it has happened
   waitsFor: 'final' | 'four-corners' | null;      // can still change until the final / shown by Four Corners
   current?: number; target?: number; unit?: string; leader?: string;
+  canDrop?: true;                                 // NFL yards: a loss can take them back, and the light with them
 }
 export interface SquareBingoLiveOn {
   enabled: true;
+  sport?: 'football';
+  stall?: 'frozen' | 'silent' | null;             // NFL, why it is paused: the feed's clock and score stopped, or no answer
   status: SquareBingoLiveStatus;
   label: 'Live, not final';
   lastUpdateAt: string | null;
@@ -10160,6 +10232,7 @@ export interface JoinLanding {
   // The terms version the fan accepts and the page that holds the text
   // (sharp-foxx-api src/common/terms.ts). A draft until counsel supplies it.
   terms: { version: string; path: string };
+  tracked?: true;   // tracked links are on: count this scan (track-beacon.tsx)
 }
 
 export type JoinLandingResult =
@@ -10203,6 +10276,7 @@ export interface JoinStartInput {
   termsVersion: string;
   marketingConsent: boolean;
   deviceId?: string;
+  sourceCode?: string;
 }
 export type JoinStartResult =
   | (LoginResponse & { status: 'joined'; needsCode: false; emailVerified: false; eventId: string; codeSent: boolean })
@@ -11053,3 +11127,36 @@ export const getShotRecord = (token: string) => authGet<ShotRecord & { rivals: H
 export const getShotDial = (event: string, who: string, stat?: string) => authGet<ShotDial>(`/shots/dial${qs(stat ? { event, who, stat } : { event, who })}`, null);
 export const getMyShots = (token: string) => authGet<MyShots>('/shots/mine', token);
 export const callShot = (token: string, shot: { eventId: string; who: string; stat: string; number: number; points: number }) => authPost<MyShots>('/shots', token, shot);
+
+// ---- Tracked links (API 2027-01-01, behind TRACKING_ENABLED) ---------------------------
+// Mirrors tracking.service.ts. Off: every route is a 404, except a visit and "seen", which
+// answer and count nothing.
+export const TRACKING_TYPES = ['founder', 'rep', 'school', 'sponsor', 'campaign', 'game', 'party'] as const;
+export type TrackingType = (typeof TRACKING_TYPES)[number];
+// Runs on the web server, for /t/<code>. null: no such code, switched off, or the API is down.
+export async function resolveTrackedCode(code: string): Promise<{ code: string; path: string; counts: boolean } | null> {
+  try {
+    const res = await fetch(`${BASE}/track/codes/${encodeURIComponent(code)}`, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    return res.ok ? await res.json() : null;
+  } catch { return null; }
+}
+export async function sendVisit(code: string, device: string): Promise<void> {
+  await fetch(`${BASE}/track/visit`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, device }) });
+}
+export const markSeen = (token: string) => authPost<{ done: boolean }>('/track/seen', token, {});
+export interface TrackingCounts {
+  visits: number | null; signups: number; played: number;
+  // Came back within 7 (30) days, out of the members whose 7 (30) days are over.
+  back7: number; of7: number; back30: number; of30: number;
+}
+export interface TrackedLink { code: string; path: string; url: string | null }
+export interface TrackingCodeRow extends TrackedLink, TrackingCounts { name: string; type: TrackingType; landingPath: string; createdAt: string; off: boolean }
+export interface TrackingReport {
+  members: number; goals: { goal: number; left: number }[]; total: TrackingCounts; unknown: TrackingCounts;
+  byType: (TrackingCounts & { type: TrackingType; codes: number })[]; byCode: TrackingCodeRow[]; codes: number;
+}
+export interface TrackingArtwork { code: string; url: string; displayUrl: string; filename: string; svg: string }
+export const getTrackingReport = (token: string, type?: TrackingType) => authGet<TrackingReport>(`/track/admin/report${type ? `?type=${type}` : ''}`, token);
+export const createTrackingCode = (token: string, input: { name: string; type: TrackingType; landingPath: string }) => authPost<TrackedLink>('/track/admin/codes', token, input);
+export const turnOffTrackingCode = (token: string, code: string) => authPost<{ off: true }>(`/track/admin/codes/${code}/off`, token, {});
+export const getTrackingArtwork = (token: string, code: string) => authGet<TrackingArtwork>(`/track/admin/codes/${encodeURIComponent(code)}/artwork`, token);
