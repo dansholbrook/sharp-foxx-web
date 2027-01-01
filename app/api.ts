@@ -5700,6 +5700,42 @@ export interface PartyReport {
   parties: { id: string; name: string; host: string; away: string; home: string; scheduledAt: string; bingo: boolean; squares: boolean; closed: boolean; undecided: boolean; guests: number; newSignups: number }[];
 }
 export const getPartyReport = (token: string) => authGet<PartyReport>('/parties/admin/report', token);
+// Admin (/beta-report): the founders' weekly Beta report, mirroring the API's BetaReport
+// (src/modules/beta-report/beta-report.service.ts). Group numbers only. 404 while BETA_REPORT_ENABLED is off.
+// Cy's six groups. Every new member is in exactly one. A link type is a plain string: a type added
+// later (friend invites) arrives with its own name and the page shows it as it is.
+export type BetaGroup = 'fanplay' | 'contests' | 'campus' | 'social' | 'web' | 'jobs';
+export interface BetaLink { code: string; name: string; type: string; group: BetaGroup; defaultGroup: BetaGroup; chosen: boolean; members: number }
+export type BetaLeftOut = 'staff' | 'demo' | 'test' | 'bot' | 'inactive' | 'norole';
+export type BetaBingoGroup = 'mens' | 'womens' | 'nba' | 'nfl';
+export interface BetaShare { yes: number; judged: number; tooEarly: number; tooEarlyYes: number; target: number }
+export interface BetaReport {
+  ready: boolean;
+  problems: string[];
+  today: string;
+  start: string | null;
+  leftOut: { total: number } & Record<BetaLeftOut, number>;
+  members: { all: number; beforeBeta: number; beta: number };
+  months: { month: number; from: string; to: string; goal: number; newMembers: number; over: boolean; started: boolean }[];
+  total: { goal: number; newMembers: number };
+  weeks: { week: number; from: string; to: string; partial: boolean; newMembers: number; goal: number | null; total: number; active: number }[];
+  groups: { group: BetaGroup; members: number; target: number }[];
+  types: { type: string; members: number }[];       // 'none': no link
+  links: BetaLink[];                                 // the 500 with most new members
+  linksAll: number;
+  played: { newMembers: number; played: number; neverPlayed: number };
+  cameBack: BetaShare;
+  manyKinds: BetaShare;
+  bingo: { groups: { group: BetaBingoGroup; games: number; players: number }[]; games: { eventId: string; name: string; day: string; group: BetaBingoGroup; players: number }[]; gamesListed: number; gamesAll: number };
+  parties: { parties: number; hosts: number; guests: number; newMembers: number; leftOutParties: number; hostsTarget: number; newMembersTarget: number };
+  messages: { week: { from: string; to: string }; feedback: { total: number; week: number }; work: { total: number; week: number }; suspect: number };
+  timeOnSite: 'not measured';
+  summary: string;
+}
+export const getBetaReport = (token: string) => authGet<BetaReport>('/admin/beta-report', token);
+// Which of Cy's groups a link's new members count toward; null puts it back to its type's default.
+export const setBetaLinkGroup = (token: string, code: string, group: BetaGroup | null) =>
+  authPut<BetaLink>(`/admin/beta-report/links/${encodeURIComponent(code)}/group`, token, { group });
 // Admin (/party/admin): the Big Game for parties made before its teams were known. problem: why it isn't
 // attached by itself. canAttach: by hand.
 export interface BigGameStatus {
