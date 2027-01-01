@@ -25,6 +25,7 @@ import {
   AgeGateAnswer,
   SignupClosedError,
 } from '../api';
+import { sourceCode } from '../track';
 import { useSignupEnabled } from '../signup-status';
 import { AgeGateField } from '../age-gate-field';
 import { useAuth } from '../auth-context';
@@ -132,6 +133,7 @@ function JoinForm() {
       ageGate,
     };
     if (effectiveCode) input.referralCode = effectiveCode;
+    input.sourceCode = sourceCode();
 
     setSubmitting(true);
     try {

@@ -33,6 +33,7 @@ import {
 import { useAuth } from '../../auth-context';
 import { AgeGateField } from '../../age-gate-field';
 import { deviceId } from '../../device-id';
+import { sourceCode } from '../../track';
 import { fanError } from '../../fan-error';
 
 export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
@@ -101,7 +102,7 @@ export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
     try {
       const res = await startJoin({
         joinCode, email: email.trim(), ageGate: answer, termsAccepted: true, termsVersion: terms.version,
-        marketingConsent: marketing, deviceId: deviceId(),
+        marketingConsent: marketing, deviceId: deviceId(), sourceCode: sourceCode(),
       });
       if (res.status === 'joined') {
         setSession(res);

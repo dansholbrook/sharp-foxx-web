@@ -1219,6 +1219,8 @@ export interface SignupInput {
   password: string;
   displayName: string;
   referralCode?: string;
+  // The first tracked code this browser used (track.ts).
+  sourceCode?: string;
   // The 18+ gate at the door: the AgeGateField's answer. REQUIRED -- the
   // backend refuses an absent or unchecked answer (fieldErrors.ageGate) and a
   // stale wording version (code AGE_ATTESTATION_REQUIRED, with the current terms).
@@ -10091,6 +10093,7 @@ export interface JoinLanding {
   // The terms version the fan accepts and the page that holds the text
   // (sharp-foxx-api src/common/terms.ts). A draft until counsel supplies it.
   terms: { version: string; path: string };
+  tracked?: true;   // tracked links are on: count this scan (track-beacon.tsx)
 }
 
 export type JoinLandingResult =
@@ -10134,6 +10137,7 @@ export interface JoinStartInput {
   termsVersion: string;
   marketingConsent: boolean;
   deviceId?: string;
+  sourceCode?: string;
 }
 export type JoinStartResult =
   | (LoginResponse & { status: 'joined'; needsCode: false; emailVerified: false; eventId: string; codeSent: boolean })
@@ -10976,3 +10980,36 @@ export const getShotRecord = (token: string) => authGet<ShotRecord & { rivals: H
 export const getShotDial = (event: string, who: string, stat?: string) => authGet<ShotDial>(`/shots/dial${qs(stat ? { event, who, stat } : { event, who })}`, null);
 export const getMyShots = (token: string) => authGet<MyShots>('/shots/mine', token);
 export const callShot = (token: string, shot: { eventId: string; who: string; stat: string; number: number; points: number }) => authPost<MyShots>('/shots', token, shot);
+
+// ---- Tracked links (API 2027-01-01, behind TRACKING_ENABLED) ---------------------------
+// Mirrors tracking.service.ts. Off: every route is a 404, except a visit and "seen", which
+// answer and count nothing.
+export const TRACKING_TYPES = ['founder', 'rep', 'school', 'sponsor', 'campaign', 'game', 'party'] as const;
+export type TrackingType = (typeof TRACKING_TYPES)[number];
+// Runs on the web server, for /t/<code>. null: no such code, switched off, or the API is down.
+export async function resolveTrackedCode(code: string): Promise<{ code: string; path: string; counts: boolean } | null> {
+  try {
+    const res = await fetch(`${BASE}/track/codes/${encodeURIComponent(code)}`, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    return res.ok ? await res.json() : null;
+  } catch { return null; }
+}
+export async function sendVisit(code: string, device: string): Promise<void> {
+  await fetch(`${BASE}/track/visit`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, device }) });
+}
+export const markSeen = (token: string) => authPost<{ done: boolean }>('/track/seen', token, {});
+export interface TrackingCounts {
+  visits: number | null; signups: number; played: number;
+  // Came back within 7 (30) days, out of the members whose 7 (30) days are over.
+  back7: number; of7: number; back30: number; of30: number;
+}
+export interface TrackedLink { code: string; path: string; url: string | null }
+export interface TrackingCodeRow extends TrackedLink, TrackingCounts { name: string; type: TrackingType; landingPath: string; createdAt: string; off: boolean }
+export interface TrackingReport {
+  members: number; goals: { goal: number; left: number }[]; total: TrackingCounts; unknown: TrackingCounts;
+  byType: (TrackingCounts & { type: TrackingType; codes: number })[]; byCode: TrackingCodeRow[]; codes: number;
+}
+export interface TrackingArtwork { code: string; url: string; displayUrl: string; filename: string; svg: string }
+export const getTrackingReport = (token: string, type?: TrackingType) => authGet<TrackingReport>(`/track/admin/report${type ? `?type=${type}` : ''}`, token);
+export const createTrackingCode = (token: string, input: { name: string; type: TrackingType; landingPath: string }) => authPost<TrackedLink>('/track/admin/codes', token, input);
+export const turnOffTrackingCode = (token: string, code: string) => authPost<{ off: true }>(`/track/admin/codes/${code}/off`, token, {});
+export const getTrackingArtwork = (token: string, code: string) => authGet<TrackingArtwork>(`/track/admin/codes/${encodeURIComponent(code)}/artwork`, token);
