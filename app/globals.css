@@ -27892,6 +27892,7 @@ a.surv-mine--due { border-color: var(--sf-blaze); }
 /* signing up or in for a party, on a phone: the boxes and their words are a full thumb tall */
 .join-page--party .checkbox-label { min-height: 44px; font-size: 1rem; gap: 12px; }
 .join-page--party .checkbox-label input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; }
+.join-page--party .apply-signin-link { display: inline-block; padding: 14px 6px; }
 .join-page--party button[type='submit'] { width: 100%; min-height: 52px; }
 
 /* forms */
