@@ -27974,6 +27974,9 @@ a.surv-mine--due { border-color: var(--sf-blaze); }
 .ptv .ptv-lobby { display: grid; grid-template-columns: 1fr calc(var(--u) * 40); gap: calc(var(--u) * 4); align-items: center; padding: 0 calc(var(--u) * 2); }
 .ptv .ptv-lobby--one { grid-template-columns: 1fr; text-align: center; }
 .ptv-lobby h1 { font-size: calc(var(--u) * 6); line-height: 1.05; font-weight: 800; overflow-wrap: anywhere; }
+.ptv-lobby h1.is-long { font-size: calc(var(--u) * 3.8); }
+.ptv-lobby .ptv-names, .ptv-lobby .ptv-prize { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ptv-lobby .ptv-prize { -webkit-line-clamp: 3; }
 .ptv .ptv-lobby .ptv-big { margin-top: calc(var(--u) * 1.5); }
 .ptv-in { font-size: calc(var(--u) * 3); font-weight: 700; }
 .ptv .ptv-in { margin-top: calc(var(--u) * 2); }
@@ -28090,6 +28093,7 @@ button.party-big[aria-pressed='true'], button.party-big[aria-pressed='true']:hov
   .psign { padding: 0; break-inside: avoid; }
   .psign--letter { --k: 1in; }
   .psign--poster { --k: 2.85in; }
+  .psign--poster .party-qr { width: calc(var(--k) * 7); }
 }
 .party-wide { letter-spacing: 0; text-transform: none; }
 .party-in h1 { color: inherit; }

@@ -109,7 +109,7 @@ function Lobby({ party, token }: { party: Party; token: string }) {
   return (
     <main className={`ptv-lobby${open ? '' : ' ptv-lobby--one'}`}>
       <div>
-        <h1>{party.name}</h1>
+        <h1 className={party.name.length > 24 ? 'is-long' : undefined}>{party.name}</h1>
         <p className="ptv-big">{party.game.bigGame && 'The Big Game: '}{versus(party.game)}</p>
         <p className="ptv-mid">{startWords(party.game)}</p>
         <p className="ptv-in"><b>{party.guests.length}</b> {party.guests.length === 1 ? 'person is in' : 'people are in'}</p>
