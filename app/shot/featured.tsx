@@ -1,7 +1,8 @@
 'use client';
 
-// ONE REAL SHOT FROM TODAY'S GAMES, on the home page (2026-12-31): the number, his season with the
-// games that reached it lit, and what it pays. The whole block opens that dial on that number.
+// ONE REAL SHOT FROM TODAY'S GAMES, on the home page (2026-12-31): the game's name, the shot as a
+// question, his season with the games that reached it lit, and what it wins (the words:
+// featured-words.ts). The whole block opens that dial on that number, except "Pick someone else".
 //
 // It comes with GET /arena/open-today, which home already reads, so it adds no request. The API
 // picks the player (call-your-shot.service.ts `featured`: the next game to start, its biggest
@@ -15,6 +16,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { etTime, ShotPromo } from '../api';
 import { ShotDialArt } from '../play/shot-card';
+import { chartLabel, doneIt, question, SHOT_HOW, winWords } from './featured-words';
 import { teamTheme, themeVars } from '../stats/stats-data';
 
 export function FeaturedShot({ promo }: { promo: ShotPromo | null | undefined }) {
@@ -30,44 +32,44 @@ export function FeaturedShot({ promo }: { promo: ShotPromo | null | undefined })
   if (promo && !s && late) {
     return (
       <section className="pubhome-section" aria-labelledby="home-shot">
-        <Link href="/shot" className="hshot hshot--late">
+        <div className="hshot hshot--late">
           <div className="hshot-say">
-            <h2 id="home-shot" className="hshot-name">Call your shot</h2>
-            <span className="hshot-when">Pick a player and a number he’ll reach. The rarer it is, the more it pays.</span>
+            <h2 id="home-shot" className="hshot-name">Call Your Shot</h2>
+            <p className="hshot-how">{SHOT_HOW}</p>
           </div>
           <div className="hshot-proof">
             <span className="hshot-art"><ShotDialArt /></span>
-            <span className="pubhome-btn-ghost hshot-btn">Call a shot</span>
-            <span className="hshot-fine">{promo.aDay} free shots a day. A miss costs nothing.</span>
+            <Link href="/shot" className="pubhome-btn-ghost hshot-btn">Play Call Your Shot</Link>
+            <p className="hshot-fine">{promo.aDay} free shots a day. A miss costs nothing.</p>
           </div>
-        </Link>
+        </div>
       </section>
     );
   }
   if (!promo || !s) return null;
   const top = Math.max(...s.values, s.number) * 1.08;
-  const verb = s.words.slice(0, s.words.indexOf(` ${s.number} `));
+  const q = question(s, now);
   return (
     <section className="pubhome-section" aria-labelledby="home-shot">
-      <Link href={`/shot?event=${s.eventId}&who=${s.who}&stat=${s.stat}&n=${s.number}`} className={late ? 'hshot hshot--late' : 'hshot'} style={themeVars(teamTheme(s.team.colors))}>
+      <div className={late ? 'hshot hshot--late' : 'hshot'} style={themeVars(teamTheme(s.team.colors))}>
         <div className="hshot-say">
-          <h2 id="home-shot" className="hshot-name">{s.name} {verb}</h2>
-          <span className={s.number > 99 ? 'hshot-num hshot-num--3' : 'hshot-num'}><b>{s.number}</b><span>or more<br />{s.number === 1 ? s.one : s.noun}</span></span>
-          <span className="hshot-when">Today {s.home ? 'vs' : 'at'} {s.opponent}, <span className="hshot-time">{etTime(s.at, { zone: true })}</span></span>
+          <h2 id="home-shot" className="hshot-name">Call Your Shot</h2>
+          <p className="hshot-q">{q.before}<b>{q.number}</b>{q.after}</p>
+          <p className="hshot-when">{s.home ? 'vs' : 'at'} {s.opponent}, <span className="hshot-time">{etTime(s.at, { zone: true })}</span></p>
+          <p className="hshot-how">{SHOT_HOW}</p>
         </div>
         <div className="hshot-proof">
+          <p className="hshot-label">{chartLabel(s)}</p>
           <span className="shot-cols hshot-cols" aria-hidden="true">
             {s.values.map((v, i) => <i key={i} className={v >= s.number ? 'on' : undefined} style={{ height: `${Math.max(1.5, (v / top) * 100)}%` }} />)}
             <span className="shot-line" style={{ bottom: `${(s.number / top) * 100}%` }} />
           </span>
-          <span className="hshot-facts">
-            <span><b>{s.hits}</b> of {s.values.length} games</span>
-            <span className="hshot-pays">pays <b>{s.points}</b></span>
-          </span>
-          <span className="pubhome-btn-ghost hshot-btn">Call your shot</span>
-          <span className="hshot-fine">{promo.aDay} free shots a day. A miss costs nothing.</span>
+          <p className="hshot-facts"><span>{doneIt(s)}</span><b>{winWords(s.points)}</b></p>
+          {/* Opens the dial on this player, stat and number. Its tap area is the whole box (globals.css). */}
+          <Link href={`/shot?event=${s.eventId}&who=${s.who}&stat=${s.stat}&n=${s.number}`} className="pubhome-btn-ghost hshot-btn">Call this shot</Link>
+          <p className="hshot-fine">{promo.aDay} free shots a day. A miss costs nothing. <Link href="/shot" className="hshot-else">Pick someone else</Link></p>
         </div>
-      </Link>
+      </div>
     </section>
   );
 }
