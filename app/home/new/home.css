@@ -66,6 +66,7 @@
 .nh-art svg { width: 84px; height: 50px; }
 .nh-games b { font-size: 16px; font-weight: 800; line-height: 1.25; }
 .nh-games a > span:last-child { color: #B4BFD1; font-size: 14px; line-height: 1.3; }
+.nh-games strong { display: block; margin-top: 3px; color: #fff; font-weight: 700; }
 .nh .nh-soon { margin-top: 14px; color: #C3CCDB; font-size: 16px; }
 .nh .nh-soon--alone { padding: 24px var(--g) 0; margin: 0; }
 .nh-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

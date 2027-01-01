@@ -26,9 +26,9 @@ const COURT = (
 export const Top = () => (
   <section className="nh-hero">{COURT}<div>
     <h1><span>Don’t just watch sports.</span> Be part of the game.</h1>
-    <p>Free games you play on your phone while the real game is on.</p>
+    <p>Games you play on your phone while the real game is on.</p>
     <Link className="nh-btn" href={goTo(null, 'home-top', false)}>Join free</Link>
-    <small>Free to play. 18 or older.</small>
+    <small>Free to join. Some games cost points. 18 or older.</small>
   </div></section>
 );
 
@@ -115,25 +115,29 @@ export const First = ({ members }: { members: number | null }) => (
 
 // ---- the other games: open ones, then the ones whose next opening is known. `closed`: how far ahead
 // that opening may be. Each says what you do, closed or open, for someone who has never been here. A member sees what they can play today; a visitor sees the week's games. ----
-interface Tile { key: string; name: string; words: string; href: string; art: ReactNode }
+// `cost`: "Free" only on a game that is; a price is the API's own number, never typed here.
+interface Tile { key: string; name: string; words: string; cost: string; opens?: string; href: string; art: ReactNode }
+const points = (each: string, min?: number, max = min) => (min === undefined || max === undefined ? 'Costs points'
+  : max === 0 ? 'Free' : `${min === max ? '' : `${min.toLocaleString('en-US')} to `}${max.toLocaleString('en-US')} ${max === 1 ? 'point' : 'points'} ${each}`);
 export function gameTiles(open: OpenToday | null, now: Date, signedIn: boolean, closed: 'today' | 'week'): Tile[] {
   if (!open) return [];
   const go = (path: string) => goTo(path, 'home-games', signedIn);
   const on: Tile[] = []; const later: Tile[] = [];
   const shot = open.callYourShot;
-  if (shot && (shot.open > 0 || shot.pending)) on.push({ key: 'shot', name: 'Call Your Shot', words: SHOT_TILE, href: '/shot', art: <ShotDialArt /> });
-  if (open.survivor?.state === 'open') on.push({ key: 'survivor', name: 'Survivor', words: 'Pick a college team to win each week. Lose and you’re out.', href: '/survivor', art: <ComingArt k="survivor" /> });
-  if (open.clashWeek) on.push({ key: 'clash', name: 'Bureau Clash', words: 'Join your city. Points you earn help it beat the others.', href: go('/arena/clash'), art: <ComingArt k="clash" /> });
-  for (const [key, name, words, slug] of [
-    ['predictions', 'Who Wins?', 'Pick a winner.', 'who-wins'], ['pickem', 'Pick’em', 'Pick who wins each game. Most right wins.', 'pickem'], ['oracle', 'Beat the Oracle', 'Our Oracle picks a winner. Is it right?', 'oracle'],
-    ['squares', 'Score Squares', 'Claim a square. It wins if it matches the final score’s last digits.', 'squares'], ['bingo', 'Nightly Draw', 'Bingo with numbers. Your first card is free.', 'nightly-draw'],
+  if (shot && (shot.open > 0 || shot.pending)) on.push({ key: 'shot', name: 'Call Your Shot', words: SHOT_TILE, cost: 'Free', href: '/shot', art: <ShotDialArt /> });
+  if (open.survivor?.state === 'open') on.push({ key: 'survivor', name: 'Survivor', words: 'Pick a college team to win each week. Lose and you’re out.', cost: 'Free', href: '/survivor', art: <ComingArt k="survivor" /> });
+  if (open.clashWeek) on.push({ key: 'clash', name: 'Bureau Clash', words: 'Join your city. Points you earn help it beat the others.', cost: 'Free', href: go('/arena/clash'), art: <ComingArt k="clash" /> });
+  const stake = open.games?.predictions?.stake;
+  for (const [key, name, words, slug, cost] of [
+    ['predictions', 'Who Wins?', 'Pick a winner.', 'who-wins', points('a pick', stake?.min, stake?.max)], ['pickem', 'Pick’em', 'Pick who wins each game. Most right wins.', 'pickem', 'Free'], ['oracle', 'Beat the Oracle', 'Our Oracle picks a winner. Is it right?', 'oracle', 'Free'],
+    ['squares', 'Score Squares', 'Claim a square. It wins if it matches the final score’s last digits.', 'squares', points('a square', open.games?.squares?.squareCost)], ['bingo', 'Nightly Draw', 'Bingo with numbers. Fill a line to win points.', 'nightly-draw', 'First card free'],
   ] as const) {
     const g = open.games?.[key]; const art = <GameArt game={key} />;
-    if (g ? g.state === 'open' : open[key]) on.push({ key, name, words, href: go(gamePath(key, open)), art });
+    if (g ? g.state === 'open' : open[key]) on.push({ key, name, words, cost, href: go(gamePath(key, open)), art });
     else if (g?.state === 'closed' && g.nextOpensAt && Date.parse(g.nextOpensAt) > now.getTime()) {
       const today = etDateKey(g.nextOpensAt) === etDateKey(now.toISOString());
       if (closed === 'today' && !today) continue;
-      later.push({ key, name, words: `${words} Opens ${today ? 'today' : etDateTime(g.nextOpensAt, { weekday: 'short' })}, ${clock(g.nextOpensAt)}`, href: `/play/game/${slug}`, art });
+      later.push({ key, name, words, cost, opens: `Opens ${today ? 'today' : etDateTime(g.nextOpensAt, { weekday: 'short' })}, ${clock(g.nextOpensAt)}`, href: `/play/game/${slug}`, art });
     }
   }
   return [...on, ...later];
@@ -144,7 +148,7 @@ export function Games({ title, tiles, soon }: { title: string; tiles: Tile[]; so
   return (
     <section className="nh-sec" aria-labelledby="nh-games">
       <h2 id="nh-games">{title}</h2>
-      <ul className="nh-games">{tiles.map((t) => <li key={t.key}><Link href={t.href}><span className="nh-art">{t.art}</span><b>{t.name}</b><span>{t.words}</span></Link></li>)}</ul>
+      <ul className="nh-games">{tiles.map((t) => <li key={t.key}><Link href={t.href}><span className="nh-art">{t.art}</span><b>{t.name}</b><span>{t.words}<strong>{t.cost}</strong>{t.opens}</span></Link></li>)}</ul>
       {soon && <p className="nh-soon"><span className="nh-tag">Coming soon</span>{soon}</p>}
     </section>
   );
@@ -189,7 +193,7 @@ export function SignedOut({ read: { home, open, bracket, at } }: { read: HomeRea
       <Top />
       {home.partyFirst ? <>{party}{bingo}{spot}</> : <>{bingo}{spot}{party}</>}
       <First members={home.members} />
-      <Games title="More free games" tiles={gameTiles(open, new Date(at), false, 'week')} soon={soonLine(bracket)} />
+      <Games title="More games" tiles={gameTiles(open, new Date(at), false, 'week')} soon={soonLine(bracket)} />
       <Scores scores={home.scores} />
       <Bottom />
     </main>
