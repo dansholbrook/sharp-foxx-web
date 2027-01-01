@@ -1,5 +1,8 @@
 // The words and small sums a party's pages share. Say "Big Game", and never money or betting.
-import { etDateTime, Party, PartyBoard, PartyGameFacts, PartyGuest, PartyWinner } from '../api';
+import { etDateTime, Party, PartyBoard, PartyGameFacts, PartyGuest, PartyWinner, PartyWinnerKey } from '../api';
+
+export const SITE = 'Play free at sharpfoxx.com';
+export const WON_AT: Record<PartyWinnerKey, string> = { q1: '1st quarter', half: 'Halftime', q3: '3rd quarter', final: 'Final' };
 
 export const versus = (g: PartyGameFacts): string => `${g.away} ${g.neutral ? 'vs' : 'at'} ${g.home}`;
 export const startWords = (g: { scheduledAt: string; startTimeTba: boolean }): string => (g.startTimeTba
@@ -49,8 +52,15 @@ export interface Row { no: number; name: string; place: number | null; note: str
 export function bingoRows(p: Party): Row[] {
   const place = new Map(p.bingoPlaces.map((x) => [x.no, x.place]));
   return p.guests.filter((g) => g.card !== 'none').map((g) => ({ no: g.no, name: g.name, place: place.get(g.no) ?? null,
-    note: g.card === 'done' ? `${g.bingo ? 'Bingo! ' : ''}${g.filled} of 24` : g.card === 'checking' ? 'Checking the card' : 'Card in' }))
+    note: g.filled !== null ? `${g.bingo ? (p.bingoLive ? 'Five in a row, ' : 'Bingo! ') : ''}${g.filled} of 24` : g.card === 'checking' ? 'Checking the card' : 'Card in' }))
     .sort((a, b) => (a.place ?? 1e9) - (b.place ?? 1e9) || a.no - b.no);
+}
+// Where the live cards stand, said once.
+export function liveWords(l: NonNullable<Party['bingoLive']>): string {
+  const at = l.lastUpdateAt ? etDateTime(l.lastUpdateAt, { hour: 'numeric', minute: '2-digit', zone: true }) : null;
+  if (l.status === 'paused') return `Live stats are paused${at ? ` since ${at}` : ''}. Cards catch up when they come back.`;
+  if (l.status === 'game-over') return 'Game over. Checking the cards against the final box score.';
+  return 'Live, not final. The final box score decides.';
 }
 export function squaresRows(p: Party): Row[] {
   const place = new Map(p.squaresPlaces.map((x) => [x.no, x.place]));

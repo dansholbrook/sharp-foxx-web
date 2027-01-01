@@ -14,7 +14,7 @@ import { startName, startWords, versus } from './party-words';
 
 const LEAGUES = [['nfl', 'NFL'], ['nba', 'NBA'], ['cbb', 'College basketball']] as const;
 const WINNER: Record<PartyWinnerKey, string> = { q1: 'End of the 1st quarter', half: 'Halftime', q3: 'End of the 3rd quarter', final: 'Final score' };
-const SHOWN = 8;
+const SHOWN = 3;
 
 export default function PartiesPage() {
   const { token } = useAuth(); const router = useRouter();
@@ -62,8 +62,11 @@ function NewPartyForm({ token, games }: { token: string; games: PartyGameChoice[
 
   const game = games.find((g) => g.eventId === eventId) ?? null;
   const words = find.trim().toLowerCase();
-  const list = games.filter((g) => g.league === league && (!words || `${g.away} ${g.home}`.toLowerCase().includes(words)));
-  const shown = more ? list.slice(0, 100) : list.slice(0, SHOWN);
+  const big = games.find((g) => g.bigGame) ?? null;             // listed once both teams are known
+  const list = games.filter((g) => g !== big && g.league === league && (!more || !words || `${g.away} ${g.home}`.toLowerCase().includes(words)));
+  const next = list.slice(0, SHOWN);
+  const shown = more ? list.slice(0, 100) : game && game !== big && game.league === league && !next.includes(game) ? [game, ...next.slice(0, SHOWN - 1)] : next;
+  const pick = (id: string) => { setEventId(id); setMore(false); setFind(''); };
   const canBingo = game?.bingo !== false; const withBingo = bingo && canBingo;
   const winners = (game?.winners ?? []).filter((k) => !off.has(k)); const n = Number(limit);
 
@@ -85,18 +88,25 @@ function NewPartyForm({ token, games }: { token: string; games: PartyGameChoice[
       <form className="party-form" onSubmit={(e) => void make(e)} noValidate>
         <div className="party-field"><label htmlFor="pname">Party name</label><input id="pname" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Big Game at Dana’s" autoComplete="off" /></div>
         <fieldset><legend>Game</legend>
+          {big && <button type="button" className="party-big" aria-pressed={eventId === big.eventId} onClick={() => pick(big.eventId)}><b>The Big Game</b><span>{versus(big)}</span><span>{startWords(big)}</span></button>}
           {leagues.length > 1 && <div className="party-tabs">{leagues.map(([k, label]) => <button key={k} type="button" aria-pressed={league === k} onClick={() => { setLeague(k); setMore(false); setFind(''); }}>{label}</button>)}</div>}
-          {games.filter((g) => g.league === league).length > SHOWN && <input className="party-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a team" aria-label="Find a team" />}
+          {more && <input className="party-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a team" aria-label="Find a team" />}
           <div className="party-games">{shown.map((g) => (
-            <label key={g.eventId} className="party-choice"><input type="radio" name="game" checked={eventId === g.eventId} onChange={() => setEventId(g.eventId)} />
-              <span><b>{g.bigGame ? `The Big Game: ${versus(g)}` : versus(g)}</b><span>{startWords(g)}</span></span></label>))}
+            <label key={g.eventId} className="party-choice"><input type="radio" name="game" checked={eventId === g.eventId} onChange={() => pick(g.eventId)} />
+              <span><b>{versus(g)}</b><span>{startWords(g)}</span></span></label>))}
             {shown.length === 0 && <p className="pubhome-muted">No games match.</p>}</div>
-          {list.length > shown.length && !more && <button type="button" className="surv-link" onClick={() => setMore(true)}>Show more games</button>}
+          {!more && list.length > shown.length && <button type="button" className="surv-link" onClick={() => setMore(true)}>See all {list.length} games</button>}
+          {more && list.length > shown.length && <p className="pubhome-muted">Showing the next {shown.length}. Find a team to see more.</p>}
         </fieldset>
         <fieldset><legend>What you’ll play</legend>
-          <label className="party-choice"><input type="checkbox" checked={withBingo} disabled={!canBingo} onChange={(e) => setBingo(e.target.checked)} /><span><b>Bingo</b><span>{canBingo ? 'Everyone gets a card of things that can happen in the game.' : 'NFL bingo isn’t open yet.'}</span></span></label>
-          <label className="party-choice"><input type="checkbox" checked={squares} onChange={(e) => setSquares(e.target.checked)} /><span><b>Squares</b><span>A 10 by 10 board. The last digit of each team’s score picks the winning square.</span></span></label>
+          <div className="party-two">
+          <label className="party-choice"><input type="checkbox" checked={withBingo} disabled={!canBingo} onChange={(e) => setBingo(e.target.checked)} /><span><b>Bingo</b><span>{canBingo ? 'A card each.' : 'NFL bingo isn’t open yet.'}</span></span></label>
+          <label className="party-choice"><input type="checkbox" checked={squares} onChange={(e) => setSquares(e.target.checked)} /><span><b>Squares</b><span>One 10 by 10 board.</span></span></label></div>
         </fieldset>
+        <div className="party-field"><label htmlFor="pprize">Your prize (optional)</label><input id="pprize" value={prize} maxLength={140} onChange={(e) => setPrize(e.target.value)} placeholder="Winner gets the big TV seat" autoComplete="off" />
+          <p>Guests see it as the host’s prize. It’s yours to give: SharpFoxx never collects, holds or hands out anything. No money, please.</p></div>
+        <details className="party-rules party-more"><summary>More choices</summary>
+          <p className="party-sum">{[squares && `A square wins at ${winners.length === (game?.winners ?? winners).length && winners.length > 2 ? 'every quarter but the 4th, and the final' : winners.map((k) => WINNER[k].toLowerCase()).join(', ') || 'the times you choose'}`, squares && `up to ${limit || 0} each`, plays ? 'you’re playing' : 'you’re hosting, not playing'].filter(Boolean).join('; ')}.</p>
         {squares && (
           <>
             <fieldset><legend>When a square wins</legend>
@@ -107,9 +117,8 @@ function NewPartyForm({ token, games }: { token: string; games: PartyGameChoice[
               <p>From 1 to 100. You can change it until {game ? startName(game) : 'the game starts'}.</p></div>
           </>
         )}
-        <div className="party-field"><label htmlFor="pprize">Your prize (optional)</label><input id="pprize" value={prize} maxLength={140} onChange={(e) => setPrize(e.target.value)} placeholder="Winner gets the big TV seat" autoComplete="off" />
-          <p>Guests see it as the host’s prize. It’s yours to give: SharpFoxx never collects, holds or hands out anything. No money, please.</p></div>
         <label className="party-choice"><input type="checkbox" checked={plays} onChange={(e) => setPlays(e.target.checked)} /><span><b>I’m playing too</b><span>Turn this off if you’re hosting for a bar or restaurant.</span></span></label>
+        </details>
         {error && <p className="error" role="alert">{fanError(error)}</p>}
         <button type="submit" className="pubhome-btn-primary-lg party-wide" disabled={busy}>{busy ? 'Making your party…' : 'Make the party'}</button>
       </form>

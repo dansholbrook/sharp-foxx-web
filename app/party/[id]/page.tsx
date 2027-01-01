@@ -2,7 +2,7 @@
 
 // /party/<id> -- ONE PARTY (2027-01-01), for its host and guests; anyone else gets a 404 from the
 // API. Everything comes from one read (GET /parties/:id), and every tap answers with the same.
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { claimPartySquare, getPartyCard, Party, quickPartySquares, releasePartySquare } from '../../api';
@@ -12,16 +12,22 @@ import { fanError } from '../../fan-error';
 import { loginHrefHere } from '../../safe-next';
 import { Board } from '../board';
 import { HostTools, InviteCard } from '../host-tools';
-import { bingoRows, people, periodWords, Row, scoreAge, squaresRows, squaresWord, startName, startWords, versus, winnerName } from '../party-words';
+import { MiniCard } from '../mini-card';
+import { bingoRows, liveWords, people, periodWords, Row, scoreAge, squaresRows, squaresWord, startName, startWords, versus, winnerName } from '../party-words';
 import { useParty } from '../use-party';
 
 const FEW = 10;
+type Part = 'squares' | 'bingo' | 'prize';
 
 export default function PartyPage({ params }: { params: { id: string } }) {
   const { token } = useAuth(); const router = useRouter(); const { runGated } = useAgeGate();
   const { party, failed, now, run, load } = useParty(token, params.id);
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   useEffect(() => { if (!token) router.replace(loginHrefHere()); }, [token, router]);
+  // Squares still to pick: the board comes first. Settled as the page opens, and again only when
+  // the game starts or ends, so nothing moves under a thumb as the last square is claimed.
+  const order = useMemo<Part[]>(() => (!party || party.state !== 'open' || (party.squares && (party.me?.left ?? 0) > 0) ? ['squares', 'bingo', 'prize'] : ['prize', 'bingo', 'squares']),
+    [party?.id, party?.state]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!token) return null;
   // True when it worked. A refusal also refreshes the party: the square or the game has moved on.
   async function act(ask: () => Promise<Party>): Promise<boolean> {
@@ -30,6 +36,14 @@ export default function PartyPage({ params }: { params: { id: string } }) {
     catch (e) { if (!(e instanceof AgeGateDeclinedError)) setError(e instanceof Error ? e.message : String(e)); await load(); return false; }
     finally { setBusy(false); }
   }
+  const parts: Record<Part, ReactNode> = {
+    squares: party?.squares && <Squares key="squares" party={party} token={token} busy={busy} act={act} />,
+    bingo: party?.bingo && <Bingo key="bingo" party={party} busy={busy} onCard={() => void act(() => getPartyCard(token, party.id)).then((ok) => { if (ok) router.push(`/arena/square-bingo/${party.game.eventId}`); })} />,
+    prize: party?.prize && (
+      <section key="prize" className="party-prize" aria-label="Host’s prize"><h2>Host’s prize</h2><p>{party.prize}</p>
+        <small>From the host. SharpFoxx doesn’t collect, hold or hand out anything.</small></section>
+    ),
+  };
   return (
     <div className="pubhome play surv party">
       <main className="pubhome-main party-main">
@@ -46,23 +60,27 @@ export default function PartyPage({ params }: { params: { id: string } }) {
               {party.closed && <p className="party-note">This party is closed to new guests.</p>}
             </header>
             <ScoreCard party={party} now={now} />
-            {party.prize && (
-              <section className="party-prize" aria-label="Host’s prize"><h2>Host’s prize</h2><p>{party.prize}</p>
-                <small>From the host. SharpFoxx doesn’t collect, hold or hand out anything.</small></section>
-            )}
             {party.host && party.state === 'open' && !party.closed && <InviteCard party={party} token={token} />}
             {error && <p className="error party-error" role="alert">{fanError(error)}</p>}
-            {party.me?.late && party.state !== 'over' && <p className="party-note">You joined after {startName(party.game)}, so you’re watching this one. Cheer for somebody.</p>}
-            {/* Once it starts, who is winning comes first. */}
-            {party.squares && party.state !== 'open' && <Squares party={party} token={token} busy={busy} act={act} />}
-            {party.bingo && <Bingo party={party} busy={busy} onCard={() => void act(() => getPartyCard(token, party.id)).then((ok) => { if (ok) router.push(`/arena/square-bingo/${party.game.eventId}`); })} />}
-            {party.squares && party.state === 'open' && <Squares party={party} token={token} busy={busy} act={act} />}
+            {party.me?.late && <NextGame party={party} />}
+            {order.map((k) => parts[k])}
             <WhosIn party={party} />
             {party.host && <HostTools party={party} token={token} busy={busy} act={act} />}
           </>
         )}
       </main>
     </div>
+  );
+}
+
+// Too late to play this one: watch it, and here is one they can play.
+function NextGame({ party }: { party: Party }) {
+  const n = party.next;
+  return (
+    <section className="party-card party-next"><h2>{party.state === 'over' ? 'Play the next one' : 'You’re in time to watch'}</h2>
+      {party.state !== 'over' && <p>You joined after {startName(party.game)}, so you have no card or squares in this game. The board and the winners are below.</p>}
+      {n ? <><p>Next game you can play: <b>{versus(n)}</b>, {startWords(n)}.</p><Link href={`/arena/square-bingo/${n.eventId}`} className="pubhome-btn-primary-lg party-wide">Get a free bingo card</Link></>
+        : <Link href="/play" className="pubhome-btn-primary-lg party-wide">See what else you can play</Link>}</section>
   );
 }
 
@@ -88,16 +106,22 @@ function Places({ rows, me, empty }: { rows: Row[]; me: number | null; empty: st
 }
 
 function Bingo({ party, busy, onCard }: { party: Party; busy: boolean; onCard: () => void }) {
-  const { me, game, state } = party;
+  const { me, game, state, bingoLive } = party; const mine = party.guests.find((g) => g.no === me?.no); const rows = bingoRows(party);
   return (
     <section className="pubhome-section" aria-labelledby="pbingo">
       <h2 id="pbingo" className="pubhome-section-title">Bingo</h2>
-      {me?.card && <div className="party-go"><p>Your card is in.</p><Link href={`/arena/square-bingo/${game.eventId}`} className="pubhome-btn-primary-lg">See my card</Link></div>}
+      {me?.card && mine?.lit != null && (
+        <div className="party-card party-mycard"><MiniCard lit={mine.lit} label={`Your card: ${mine.filled} of 24 squares`} />
+          <div><p className="party-mycard__n"><b>{mine.filled}</b> of 24{bingoLive ? ' so far' : ''}</p>{mine.bingo && <p className="party-mycard__five">{bingoLive ? 'Five in a row so far!' : 'Bingo!'}</p>}
+            <Link href={`/arena/square-bingo/${game.eventId}`} className="pubhome-btn-primary-lg">See my card</Link></div></div>
+      )}
+      {me?.card && mine?.lit == null && <div className="party-go"><p>Your card is in.</p><Link href={`/arena/square-bingo/${game.eventId}`} className="pubhome-btn-primary-lg">See my card</Link></div>}
       {me && !me.card && state === 'open' && <div className="party-go"><p>{game.startTimeTba ? 'Cards open once the start time is set.' : 'You don’t have a card yet.'}</p>
         {!game.startTimeTba && <button type="button" className="pubhome-btn-primary-lg" disabled={busy} onClick={onCard}>{busy ? 'Dealing…' : 'Get my card'}</button>}</div>}
-      <p className="surv-fine">Cards are marked from the final box score, after the game. Most squares wins; five in a row beats any count. Guests who are level share the place.</p>
-      <h3 className="party-h3">Standings</h3>
-      <Places rows={bingoRows(party)} me={me?.no ?? null} empty="No cards yet." />
+      {bingoLive ? <p className="surv-fine">{liveWords(bingoLive)} A card can also lose a square if yards are lost.</p>
+        : <p className="surv-fine">The final box score decides. Most squares wins; five in a row beats any count. Guests who are level share the place.</p>}
+      {rows.some((r) => r.place !== null) ? <><h3 className="party-h3">{bingoLive ? 'Leaders so far' : 'Standings'}</h3><Places rows={rows} me={me?.no ?? null} empty="" /></>
+        : <p className="surv-fine">{rows.length} {rows.length === 1 ? 'card is' : 'cards are'} {state === 'over' ? 'being checked' : 'in'}.</p>}
     </section>
   );
 }
@@ -144,13 +168,11 @@ function Winners({ party }: { party: Party }) {
   );
 }
 
+// A count that opens. The names are long in a bar.
 function WhosIn({ party }: { party: Party }) {
-  const [all, setAll] = useState(false); const n = party.guests.length; const shown = all ? party.guests : party.guests.slice(0, FEW);
   return (
-    <section className="pubhome-section" aria-labelledby="pin"><h2 id="pin" className="pubhome-section-title">Who’s in</h2>
-      <p className="surv-count"><b>{n}</b> {n === 1 ? 'person' : 'people'}</p>
-      <ul className="surv-rows">{shown.map((g) => (<li key={g.no}><span><b>{g.name}{g.no === party.me?.no && ' (you)'}</b></span>
-        <span className="surv-mark">{[g.host && 'Host', g.late && 'Watching', party.squares && g.squares > 0 && squaresWord(g.squares)].filter(Boolean).join(' · ')}</span></li>))}</ul>
-      {n > shown.length && <button type="button" className="surv-link" onClick={() => setAll(true)}>Show all {people(n)}</button>}</section>
+    <details className="party-rules party-whos"><summary>Who’s in: {people(party.guests.length)}</summary>
+      <ul className="surv-rows">{party.guests.map((g) => (<li key={g.no}><span><b>{g.name}{g.no === party.me?.no && ' (you)'}</b></span>
+        <span className="surv-mark">{[g.host && 'Host', g.late && 'Watching', party.squares && g.squares > 0 && squaresWord(g.squares)].filter(Boolean).join(' · ')}</span></li>))}</ul></details>
   );
 }

@@ -5590,18 +5590,20 @@ export interface PartyWinner {
   key: PartyWinnerKey; label: string; state: 'upcoming' | 'unofficial' | 'waiting' | 'official'; score: { home: number; away: number } | null;
   boards: { board: number; cell: number; member: number | null; why: 'removed' | 'nobody' | null }[];
 }
-export interface PartyGuest { no: number; name: string; host: boolean; late: boolean; squares: number; wins: number; card: 'none' | 'in' | 'checking' | 'done'; filled: number | null; bingo: boolean }
+export interface PartyGuest { no: number; name: string; host: boolean; late: boolean; squares: number; wins: number; card: 'none' | 'in' | 'checking' | 'done'; filled: number | null; bingo: boolean; lit: number | null }   // filled, bingo and lit are so far while bingoLive is set
 // cells: 100, row by row; a guest's number, 0 for a removed guest, null for an open square. Rows are the home team.
 export interface PartyBoard { no: number; homeDigits: number[] | null; awayDigits: number[] | null; cells: (number | null)[]; dealt: number[]; open: number }
 export interface Party {
   id: string; name: string; prize: string | null; state: 'open' | 'playing' | 'over' | 'off'; closed: boolean; bingo: boolean; squares: boolean;
   game: PartyGame; squareLimit: number; winners: PartyWinner[]; boards: PartyBoard[]; guests: PartyGuest[];
+  bingoLive: { status: SquareBingoLiveStatus; stall: 'frozen' | 'silent' | null; lastUpdateAt: string | null } | null;
   bingoPlaces: { no: number; place: number }[]; squaresPlaces: { no: number; place: number }[];
+  next: (PartyGameFacts & { eventId: string }) | null;      // for someone who came too late to play
   me: { no: number; late: boolean; left: number; card: boolean } | null;
   host: { path: string; url: string | null; offerBoard: boolean; full: boolean } | null;
   now: string;
 }
-export interface PartyInvite { name: string; bingo: boolean; squares: boolean; closed: boolean; started: boolean; game: PartyGameFacts }
+export interface PartyInvite { name: string; host: string | null; bingo: boolean; squares: boolean; closed: boolean; started: boolean; game: PartyGameFacts }
 export interface MyParty { id: string; name: string; host: boolean; closed: boolean; home: string; away: string; scheduledAt: string; startTimeTba: boolean; status: PartyGame['status'] }
 export interface NewParty { name: string; eventId: string; bingo: boolean; squares: boolean; winners: PartyWinnerKey[]; squareLimit: number; hostPlays: boolean; prize: string }
 export const getPartiesOn = () => authGet<{ enabled: boolean }>('/parties/status', null).then((r) => r.enabled).catch(() => false);
@@ -5620,6 +5622,12 @@ export const addPartyBoard = (token: string, id: string) => authPost<Party>(`/pa
 export const resetPartyLink = (token: string, id: string) => authPost<Party>(`/parties/${id}/link`, token, {});
 export const removePartyGuest = (token: string, id: string, no: number) => authDeleteJson<Party>(`/parties/${id}/guests/${no}`, token);
 export const closeParty = (token: string, id: string) => authPost<Party>(`/parties/${id}/close`, token, {});
+// Admin (/tracking): every party with its host, guests and new members. Totals count people, each once.
+export interface PartyReport {
+  total: { parties: number; hosts: number; guests: number; people: number; newSignups: number; otherCode: number };
+  parties: { id: string; name: string; host: string; away: string; home: string; scheduledAt: string; bingo: boolean; squares: boolean; closed: boolean; guests: number; newSignups: number }[];
+}
+export const getPartyReport = (token: string) => authGet<PartyReport>('/parties/admin/report', token);
 export const getPartyQr = (token: string, id: string) => authGet<{ url: string; size: number; path: string }>(`/parties/${id}/qr`, token);
 
 // ============================================================================

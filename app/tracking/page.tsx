@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import {
-  createTrackingCode, getTrackingReport, TrackedLink, TRACKING_TYPES, TrackingCodeRow, TrackingCounts, TrackingReport, TrackingType, turnOffTrackingCode,
+  createTrackingCode, etDateTime, getPartyReport, getTrackingReport, PartyReport, TrackedLink, TRACKING_TYPES, TrackingCodeRow, TrackingCounts, TrackingReport, TrackingType, turnOffTrackingCode,
 } from '../api';
 import { useAuth } from '../auth-context';
 import { AccessDenied } from '../nav';
@@ -26,9 +26,11 @@ export default function TrackingPage() {
   const { token, user } = useAuth();
   const allowed = canAccess(user?.roles ?? [], pathname);
   const [report, setReport] = useState<TrackingReport | null>(null);
+  const [parties, setParties] = useState<PartyReport | null>(null);      // null while parties are off (404)
   const [type, setType] = useState<TrackingType | ''>('');
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => { if (token && allowed) getPartyReport(token).then(setParties, () => setParties(null)); }, [token, allowed]);
   const load = useCallback(async () => {
     if (!token || !allowed) return;
     try { setReport(await getTrackingReport(token, type || undefined)); setError(null); } catch (e) { setError(e instanceof Error ? e.message : 'Failed to load'); }
@@ -60,6 +62,7 @@ export default function TrackingPage() {
             <li><p className="trk-name"><b>Unknown</b> <span className="muted">no code, or joined before codes</span></p><Numbers c={report.unknown} /></li>
             <li className="trk-total"><p className="trk-name"><b>Total</b></p><Numbers c={report.total} /></li>
           </ul>
+          {parties && <Parties report={parties} />}
           <div className="trk-head">
             <h2>By code</h2>
             <select aria-label="Show one type" value={type} onChange={(e) => setType(e.target.value as TrackingType | '')}>
@@ -86,6 +89,28 @@ export default function TrackingPage() {
         </>
       )}
     </main>
+  );
+}
+
+function Parties({ report: { total, parties } }: { report: PartyReport }) {
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <h2>Parties</h2>
+      <ul className="trk-rows">
+        <li className="trk-total"><p className="trk-name"><b>All parties</b> <span className="muted">{n(total.people)} {total.people === 1 ? 'person' : 'people'} in all, each counted once</span></p>
+          <dl className="trk-nums trk-nums--4">
+            <div><dt>Parties</dt><dd>{n(total.parties)}</dd></div><div><dt>Hosts</dt><dd>{n(total.hosts)}</dd></div>
+            <div><dt>Guests</dt><dd>{n(total.guests)}</dd></div><div><dt>New sign-ups</dt><dd>{n(total.newSignups)}</dd></div>
+          </dl></li>
+        {parties.slice(0, all ? parties.length : 10).map((p) => (
+          <li key={p.id}><p className="trk-name"><b>{p.name}</b> <span className="muted">{p.away} at {p.home}, {etDateTime(p.scheduledAt, { month: 'short', day: 'numeric' })}{p.closed ? ' · closed' : ''}</span></p>
+            <dl className="trk-nums trk-nums--4"><div className="trk-wide"><dt>Host</dt><dd>{p.host}</dd></div><div><dt>Guests</dt><dd>{n(p.guests)}</dd></div><div><dt>New sign-ups</dt><dd>{n(p.newSignups)}</dd></div></dl></li>
+        ))}
+      </ul>
+      {!all && parties.length > 10 && <button type="button" onClick={() => setAll(true)}>Show {n(parties.length)} parties</button>}
+      <p className="muted">A guest counts whatever link first brought them here. A new sign-up is a guest at their first party who made their account for it, in the hour before or from a party’s link, and counts at that party only. {total.otherCode > 0 && `${n(total.otherCode)} of them first used another code, so “By type” credits that code.`}</p>
+    </>
   );
 }
 

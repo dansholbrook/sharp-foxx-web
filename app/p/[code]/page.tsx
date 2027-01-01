@@ -1,7 +1,7 @@
 'use client';
 
 // /p/<code> -- WHAT A PARTY'S LINK OPENS (2027-01-01), behind GAME_PARTIES_ENABLED (off: 404). The
-// party's name and its game, and one button. Who is in it is for members only.
+// party's name, its game, who is asking, and one button. Who is in it is for members only.
 //
 // UNDER A MINUTE ON A PHONE: signed in, the button joins. A new guest's button goes to the short
 // sign-up (join/page.tsx forParty) and back here, where the tap they already made lets them in.
@@ -52,11 +52,11 @@ export default function PartyLinkPage({ params }: { params: { code: string } }) 
         {!/^404/.test(failed) && <button type="button" className="pubhome-btn-ghost" onClick={load}>Try again</button>}</>)}
       {invite && (
         <>
-          <p className="party-kicker">You’re invited</p>
+          <p className="party-kicker">{invite.host ? `${invite.host} invited you` : 'You’re invited'}</p>
           <h1>{invite.name}</h1>
           <p className="party-in-game">{invite.game.bigGame && <b>The Big Game. </b>}{versus(invite.game)}</p>
           <p className="party-in-when">{startWords(invite.game)}</p>
-          <p className="party-in-play">{playsWords(invite)}, free.{invite.started && !invite.closed ? ` The game has started, so you can watch the board but not play.` : ` Join before ${startName(invite.game)} to play.`}</p>
+          <p className="party-in-play">{playsWords(invite)}, free.{invite.started && !invite.closed ? ` The game has started, so you can watch this one, then play the next.` : ` Join before ${startName(invite.game)} to play.`}</p>
           {error && <p className="error" role="alert">{fanError(error)}</p>}
           {invite.closed && <p className="party-note">This party is closed to new guests.{token ? '' : ' If you’re already in it, log in.'}</p>}
           {token

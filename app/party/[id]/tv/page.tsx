@@ -1,9 +1,16 @@
 'use client';
 
-// /party/<id>/tv -- THE BIG SCREEN, for a living room or the far end of a bar. No header, nothing to
-// tap once it is full screen, and nothing small: every size is a share of the screen's width. Before the
-// game, the code to scan. During it, the score, who is winning and the board. With more than one
-// board they take turns. A guest may open it too, without the code.
+// /party/<id>/tv -- THE BIG SCREEN, for a living room or the far end of a bar. No header, and nothing
+// small: every size is a share of the screen. The buttons go away when the mouse is still.
+//
+//   BEFORE   the code to scan, and how many are in.
+//   DURING   the score, who is winning, and the board. Each board and the live bingo leaders take
+//            turns. A small code stays up for whoever just walked in.
+//   A MOMENT when a quarter, halftime or the final goes official, its winner fills the screen for
+//            ten seconds. Only what happens while this screen is open: opening it late replays nothing.
+//   AFTER    the winners, and how the bingo cards finished.
+//
+// A guest may open it too, without the code: only the host is sent the link.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,18 +18,23 @@ import type { Party, PartyWinner } from '../../../api';
 import { useAuth } from '../../../auth-context';
 import { fanError } from '../../../fan-error';
 import { loginHrefHere } from '../../../safe-next';
+import { WordmarkText } from '../../../wordmark';
 import { Board } from '../../board';
 import { useShareUrl } from '../../host-tools';
-import { bingoRows, people, periodWords, playsWords, scoreAge, spokenLink, squaresRows, startWords, versus, winnerName } from '../../party-words';
+import { MiniCard } from '../../mini-card';
+import { bingoRows, liveWords, people, periodWords, playsWords, scoreAge, SITE, spokenLink, startWords, versus, winnerName, WON_AT } from '../../party-words';
 import { QrCode, useQr } from '../../qr';
 import { useParty } from '../../use-party';
 
 const TURN_MS = 12_000;
+const MOMENT_MS = 10_000;
+const STILL_MS = 3_000;
 
 export default function PartyTv({ params }: { params: { id: string } }) {
   const { token } = useAuth(); const router = useRouter(); const { party, failed, now } = useParty(token, params.id);
   useEffect(() => { if (!token) router.replace(loginHrefHere()); }, [token, router]);
-  const root = useRef<HTMLDivElement>(null); const [full, setFull] = useState(false);
+  const root = useRef<HTMLDivElement>(null); const [full, setFull] = useState(false); const still = useStill();
+  const moment = useMoment(party);
   useEffect(() => { const f = () => setFull(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f); }, []);
   // The screen must not sleep through the game. Asked again when the tab comes back.
   useEffect(() => {
@@ -33,10 +45,58 @@ export default function PartyTv({ params }: { params: { id: string } }) {
   }, []);
   if (!token) return null;
   return (
-    <div className="ptv" ref={root}>
-      {!full && <div className="ptv-tools"><Link href={`/party/${params.id}`}>Back to the party</Link><button type="button" onClick={() => { root.current?.requestFullscreen?.().catch(() => { /* not allowed here */ }); }}>Full screen</button></div>}
-      {!party && <div className="ptv-wait"><p>{failed ? fanError(failed) : 'Opening the party…'}</p></div>}
-      {party && (party.state === 'open' ? <Lobby party={party} token={token} /> : <Game party={party} now={now} />)}
+    <div className={`ptv${still ? ' ptv--still' : ''}`} ref={root}>
+      <div className="ptv-tools"><Link href={`/party/${params.id}`}>Back to the party</Link>
+        <button type="button" onClick={(e) => { e.currentTarget.blur(); (full ? document.exitFullscreen?.() : root.current?.requestFullscreen?.())?.catch(() => { /* not allowed here */ }); }}>{full ? 'Leave full screen' : 'Full screen'}</button></div>
+      {!party ? <main className="ptv-wait"><p>{failed ? fanError(failed) : 'Opening the party…'}</p></main>
+        : party.state === 'open' ? <Lobby party={party} token={token} /> : <Game party={party} now={now} token={token} />}
+      <footer className="ptv-foot">
+        <p className="ptv-brand"><span className="wordmark"><WordmarkText /></span> <span>{SITE}</span></p>
+        {party && party.state !== 'open' && <><Prize party={party} /><p className="ptv-count">{people(party.guests.length)} in</p></>}
+      </footer>
+      {party && moment && <Moment party={party} w={moment} />}
+    </div>
+  );
+}
+
+// True once the mouse has been still for three seconds.
+function useStill(): boolean {
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const stir = () => { setStill(false); clearTimeout(t); t = setTimeout(() => setStill(true), STILL_MS); };
+    stir(); for (const e of ['mousemove', 'pointerdown', 'keydown']) window.addEventListener(e, stir);
+    return () => { clearTimeout(t); for (const e of ['mousemove', 'pointerdown', 'keydown']) window.removeEventListener(e, stir); };
+  }, []);
+  return still;
+}
+
+// The winner to fill the screen with now. A winner already official when the screen opened is not
+// news. Two at once (the screen slept) take turns.
+function useMoment(party: Party | null): PartyWinner | null {
+  const known = useRef<Set<string> | null>(null); const [queue, setQueue] = useState<PartyWinner[]>([]);
+  useEffect(() => {
+    if (!party) return;
+    const official = party.winners.filter((w) => w.state === 'official' && w.boards.length > 0);
+    const fresh = known.current ? official.filter((w) => !known.current!.has(w.key)) : [];
+    known.current = new Set([...(known.current ?? []), ...official.map((w) => w.key)]);
+    if (fresh.length) setQueue((q) => [...q, ...fresh]);
+  }, [party]);
+  const now = queue[0] ?? null;
+  useEffect(() => { if (!now) return; const t = setTimeout(() => setQueue((q) => q.slice(1)), MOMENT_MS); return () => clearTimeout(t); }, [now]);
+  return now;
+}
+
+function Moment({ party, w }: { party: Party; w: PartyWinner }) {
+  // A score corrected in these ten seconds changes the name here too.
+  const live = party.winners.find((x) => x.key === w.key && x.state === 'official') ?? w; const many = live.boards.length > 1;
+  const longest = Math.max(...live.boards.map((b) => winnerName(party.guests, b).length));
+  const size = many ? Math.min(8, 32 / live.boards.length, 110 / longest) : Math.min(17, 140 / longest);
+  return (
+    <div className="ptv-moment" role="status">
+      <p className="ptv-moment__what">{WON_AT[w.key]} {many ? 'winners' : 'winner'}</p>
+      <ul style={{ fontSize: `calc(var(--u) * ${size.toFixed(2)})` }}>{live.boards.map((b) => <li key={b.board}>{many && <small>Board {b.board}</small>}{winnerName(party.guests, b)}</li>)}</ul>
+      {live.score && <p className="ptv-moment__score">{party.game.away} {live.score.away}, {party.game.home} {live.score.home}</p>}
     </div>
   );
 }
@@ -61,23 +121,29 @@ function Lobby({ party, token }: { party: Party; token: string }) {
   );
 }
 
-function Game({ party, now }: { party: Party; now: number }) {
+function Game({ party, now, token }: { party: Party; now: number; token: string }) {
   const { game: g, boards } = party; const over = party.state === 'over';
+  const qr = useQr(token, party.id, party.closed || over || party.state === 'off' ? null : party.host?.path ?? null);
   const [turn, setTurn] = useState(0);
-  // Each board in turn. Once the game is over, or with no Squares, bingo is a turn of its own.
-  const turns: (number | 'bingo')[] = [...(party.squares ? boards.map((b) => b.no) : []), ...(party.bingo && (over || !party.squares) ? ['bingo' as const] : [])];
+  // Each board in turn, then bingo: its leaders while cards light up, and how they finished.
+  const bingo = party.bingo && (!party.squares || over || (party.bingoLive !== null && party.bingoPlaces.length > 0));
+  const turns: (number | 'bingo')[] = [...(party.squares ? boards.map((b) => b.no) : []), ...(bingo ? ['bingo' as const] : [])];
   const many = turns.length > 1;
   useEffect(() => { if (!many) return; const t = setInterval(() => setTurn((n) => n + 1), TURN_MS); return () => clearInterval(t); }, [many]);
   const showing = turns[turn % turns.length]; const board = typeof showing === 'number' ? boards.find((b) => b.no === showing) ?? boards[0] : null;
   return (
     <main className="ptv-game">
-      <header className="ptv-score">
-        <div><span>{g.away}</span><b>{g.score?.away ?? '–'}</b></div><div><span>{g.home}</span><b>{g.score?.home ?? '–'}</b></div>
-        <p><b>{party.state === 'off' ? (g.status === 'canceled' ? 'Canceled' : 'Postponed') : g.score ? periodWords(g) : 'Waiting for the first score'}</b><span>{scoreAge(g, now)}</span></p>
-      </header>
-      {board && <div className="ptv-board">{boards.length > 1 && <p className="ptv-turn">Board {board.no} of {boards.length}</p>}<Board party={party} board={board} me={null} /></div>}
-      {board ? <SquaresSide party={party} board={board.no} /> : <BingoBig party={party} />}
-      <footer className="ptv-foot"><span>{party.name}</span><Prize party={party} /><span>{people(party.guests.length)} in</span></footer>
+      {board ? <div className="ptv-board">{boards.length > 1 && <p className="ptv-turn">Board {board.no} of {boards.length}</p>}<Board party={party} board={board} me={null} /></div> : <Leader party={party} />}
+      <div className="ptv-right">
+        <header className="ptv-top">
+          <div className="ptv-score">
+            <div><span>{g.away}</span><b>{g.score?.away ?? '–'}</b></div><div><span>{g.home}</span><b>{g.score?.home ?? '–'}</b></div>
+            <p><b>{party.state === 'off' ? (g.status === 'canceled' ? 'Canceled' : 'Postponed') : g.score ? periodWords(g) : 'Waiting for the first score'}</b><span>{scoreAge(g, now)}</span></p>
+          </div>
+          {qr && <div className="ptv-late"><QrCode qr={qr} label="QR code to join" /><p>Just got here?<br />Join in.</p></div>}
+        </header>
+        {board ? <SquaresSide party={party} board={board.no} /> : <BingoSide party={party} />}
+      </div>
     </main>
   );
 }
@@ -97,12 +163,20 @@ function SquaresSide({ party, board }: { party: Party; board: number }) {
   );
 }
 
-function BingoBig({ party }: { party: Party }) {
-  const rows = bingoRows(party); const done = rows.some((r) => r.place !== null); const wins = squaresRows(party);
+// The card out in front, large, on the board's side of the screen.
+function Leader({ party }: { party: Party }) {
+  const top = bingoRows(party).find((r) => r.place === 1); const guest = party.guests.find((g) => g.no === top?.no);
+  if (!top || !guest || guest.lit === null) return <div className="ptv-board ptv-cards"><p className="ptv-who">{people(party.guests.filter((g) => g.card !== 'none').length)} with a card</p></div>;
+  return <div className="ptv-board ptv-cards"><p className="ptv-turn">{party.bingoLive ? 'Out in front' : 'The winning card'}</p><MiniCard lit={guest.lit} label={`${top.name}: ${top.note}`} /><p className="ptv-who">{top.name}</p></div>;
+}
+
+function BingoSide({ party }: { party: Party }) {
+  const rows = bingoRows(party).filter((r) => r.place !== null);
   return (
-    <div className="ptv-bingo"><section><h2>{done ? 'Bingo standings' : 'Bingo'}</h2>
-      {done ? <ul className="ptv-list">{rows.slice(0, 8).map((r) => <li key={r.no}><span>{r.place}</span><b>{r.name}</b><em>{r.note}</em></li>)}</ul>
-        : <><p className="ptv-who">{people(rows.length)} {rows.length === 1 ? 'has' : 'have'} a card</p><p className="ptv-mid">{party.state === 'over' ? 'Checking the cards against the final box score.' : 'Winners show here after the final.'}</p></>}</section>
-      {party.state === 'over' && wins.length > 0 && <section><h2>Squares</h2><ul className="ptv-list">{wins.slice(0, 8).map((r) => <li key={r.no}><span>{r.place}</span><b>{r.name}</b><em>{r.note}</em></li>)}</ul></section>}</div>
+    <div className="ptv-side"><h2 className="ptv-bingo-head">{party.bingoLive ? 'Bingo leaders' : rows.length ? 'Bingo winners' : 'Bingo'}</h2>
+      {rows.length > 0 ? <ul className="ptv-list">{rows.slice(0, 6).map((r) => <li key={r.no}><span>{r.place}</span><b>{r.name}</b><em>{r.note}</em></li>)}</ul>
+        : <p className="ptv-mid">{party.state === 'over' ? 'Checking the cards against the final box score.' : 'Winners show here after the final.'}</p>}
+      {party.bingoLive && <p className="ptv-mid">{liveWords(party.bingoLive)}</p>}
+    </div>
   );
 }
