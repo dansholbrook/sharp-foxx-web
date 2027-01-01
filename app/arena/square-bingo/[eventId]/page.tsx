@@ -87,6 +87,8 @@ import { NextCard } from './next-card';
 // A card dealt under an earlier version keeps its old words ("fewer than 7") for good:
 // a stored card carries its text. Versions are 'YYYY-MM-DD.n', so they compare as strings.
 const REWORDED_FROM = '2026-12-13.1';
+// NFL "Both teams score in the 4th": a card holding it says that overtime isn't the fourth quarter.
+const FOURTH_QUARTER_SQUARE = 'NFL-056';
 
 // The platform's flat live poll (the Oracle, the Trail, the contest boards).
 const LIVE_POLL_MS = 30_000;
@@ -228,6 +230,7 @@ export default function SquareBingoPage() {
   // never gets one). The issuer's own window (GET /events/:id/play), re-read on the live poll's
   // beat, so the button appears at halftime and only then. null = not read yet.
   const [halfCard, setHalfCard] = useState<'open' | 'halftime' | 'none' | null>(null);
+  const waitingSquares = (resolution?.cells ?? []).filter((c) => !c.free && c.result === 'void' && c.voidReason === 'quarters-missing').length;
   const liveNoCard = !loading && event !== null && !card && phaseOf(event, resolution) === 'live';
   useEffect(() => {
     if (!liveNoCard) return;
@@ -490,7 +493,8 @@ export default function SquareBingoPage() {
             <p className="sqb-band sqb-band--final">
               {resolution.hits} hit · {resolution.misses} missed
               {exactSummary(card, resolution)}
-              {resolution.voids > 0 && ` · ${resolution.voids} void`}
+              {resolution.voids - waitingSquares > 0 && ` · ${resolution.voids - waitingSquares} void`}
+              {waitingSquares > 0 && ` · ${waitingSquares} waiting on the score by quarter`}
             </p>
           )}
 
@@ -499,6 +503,9 @@ export default function SquareBingoPage() {
             <SquareDetail card={card} resolution={resolution} phase={phase} selected={selected} live={live} teams={{ home, away }} />
           </div>
 
+          {card.cells.some((c) => !c.free && c.squareId === FOURTH_QUARTER_SQUARE) && (
+            <p className="sqb-fineprint">Overtime isn’t part of the fourth quarter. Every square that isn’t about a quarter counts it.</p>
+          )}
           <SquarePatterns card={card} resolution={resolution} phase={phase} />
           <SquareList card={card} resolution={resolution} phase={phase} live={live} teams={{ home, away }} />
 

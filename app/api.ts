@@ -8768,6 +8768,7 @@ export type SquareBingoVoidReason =
   | 'halftime-only'
   | 'not-checked'
   | 'stat-missing'
+  | 'quarters-missing'
   | 'not-in-box-score';
 
 export type SquareBingoUnresolvable =
@@ -8973,6 +8974,8 @@ export function squareBingoVoidLabel(reason: string): string {
       return 'This corner couldn’t be checked at halftime.';
     case 'stat-missing':
       return 'The box score didn’t include the stat this square needs.';
+    case 'quarters-missing':
+      return 'Waiting on the score by quarter.';
     case 'not-in-box-score':
       return 'This square needs play-by-play, which this game’s box score doesn’t have.';
     default:

@@ -164,6 +164,9 @@ export default function GameExplainerPage() {
         <section className="pubhome-section" aria-labelledby="how-title">
           <h2 id="how-title" className="pubhome-section-title pubhome-section-title--sm">How it works</h2>
           <ol className="game-explain-steps">{STEPS[slug].map((s) => <li key={s}>{s}</li>)}</ol>
+          {slug === 'bingo' && bingoDayGames(day).some((g) => g.bingo?.league === 'nfl') && (
+            <p className="pubhome-muted">NFL cards: overtime isn’t part of the fourth quarter. Every square that isn’t about a quarter counts it.</p>
+          )}
         </section>
 
         {ready && pointsLines(slug, open).length > 0 && (
