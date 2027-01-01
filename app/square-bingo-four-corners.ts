@@ -60,15 +60,15 @@ export function fourCornersLegendNote(fc: SquareBingoFourCorners | null): string
   return fc.winPoints > 0 ? `at halftime · ${fc.winPoints} points` : 'at halftime';
 }
 
-// NAIA / Sidearm cards: decided by the two halftime scores, confirmed at the gym, or, if nobody
-// does, from the official box score after the game. The words must make sense whenever the
+// NAIA / Sidearm cards: decided by the two halftime scores, confirmed at the gym or read from the
+// live stats ('live'), or else from the official box score after the game. The words must make sense whenever the
 // fan reads them: during the half, or the next morning when a posted score settles it.
 function naiaLine(fc: SquareBingoFourCorners, names?: { home: string; away: string }): { text: string; tone: 'won' | 'plain' | 'off' } | null {
   const pts = fc.points?.state === 'paid' ? ` +${fc.points.amount} points.` : fc.points?.state === 'over_limit' ? ' You’d already earned Four Corners points on today’s cards, so this one doesn’t add points.' : '';
   const score = fc.halfScore ? `${names ? `${names.away} ${fc.halfScore.away}, ${names.home} ${fc.halfScore.home}` : `${fc.halfScore.away}–${fc.halfScore.home}`}` : null;
   const how = fc.settledBy === 'posted'
-    ? `Nobody confirmed the halftime score at the gym, so your corners were settled after the game from the official box score${score ? ` (halftime: ${score})` : ''}.`
-    : score ? `Halftime score, confirmed at the gym: ${score}.` : '';
+    ? `The halftime score wasn’t settled during the game, so your corners were settled after it from the official box score${score ? ` (halftime: ${score})` : ''}.`
+    : score ? `Halftime score${fc.settledBy === 'confirmed' ? ', confirmed at the gym' : fc.settledBy === 'live' ? ', from the live stats' : ''}: ${score}.` : '';
   switch (fc.status) {
     case 'cannot-win':
     case 'waiting':

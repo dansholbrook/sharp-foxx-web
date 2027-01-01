@@ -71,7 +71,7 @@ export function resultsFinePrint(fc: SquareBingoFourCorners | null, live: boolea
   const halftime = fc?.rule === 'halftime';
   const corners = !halftime ? ''
     : fc.kind === 'naia'
-      ? 'Your four corners are decided by the halftime score, confirmed at the gym. If nobody confirms it, it’s settled from the official box score after the game. '
+      ? 'Your four corners are decided by the halftime score. If it isn’t settled during the game, it comes from the official box score afterward. '
       : 'Your four corners are decided at halftime. ';
   const rest = live
     ? `${halftime ? 'Your other squares' : 'Squares'} light up live and are confirmed by the final box score. ${football ? 'A yards square can go dark again if yards are lost.' : 'A square that can still change waits for the final.'}`
