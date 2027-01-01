@@ -97,6 +97,8 @@ import {
   TrailToday,
 } from '../api';
 import { fanError } from '../fan-error';
+import { BadgeList, useMyBadges } from '../badges';
+import { InviteCard, useMyInvite } from '../invite';
 
 // How many ledger rows per page. Twenty is a screenful; the expander appends
 // rather than replacing, so the history reads as one continuous statement.
@@ -623,6 +625,7 @@ export default function ProfilePage() {
   const router = useRouter();
   const pathname = usePathname();
   const { token, user } = useAuth();
+  const badges = useMyBadges(token); const invite = useMyInvite(token);
   const { applyBalance } = usePoints();
   const allowed = canAccess(user?.roles ?? [], pathname);
 
@@ -748,6 +751,7 @@ export default function ProfilePage() {
               and nothing to edit (no PATCH /users/me exists). It falls back to
               the id rather than rendering an empty heading. */}
           <h1 className="masthead-title">{user?.displayName ?? 'Your profile'}</h1>
+          <BadgeList badges={badges} />
           {/* "Everything you've earned, won and collected" is gone — it
               described the page to someone already looking at it. What's left
               is the two things that aren't a description: how long they've
@@ -799,6 +803,7 @@ export default function ProfilePage() {
             </p>
           )}
 
+          {invite && <InviteCard invite={invite} />}
           <MyCardsSection token={token} limit={3} />
           <ArenaSection oracle={oracle} trail={trail} inventory={inventory} />
           <ActivitySection token={token} />

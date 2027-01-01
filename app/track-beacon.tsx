@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { markSeen, sendVisit } from './api';
 import { useAuth } from './auth-context';
-import { cookieDomain, HIT_COOKIE, readCookie } from './track';
+import { cookieDomain, HIT_COOKIE, markMemberBrowser, readCookie } from './track';
 import { deviceId } from './device-id';
 
 const STAFF_KEY = 'sf-staff-browser';
@@ -29,6 +29,8 @@ export function TrackBeacon() {
   const { token, user, restoring } = useAuth();
   const pathname = usePathname();
   const staff = !!user && user.roles.some((r) => !NOT_STAFF.includes(r));
+
+  useEffect(() => { if (token) markMemberBrowser(); }, [token]);
 
   useEffect(() => {
     if (restoring) return;

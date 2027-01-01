@@ -17,6 +17,8 @@ import { arrived } from '../on-the-way';
 import { PartyBracket } from '../party-bracket';
 import { bingoRows, liveWords, people, periodWords, Row, scoreAge, squaresRows, squaresWord, startName, startWords, versus, winnerName } from '../party-words';
 import { useParty } from '../use-party';
+import { BadgeMarks } from '../../badges';
+import { InviteOffer } from '../../invite';
 
 const FEW = 10;
 type Part = 'squares' | 'bingo' | 'prize';
@@ -68,6 +70,7 @@ export default function PartyPage({ params }: { params: { id: string } }) {
             {party.host && party.state === 'open' && !party.closed && <InviteCard party={party} token={token} />}
             {error && <p className="error party-error" role="alert">{fanError(error)}</p>}
             {party.me?.late && <NextGame party={party} />}
+            {party.state === 'over' && <InviteOffer token={token} after="party" />}
             {order.map((k) => parts[k])}
             {/* The Playoff Bracket, narrowed to this party: only while the bracket and parties are both on. */}
             <PartyBracket token={token} partyId={party.id} />
@@ -103,12 +106,13 @@ function ScoreCard({ party, now }: { party: Party; now: number }) {
   );
 }
 
-function Places({ rows, me, empty }: { rows: Row[]; me: number | null; empty: string }) {
+const badgesIn = (p: Party) => new Map(p.guests.map((g) => [g.no, g.badges]));
+function Places({ rows, me, empty, badges }: { rows: Row[]; me: number | null; empty: string; badges: Map<number, string[] | undefined> }) {
   const [all, setAll] = useState(false);
   if (rows.length === 0) return <p className="surv-fine">{empty}</p>;
   const top = all ? rows : rows.filter((r, i) => i < FEW || r.no === me);
   return (<><ul className="surv-rows">{top.map((r) => (
-    <li key={r.no}><span><b>{r.place !== null && <span className="party-place">{r.place}</span>}{r.name}{r.no === me && ' (you)'}</b></span><span className="surv-mark">{r.note}</span></li>))}</ul>
+    <li key={r.no}><span><b>{r.place !== null && <span className="party-place">{r.place}</span>}{r.name}{r.no === me && ' (you)'}<BadgeMarks badges={badges.get(r.no)} /></b></span><span className="surv-mark">{r.note}</span></li>))}</ul>
     {rows.length > top.length && <button type="button" className="surv-link" onClick={() => setAll(true)}>Show all {rows.length}</button>}</>);
 }
 
@@ -127,7 +131,7 @@ function Bingo({ party, busy, onCard }: { party: Party; busy: boolean; onCard: (
         {!game.startTimeTba && <button type="button" className="pubhome-btn-primary-lg" disabled={busy} onClick={onCard}>{busy ? 'Dealing…' : 'Get my card'}</button>}</div>}
       {bingoLive ? <p className="surv-fine">{liveWords(bingoLive)} A card can also lose a square if yards are lost.</p>
         : <p className="surv-fine">The final box score decides. Most squares wins; five in a row beats any count. Guests who are level share the place.</p>}
-      {rows.some((r) => r.place !== null) ? <><h3 className="party-h3">{bingoLive ? 'Leaders so far' : 'Standings'}</h3><Places rows={rows} me={me?.no ?? null} empty="" /></>
+      {rows.some((r) => r.place !== null) ? <><h3 className="party-h3">{bingoLive ? 'Leaders so far' : 'Standings'}</h3><Places rows={rows} me={me?.no ?? null} empty="" badges={badgesIn(party)} /></>
         : (rows.length > 0 || state !== 'open') && <p className="surv-fine">{rows.length} {rows.length === 1 ? 'card is' : 'cards are'} {state === 'over' ? 'being checked' : 'in'}.</p>}
     </section>
   );
@@ -153,7 +157,7 @@ function Squares({ party, token, busy, act }: { party: Party; token: string; bus
       <Board party={party} board={board} me={me?.no ?? null} busy={busy}
         onTap={before && me ? (cell, own) => void act(() => (own ? releasePartySquare(token, party.id, board.no, cell) : claimPartySquare(token, party.id, board.no, cell))) : undefined} />
       <p className="surv-fine">{before ? `${squaresWord(board.open)} open${many ? ' on this board' : ''}. ` : board.dealt.length > 0 ? `${squaresWord(board.dealt.length)} nobody claimed ${board.dealt.length === 1 ? 'was' : 'were'} given out at ${when}. ` : ''}Your squares are orange.</p>
-      {!before && rows.length > 0 && <><h3 className="party-h3">Standings</h3><Places rows={rows} me={me?.no ?? null} empty="" /></>}
+      {!before && rows.length > 0 && <><h3 className="party-h3">Standings</h3><Places rows={rows} me={me?.no ?? null} empty="" badges={badgesIn(party)} /></>}
       <details className="party-rules"><summary>How Squares works</summary><ul>
         <li>Claim up to {squaresWord(party.squareLimit)} before {when}. It’s free.</li>
         <li>At {when}, squares nobody claimed are given out at random, to whoever has the fewest. Then a number from 0 to 9 is drawn for every row and column, and the board is locked.</li>

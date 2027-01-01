@@ -52,6 +52,7 @@ import {
   OracleBadge,
 } from '../../api';
 import { fanError } from '../../fan-error';
+import { BadgeMarks } from '../../badges';
 
 // The split moves while the crowd picks; nothing else on the card does. Same
 // 30s the contest boards use.
@@ -338,6 +339,7 @@ function Boards({
               <span className="points-lb__rank">{rankBadge(entry.rank)}</span>
               <span className="points-lb__name">
                 {entry.displayName}
+                <BadgeMarks badges={entry.badges} />
                 {entry.userId === meId && (
                   <span className="points-lb__you">You</span>
                 )}

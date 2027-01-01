@@ -28,6 +28,7 @@ import { fanError } from '../fan-error';
 import { joinHref } from '../safe-next';
 import { BIG_GAME, Picks, complete, matchups, pickedCount, prune, slotsIn } from './bracket-logic';
 import { sharePicture, svgToPng } from './share-card';
+import { BadgeMarks } from '../badges';
 
 const DRAFT_KEY = 'sf-nfl-bracket-draft';
 const REFRESH_MS = 60_000;
@@ -374,7 +375,7 @@ function Board({ b, token }: { b: NflBracket; token: string | null }) {
               <li key={r.entryId} className={r.isMe ? 'is-me' : ''}>
                 <span className="brk-board__place">{r.place}</span>
                 <button type="button" className="brk-board__who" onClick={() => getNflBracketEntry(token, b.id, r.entryId).then(setSeeing, () => undefined)}>
-                  <b>{r.displayName}{r.isMe ? ' (you)' : ''}</b>
+                  <b>{r.displayName}{r.isMe ? ' (you)' : ''}<BadgeMarks badges={r.badges} /></b>
                   <span>Big Game: {name(r.champion)}{b.status !== 'final' ? (r.canStillWin ? ` · up to ${num(r.maxPoints)}` : ' · can’t catch the leader') : r.bonus ? ` · +${num(r.bonus)} bonus` : ''}</span>
                 </button>
                 <span className="brk-board__pts">{num(r.score)}</span>

@@ -56,6 +56,7 @@ import {
   PointsLeaderboard,
 } from '../api';
 import { fanError } from '../fan-error';
+import { BadgeMarks } from '../badges';
 
 // Medal treatment for the podium; everyone else gets a plain number.
 function rankBadge(rank: number | null): string {
@@ -106,6 +107,7 @@ function Row({
         >
           {entry.displayName ?? fallbackName ?? 'You'}
         </button>
+        <BadgeMarks badges={entry.badges} />
         {me && <span className="points-lb__you">You</span>}
       </span>
       {/* An event board is net points and can be negative, so it's signed. Both

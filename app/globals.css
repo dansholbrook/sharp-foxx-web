@@ -28246,3 +28246,32 @@ button.party-big[aria-pressed='true'], button.party-big[aria-pressed='true']:hov
 .ptv-brk__top .ptv-late { width: auto; display: flex; flex-direction: row-reverse; align-items: center; gap: calc(var(--u) * 1.2); text-align: right; }
 .ptv-brk__top .ptv-late .party-qr { width: calc(var(--u) * 10); }
 .ptv .ptv-brk__top .ptv-late p { margin-top: 0; font-size: calc(var(--u) * 1.8); }
+
+/* ---- BADGES (app/badges.tsx) AND INVITES (app/invite.tsx). Tokens only, so it follows the page's look. ---- */
+.fan-seal { --seal-star: var(--accent-text); width: 1.15em; height: 1.15em; flex: none; overflow: visible; color: var(--accent); }
+.fan-mark { display: inline-flex; flex: none; margin-left: .35em; vertical-align: -.2em; line-height: 1; }
+.points-lb__name .fan-mark { margin-left: 0; }
+.fan-badges { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0 0 12px; padding: 0; }
+.fan-badges li { display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 5px 12px 5px 8px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 14px; font-weight: 700; line-height: 1.2; }
+.fancard .fan-badges { margin: 0; }
+.invite-card { display: flex; align-items: center; gap: 28px; margin: 28px 0; padding: 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); }
+.invite-card__words { flex: 1; min-width: 0; }
+.invite-card h2 { margin: 0; font-size: 22px; line-height: 1.2; }
+.invite-card p { margin: 8px 0 0; font-size: 16px; line-height: 1.5; }
+.invite-card .invite-card__url { font-weight: 700; overflow-wrap: anywhere; }
+.invite-card__buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.invite-card__qr { flex: none; width: 180px; }
+.invite-card__qr .party-qr { border-radius: 8px; }
+.invite-btn { min-height: 48px; padding: 0 22px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--accent-text); font: inherit; font-size: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.invite-btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.invite-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.invite-btn--quiet, .invite-btn--quiet:hover { background: transparent; color: var(--text); border-color: var(--border-strong); }
+.invite-said:empty { display: none; }
+.invite-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 16px 0; padding: 16px 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); }
+.invite-offer p { flex: 1 1 260px; margin: 0; font-size: 16px; line-height: 1.45; }
+.invite-offer .invite-said { flex-basis: 100%; overflow-wrap: anywhere; }
+@media (max-width: 599px) {
+  .invite-card { flex-direction: column; align-items: stretch; gap: 20px; padding: 18px; }
+  .invite-card__qr { width: 200px; margin: 0 auto; }
+  .invite-btn { width: 100%; }
+}

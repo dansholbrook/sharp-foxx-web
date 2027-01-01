@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { etDateTime, getNflBracket, getNflBracketStandings, type NflBracket, type NflBracketStandings } from '../api';
+import { BadgeMarks } from '../badges';
 
 const REFRESH_MS = 60_000;
 export const num = (n: number) => n.toLocaleString('en-US');
@@ -71,7 +72,7 @@ function One({ b, s }: { b: NflBracket; s: NflBracketStandings }) {
       ) : s.rows.length === 0 ? <p>Nobody here made one.</p> : (
         <>
           <ul className="surv-rows">{s.rows.map((r) => (
-            <li key={r.entryId}><span><b><span className="party-place">{r.place}</span>{r.displayName}{r.isMe && ' (you)'}</b><span>Big Game: {champ(r.champion)}</span></span>
+            <li key={r.entryId}><span><b><span className="party-place">{r.place}</span>{r.displayName}{r.isMe && ' (you)'}<BadgeMarks badges={r.badges} /></b><span>Big Game: {champ(r.champion)}</span></span>
               <span className="surv-mark">{num(r.score)}</span></li>))}</ul>
           <p className="surv-fine">{bracketsWord(s.entries)} in this party. <Link href="/bracket">Everyone&rsquo;s standings</Link></p>
         </>

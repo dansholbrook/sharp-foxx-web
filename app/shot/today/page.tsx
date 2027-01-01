@@ -11,6 +11,7 @@ import { etDateTime, getShotsToday, ShotsToday, TodayShot } from '../../api';
 import { phaseWords } from '../shot-words';
 import { useShotRefresh } from '../use-shot-refresh';
 import { teamTheme, themeVars } from '../../stats/stats-data';
+import { BadgeMarks } from '../../badges';
 
 const TITLE: Record<ShotsToday['lists'][number]['key'], string> = { called: 'Longest shots called', hits: 'Longest shots hit', doubted: 'Most “No way” replies' };
 
@@ -48,7 +49,7 @@ function Row({ r, list }: { r: TodayShot; list: ShotsToday['lists'][number]['key
       <Link href={`/shot/${r.code}`}>
         <span className="shot-top__what"><b>{r.name}</b> {r.words} {r.home ? 'vs' : 'at'} {r.opponent}</span>
         <span className="shot-top__n">{list === 'doubted' ? <><b>{r.noWays}</b> said no way</> : list === 'hits' ? <b>+{r.points}</b> : <>pays <b>{r.points}</b></>}</span>
-        <span className="shot-top__by">{r.by} · {how}</span>
+        <span className="shot-top__by">{r.by}<BadgeMarks badges={r.badges} /> · {how}</span>
       </Link>
     </li>
   );

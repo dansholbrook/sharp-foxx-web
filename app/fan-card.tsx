@@ -41,6 +41,7 @@ import {
   MyPick,
 } from './api';
 import { fanError } from './fan-error';
+import { BadgeList } from './badges';
 
 // The record as the UI needs it. Mirrors FanPointsSummary['record'] plus the
 // rate, so the card (which reads it from the API) and the /picks masthead
@@ -226,6 +227,7 @@ export function FanCard({
 
       {!loading && !error && summary && (
         <div className="fancard">
+          <BadgeList badges={summary.badges} />
           {/* The two hero numbers: where they stand, and what got them there.
               Rank leads — it's the thing the board just showed them. */}
           <div className="fancard-hero">

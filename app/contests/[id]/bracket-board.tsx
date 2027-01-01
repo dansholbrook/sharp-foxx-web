@@ -64,6 +64,7 @@ import {
   startLabel,
 } from '../../api';
 import { fanError } from '../../fan-error';
+import { BadgeMarks } from '../../badges';
 
 // Poll cadence while the contest is LIVE — games resolve, the tree advances, and
 // picks flip to correct/wrong/unreachable underneath the fan. 30s, the same gentle
@@ -304,7 +305,7 @@ function Standings({
                   — so an entry is "You" or a short id, and the card behind the tap
                   resolves the rest. */}
               {row.isMe ? 'You' : row.displayName ?? `Fan ${row.userId.slice(0, 8)}`}
-            </button>
+            <BadgeMarks badges={row.badges} /></button>
             <span className="bracket-standings__score">{points(Number(row.score))}</span>
             <span className="bracket-standings__ceiling">
               ceiling {points(row.ceiling)}

@@ -14,6 +14,7 @@
 
 import { leaveEntryPage } from '../nav-trail';
 import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   signup,
@@ -25,7 +26,7 @@ import {
   AgeGateAnswer,
   SignupClosedError,
 } from '../api';
-import { sourceCode } from '../track';
+import { INVITE_COOKIE, inviteCode, readCookie, sourceCode } from '../track';
 import { useSignupEnabled } from '../signup-status';
 import { AgeGateField } from '../age-gate-field';
 import { useAuth } from '../auth-context';
@@ -72,7 +73,9 @@ function validate(v: {
 function JoinForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const { setSession } = useAuth();
+  const { setSession, user } = useAuth();
+  // A member who opened a friend's invite link while signed in: they have no need of this form.
+  const [invited, setInvited] = useState(false); useEffect(() => setInvited(!!readCookie(INVITE_COOKIE)), []);
 
   // The referral code from ?ref=CODE, if any. Trimmed; an empty param is treated
   // as absent so the "Have an invite code?" affordance still appears.
@@ -146,6 +149,7 @@ function JoinForm() {
     };
     if (effectiveCode) input.referralCode = effectiveCode;
     input.sourceCode = sourceCode();
+    input.inviteCode = inviteCode();
     input.signupButton = params.get('from') ?? undefined;   // a home page button (home/new/links.ts)
 
     setSubmitting(true);
@@ -220,6 +224,12 @@ function JoinForm() {
           </>
         )}
       </div>
+
+      {invited && user && !submitting && (
+        <div className="join-ref-note">
+          You’re already a member, signed in as {user.displayName}. <Link href="/">Go to your games</Link>
+        </div>
+      )}
 
       {refFromUrl && (
         <div className="join-ref-note">

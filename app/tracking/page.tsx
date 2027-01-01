@@ -14,7 +14,7 @@ import { AccessDenied } from '../nav';
 import { canAccess } from '../roles';
 import { loginHrefHere } from '../safe-next';
 
-const TYPE: Record<TrackingType, string> = { founder: 'Founder', rep: 'Rep', school: 'School', sponsor: 'Sponsor', campaign: 'Campaign', game: 'Game', party: 'Party' };
+const TYPE: Record<TrackingType, string> = { founder: 'Founder', rep: 'Rep', school: 'School', sponsor: 'Sponsor', campaign: 'Campaign', game: 'Game', party: 'Party', invite: 'Invite a friend' };
 // Pages a visitor can open without an account.
 const PAGES = [['/join', 'Sign up'], ['/', 'Home'], ['/play', 'Play'], ['/games', 'Games'], ['/shot', 'Call Your Shot'], ['/survivor', 'Survivor']] as const;
 const BUTTON: Record<string, string> = {
@@ -83,6 +83,7 @@ export default function TrackingPage() {
               {TRACKING_TYPES.map((t) => <option key={t} value={t}>{TYPE[t]}</option>)}
             </select>
           </div>
+          {!type && report.byType.some((t) => t.type === 'invite' && t.codes > 0) && <p className="muted">Members’ own invite links aren’t listed here. Choose Invite a friend to see them.</p>}
           {report.byCode.length === 0 && <p className="muted">No codes yet.</p>}
           <ul className="trk-rows">
             {report.byCode.map((c) => (
@@ -182,7 +183,7 @@ function NewCode({ token, onMade }: { token: string; onMade: () => void }) {
       <h2>New code</h2>
       <form className="trk-form" onSubmit={submit}>
         <label>Name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required placeholder="Student section flyer" /></label>
-        <label>Type<select value={type} onChange={(e) => setType(e.target.value as TrackingType)}>{TRACKING_TYPES.map((t) => <option key={t} value={t}>{TYPE[t]}</option>)}</select></label>
+        <label>Type<select value={type} onChange={(e) => setType(e.target.value as TrackingType)}>{TRACKING_TYPES.filter((t) => t !== 'invite').map((t) => <option key={t} value={t}>{TYPE[t]}</option>)}</select></label>
         <label>Page it opens
           <select value={page} onChange={(e) => setPage(e.target.value)}>
             {PAGES.map(([href, label]) => <option key={href} value={href}>{label} ({href})</option>)}
