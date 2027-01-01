@@ -23,6 +23,7 @@
 // a dead end. A HIDDEN game (a fault) is left out, and the title counts what is shown.
 // Points, never prizes. No made-up numbers: a value the API does not send is left out.
 
+import { awardsShort } from '../bracket/award-words';
 import Link from 'next/link';
 import type { OpenToday } from '../api';
 import type { BingoDay } from '../home/home-data';
@@ -149,7 +150,7 @@ export function sixTiles({ open, day, bingoKnown, now, signedIn }: {
     tiles.push({
       slug: 'bracket', name: b.kind === 'second' ? 'Bracket: Second Chance' : 'Playoff Bracket',
       line: b.kind === 'second' ? `Pick the last ${b.games} playoff games.` : `Pick all ${b.games} playoff games, round by round.`,
-      cost: `Free · up to ${n(b.maxPoints)} pts`, cta: 'Make your picks', state: 'open', opens: null, href: '/bracket',
+      cost: `Free · ${awardsShort(b.awards)}`, cta: 'Make your picks', state: 'open', opens: null, href: '/bracket',
     });
   }
   if (open?.clashWeek) {

@@ -7,7 +7,7 @@
 //     confirms here. A seed can be changed first; the job stops refreshing the proposal then.
 //   * Confirming opens the bracket when all six Wild Card games are in our schedule. If they
 //     are not in yet, it says so and the job opens it when they arrive; or give a close time.
-//   * Scoring (points a round, bonus for the top places) comes from the API's settings when
+//   * Scoring (points a round, points for the top places and the top 10%) comes from the API's settings when
 //     the bracket is made and shows here.
 // Backend: GET /brackets/nfl/admin, POST /brackets/nfl/admin/seeds, POST /brackets/nfl/admin/:id/winner.
 // With NFL_BRACKET_ENABLED off the API 404s and this says so.
@@ -83,7 +83,7 @@ export default function NflBracketAdminPage() {
               : 'opens by itself once the last Wild Card game is final and the Divisional games are in our schedule.'}
             {' '}A winner you set below counts in both brackets.
           </p>
-          {b && <p className="muted">Scoring: {b.rounds.map((r) => `${r.name} ${r.points}`).join(' · ')} (perfect {b.maxPoints}) · top places {b.placeBonus.join(' / ') || 'none'} · paid {b.payAfterHours}h after the Big Game</p>}
+          {b && <p className="muted">Bracket score: {b.rounds.map((r) => `${r.name} ${r.points}`).join(' · ')} (perfect {b.maxPoints}) · Points won: places {b.awards.places.join(' / ') || 'none'}, top {b.awards.topPercent}% {b.awards.topPoints}{b.awards.payScore ? ', and every fan’s own score' : ''} · paid {b.payAfterHours}h after the Big Game</p>}
 
           {(b?.problems.length ?? 0) + (s.proposal?.problems.length ?? 0) > 0 && (
             <div className="error"><b>Check these:</b><ul>{[...(b?.problems ?? []), ...(b ? [] : s.proposal?.problems ?? [])].map((p) => <li key={p}>{p}</li>)}</ul></div>

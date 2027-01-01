@@ -1,8 +1,10 @@
 'use client';
 
 // PLAYOFF BRACKET CHALLENGE, the whole game on one page: where the fan stands, the picks one
-// round at a time, the Big Game tiebreaker, the share picture, and once picks close the
-// results, what the fan can still win and the board. Used by /bracket and by /contests/<id>
+// round at a time, the Big Game tiebreaker (not in Second Chance), the share picture, and once
+// picks close the results, what the fan's score can still reach and the board.
+//
+// TWO NUMBERS, NEVER MIXED (award-words.ts): the BRACKET SCORE, and the POINTS a fan wins. Used by /bracket and by /contests/<id>
 // for either bracket.
 //
 // TWO BRACKETS A SEASON, ONE PAGE: the bracket (13 games, picks close at the first Wild Card
@@ -26,6 +28,7 @@ import { useAuth } from '../auth-context';
 import { BackLink } from '../back-link';
 import { fanError } from '../fan-error';
 import { joinHref } from '../safe-next';
+import { awardRules, awardsLine, placeSentence, placeWord } from './award-words';
 import { BIG_GAME, Picks, complete, matchups, pickedCount, prune, slotsIn } from './bracket-logic';
 import { sharePicture, svgToPng } from './share-card';
 
@@ -33,7 +36,6 @@ const DRAFT_KEY = 'sf-nfl-bracket-draft';
 const REFRESH_MS = 60_000;
 const num = (n: number) => n.toLocaleString('en-US');
 const when = (iso: string | null) => (iso ? etDateTime(iso, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', zone: true }) : '');
-const ordinal = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 >= 11 && n % 100 <= 13 ? 0 : Math.min(n % 10, 4) % 4] ?? 'th'}`;
 const picksFrom = (m: Record<string, string>): Picks => Object.fromEntries(Object.entries(m).map(([k, v]) => [Number(k), v]));
 
 export function NflBracketView({ onOff, start }: { onOff: () => void; start?: 'main' | 'second' }) {
@@ -79,6 +81,7 @@ export function NflBracketView({ onOff, start }: { onOff: () => void; start?: 'm
         <header className="play-head">
           <h1 className="play-title">Playoff Bracket Challenge</h1>
           <p className="pubhome-hero-sub">{sub}</p>
+          {shown && shown.status === 'open' && <p className="brk-win">{awardsLine(shown.awards)}</p>}
         </header>
         {!view && !failed && <p className="pubhome-muted" aria-live="polite">Loading the bracket…</p>}
         {!view && failed && (
@@ -138,7 +141,8 @@ function OneBracket({ b, token, onView, reload }: { b: NflBracket; token: string
 
   const picking = b.status === 'open' && (!me || editing);
   const tbValue = /^\d{1,3}$/.test(total) && Number(total) <= 200 ? Number(total) : null;
-  const ready = complete(picks, slots) && tbValue !== null;
+  const needsTotal = b.tiebreaker && tbValue === null;
+  const ready = complete(picks, slots) && !needsTotal;
 
   function choose(slot: number, teamId: string) {
     setPicks((p) => prune(b.teams, { ...p, [slot]: teamId }, slots));
@@ -150,7 +154,7 @@ function OneBracket({ b, token, onView, reload }: { b: NflBracket; token: string
     setBusy(true); setError(null);
     try {
       const v = await runGated(() => saveNflBracket(token, b.id, {
-        picks: Object.entries(picks).map(([slot, teamId]) => ({ slot: Number(slot), teamId })), bigGameTotal: tbValue!,
+        picks: Object.entries(picks).map(([slot, teamId]) => ({ slot: Number(slot), teamId })), ...(b.tiebreaker ? { bigGameTotal: tbValue! } : {}),
       }));
       onView(v); setEditing(false); setSaved(true);
       try { sessionStorage.removeItem(draftKey); } catch { /* fine */ }
@@ -172,7 +176,7 @@ function OneBracket({ b, token, onView, reload }: { b: NflBracket; token: string
       {picking && (
         <div className="brk-bar" role="region" aria-label="Your bracket">
           {error && <p className="error" role="alert">{fanError(error)}</p>}
-          <p className="brk-bar__count" aria-live="polite">{pickedCount(picks, slots)} of {slots.length} picked{complete(picks, slots) && tbValue === null ? ' · add the tiebreaker' : ''}</p>
+          <p className="brk-bar__count" aria-live="polite">{pickedCount(picks, slots)} of {slots.length} picked{complete(picks, slots) && needsTotal ? ' · add the tiebreaker' : ''}</p>
           {round < last && slotsIn(round, slots).every((s) => picks[s])
             ? <button type="button" className="pubhome-btn-primary-lg" onClick={() => { setRound(round + 1); window.scrollTo({ top: 0 }); }}>Next: {info(round + 1).name}</button>
             : round === last && ready
@@ -195,7 +199,7 @@ function Standing({ b, saved, editing, onEdit }: { b: NflBracket; saved: boolean
   const me = b.me;
   const team = (id: string | undefined) => b.teams.find((t) => t.teamId === id);
   const champ = team(me?.picks[BIG_GAME]);
-  let head: string; let lines: string[]; let tone = '';
+  let head: string; let lines: string[]; let tone = ''; let won: number | null = null;
   if (b.status === 'open') {
     if (!me) { head = 'Make your picks'; lines = [`Picks close at the first ${b.kind === 'second' ? 'Divisional ' : ''}kickoff, ${when(b.closesAt)}.`, `${num(b.entries)} ${b.entries === 1 ? 'fan has' : 'fans have'} made a bracket.`]; }
     else if (editing) { head = 'Changing your bracket'; lines = ['Nothing changes until you save.']; }
@@ -209,16 +213,20 @@ function Standing({ b, saved, editing, onEdit }: { b: NflBracket; saved: boolean
     lines = [b.status === 'final' ? 'See how everyone did below.' : 'The playoffs are on. See how everyone is doing below.'];
   } else {
     const alive = me.maxPoints !== null && me.score !== null && me.maxPoints > me.score;
-    head = `${num(me.score ?? 0)} points`;
+    head = `Bracket score: ${num(me.score ?? 0)}`;
+    won = b.status === 'final' ? me.won ?? 0 : null;
     lines = [
-      b.status === 'final' ? 'Final.' : alive ? `Up to ${num(me.maxPoints!)} still possible.` : 'Nothing more to win on this bracket.',
+      b.status === 'final' ? '' : alive ? `It can still reach ${num(me.maxPoints!)}.` : 'It can’t go any higher.',
+      b.status === 'final' ? '' : `Points are won by the top brackets, and added about ${b.payAfterHours === 24 ? 'a day' : `${b.payAfterHours} hours`} after the Big Game.`,
       champ ? `Your Big Game pick: ${champ.name}${me.results[BIG_GAME] === 'out' ? ' (out)' : ''}.` : '',
     ].filter(Boolean);
-    tone = b.status === 'final' ? ' brk-stand--won' : '';
+    tone = won ? ' brk-stand--won' : '';
   }
   return (
     <section className={`brk-stand${tone}`} aria-live="polite">
+      {won !== null && won > 0 && <p className="brk-stand__won"><b>You won {num(won)} points</b></p>}
       <h2>{head}</h2>
+      {won === 0 && <p>No points won this time.</p>}
       {lines.map((l) => <p key={l}>{l}</p>)}
       {onEdit && <button type="button" className="pubhome-btn-ghost" onClick={onEdit}>{editing ? 'Keep my bracket' : 'Change my picks'}</button>}
     </section>
@@ -247,7 +255,7 @@ function Picker({ b, slots, picks, round, setRound, onChoose, total, setTotal }:
           </button>
         ))}
       </nav>
-      <h2 id="brk-round" className="pubhome-section-title">{info.name} <span className="brk-pts">{info.points} points a pick</span></h2>
+      <h2 id="brk-round" className="pubhome-section-title">{info.name} <span className="brk-pts">each adds {info.points} to your score</span></h2>
       {round === 1 && <p className="brk-note">Top seeds rest this round: {topSeeds.map((t) => `${t.name} (${t.region})`).join(' and ')}.</p>}
       {round === 2 && <p className="brk-note">{b.kind === 'second' ? 'These are the real Divisional games: the 8 teams still in.' : 'The top seed plays the lowest seed left, from your own picks.'}</p>}
       {regions.map((region) => (
@@ -267,12 +275,12 @@ function Picker({ b, slots, picks, round, setRound, onChoose, total, setTotal }:
           </ul>
         </div>
       ))}
-      {round === 4 && (
+      {round === 4 && b.tiebreaker && (
         <label className="brk-tb">
           <span><b>Tiebreaker</b> How many points will both teams score in the Big Game, together?</span>
           <input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} placeholder="e.g. 47" value={total}
             onChange={(e) => setTotal(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-describedby="brk-tb-help" />
-          <small id="brk-tb-help">Closest to the real total wins a tie on points.</small>
+          <small id="brk-tb-help">Closest to the real total wins a tie on score.</small>
         </label>
       )}
     </section>
@@ -325,7 +333,7 @@ function PickList({ b, entry }: { b: NflBracket; entry: NflBracketMe }) {
         const t = byId.get(entry.picks[slot]); const res = entry.results[slot] ?? 'waiting';
         return (
           <li key={slot}>
-            <span><b>{t ? `${t.name}` : '—'}</b><span>{r.name}{r.round < 4 ? `, ${b.slots.find((s) => s.slot === slot)?.region}` : ''} · {r.points} points</span></span>
+            <span><b>{t ? `${t.name}` : '—'}</b><span>{r.name}{r.round < 4 ? `, ${b.slots.find((s) => s.slot === slot)?.region}` : ''} · adds {r.points}</span></span>
             <span className={`brk-mark brk-mark--${res}`}>{MARK[res] || (b.closed ? 'Waiting' : '')}</span>
           </li>
         );
@@ -369,19 +377,21 @@ function Board({ b, token }: { b: NflBracket; token: string | null }) {
       {s && (
         <>
           <p className="brk-count"><b>{num(s.entries)}</b> {s.entries === 1 ? 'bracket' : 'brackets'}</p>
+          <p className="brk-board__head" aria-hidden="true">Bracket score</p>
           <ol className="brk-board">
             {s.rows.map((r) => (
               <li key={r.entryId} className={r.isMe ? 'is-me' : ''}>
-                <span className="brk-board__place">{r.place}</span>
+                <span className="brk-board__place" aria-label={placeSentence(r)}>{placeWord(r)}</span>
                 <button type="button" className="brk-board__who" onClick={() => getNflBracketEntry(token, b.id, r.entryId).then(setSeeing, () => undefined)}>
                   <b>{r.displayName}{r.isMe ? ' (you)' : ''}</b>
-                  <span>Big Game: {name(r.champion)}{b.status !== 'final' ? (r.canStillWin ? ` · up to ${num(r.maxPoints)}` : ' · can’t catch the leader') : r.bonus ? ` · +${num(r.bonus)} bonus` : ''}</span>
+                  <span>Big Game: {name(r.champion)}{b.status !== 'final' ? (r.canStillWin ? ` · can reach ${num(r.maxPoints)}` : ' · can’t catch the leader') : ''}</span>
+                  {r.won ? <span className="brk-board__won">Won {num(r.won)} points</span> : null}
                 </button>
                 <span className="brk-board__pts">{num(r.score)}</span>
               </li>
             ))}
           </ol>
-          {s.me && !s.rows.some((r) => r.isMe) && <p className="brk-fine">You: {ordinal(s.me.place)} with {num(s.me.score)} points.</p>}
+          {s.me && !s.rows.some((r) => r.isMe) && <p className="brk-fine">You: {placeSentence(s.me)}, bracket score {num(s.me.score)}.{s.me.won ? ` You won ${num(s.me.won)} points.` : ''}</p>}
         </>
       )}
       {seeing && (
@@ -419,7 +429,6 @@ function RealGames({ b }: { b: NflBracket }) {
 
 function Rules({ b }: { b: NflBracket }) {
   const pts = (r: number) => b.rounds.find((x) => x.round === r)?.points;
-  const bonus = b.placeBonus.filter((p) => p > 0);
   const second = b.kind === 'second';
   return (
     <section className="pubhome-section brk-rules" aria-labelledby="brk-rules">
@@ -439,19 +448,25 @@ function Rules({ b }: { b: NflBracket }) {
         <li>One bracket per fan. It also counts in any private group you join.</li>
         <li>Nobody can see anyone else&rsquo;s picks until picks close.</li>
       </ul>
-      <h3>Points</h3>
+      <h3>Your bracket score</h3>
       <ul>
-        <li>A right pick is worth {second ? '' : `${pts(1)} in the Wild Card round, `}{pts(2)} in the Divisional round, {pts(3)} in the Conference Championships and {pts(4)} in the Big Game. A perfect bracket is {num(b.maxPoints)}.</li>
+        <li>A right pick adds {second ? '' : `${pts(1)} in the Wild Card round, `}{pts(2)} in the Divisional round, {pts(3)} in the Conference Championships and {pts(4)} in the Big Game. A perfect bracket scores {num(b.maxPoints)}.</li>
         <li>A pick counts when your team wins its game that round, whoever it plays.</li>
-        {bonus.length > 0 && <li>The top {bonus.length === 1 ? 'fan gets' : `${bonus.length} fans get`} extra points: {bonus.map((p, i) => `${ordinal(i + 1)} ${num(p)}`).join(', ')}.</li>}
-        <li>Your points are added about {b.payAfterHours === 24 ? 'a day' : `${b.payAfterHours} hours`} after the Big Game, once, in case a score is corrected.</li>
+        <li>The score decides the standings.</li>
+      </ul>
+      <h3>Points you can win</h3>
+      <ul>
+        {awardRules(b.awards).map((l) => <li key={l}>{l}</li>)}
+        <li>Points are added about {b.payAfterHours === 24 ? 'a day' : `${b.payAfterHours} hours`} after the Big Game, once, in case a score is corrected.</li>
         <li>Free to play. Points have no cash value. 18 or older.</li>
       </ul>
       <h3>Ties</h3>
       <ul>
-        <li>Level on points? The fan whose Big Game guess is closest to the real total points (both teams together) goes ahead.</li>
+        {!b.tiebreaker ? <li>There&rsquo;s no tiebreaker. Fans with the same score are tied and share the place.</li> : <>
+        <li>Same score? The fan whose Big Game guess is closest to the real total points (both teams together) goes ahead.</li>
         <li>Still level? The bracket saved first wins. We use the time you last changed your picks or your guess, so saving again without a change keeps your time.</li>
         <li>Every place goes to one fan. Nothing is shared.</li>
+        </>}
       </ul>
     </section>
   );

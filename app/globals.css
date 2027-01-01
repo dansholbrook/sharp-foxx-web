@@ -27914,6 +27914,11 @@ button.brk-board__who { min-width: 0; padding: 8px 0; border: 0; background: non
 .brk-seeing__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .brk-seeing__head h3 { margin: 0; font-size: 18px; color: var(--sf-text); }
 .brk-fine { margin: 12px 0 0; font-size: 14px; color: var(--sf-text-muted); }
+.brk-win { margin: 10px 0 0; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--sf-text); }
+.brk-stand .brk-stand__won { margin: 0 0 6px; font-size: 28px; line-height: 1.15; letter-spacing: -0.02em; }
+.brk-stand--won .brk-stand__won ~ h2 { font-size: 20px; letter-spacing: 0; }
+.brk-board__head { margin: 14px 6px 0 0; font-size: 13px; font-weight: 700; text-align: right; color: var(--sf-text-muted); }
+button.brk-board__who span.brk-board__won { font-weight: 800; color: var(--sf-text); }
 .brk-rules h3 { margin: 22px 0 6px; font-size: 18px; font-weight: 700; color: var(--sf-text); }
 .brk-rules ul { margin: 0; padding-left: 20px; }
 .brk-rules li { margin-top: 8px; font-size: 16px; line-height: 1.5; color: var(--sf-text-muted); }

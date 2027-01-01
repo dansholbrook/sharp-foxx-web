@@ -5592,28 +5592,34 @@ export interface NflBracketGame {
 }
 export interface NflBracketMe {
   entryId: string; displayName: string; isMine: boolean; picks: Record<string, string>; results: Record<string, NflPickResult>;
-  bigGameTotal: number | null; savedAt: string | null; score: number | null; maxPoints: number | null;   // score/maxPoints: null until picks close
+  // score: the BRACKET SCORE, and maxPoints the most it can still reach (both null until picks close).
+  // won: the POINTS this bracket won, null until they are paid. Never the same number, never added up.
+  bigGameTotal: number | null; savedAt: string | null; score: number | null; maxPoints: number | null; won: number | null;
 }
+// The points fans can win. Nothing here is part of a bracket score. places: 1st, 2nd, 3rd...;
+// topPercent/topPoints: everyone else that high; bestPoints: every fan with the best score
+// (Second Chance); payScore: fans also win their own bracket score (normally false).
+export interface NflBracketAwards { places: number[]; topPercent: number; topPoints: number; bestPoints: number; payScore: boolean }
 export interface NflBracket {
   id: string; kind: 'main' | 'second'; title: string; status: 'draft' | 'open' | 'locked' | 'final'; season: number; seasonLabel: string; closed: boolean; closesAt: string | null;
-  rounds: { round: number; name: string; points: number }[]; maxPoints: number; placeBonus: number[]; payAfterHours: number;
+  rounds: { round: number; name: string; points: number }[]; maxPoints: number; awards: NflBracketAwards; tiebreaker: boolean; payAfterHours: number;
   teams: NflBracketTeam[]; slots: { slot: number; round: number; region: 'AFC' | 'NFC' | null; label: string }[]; games: NflBracketGame[];
   entries: number; me: NflBracketMe | null; groups: { id: string; name: string }[];
 }
 export interface NflBracketView { bracket: NflBracket | null; secondChance: NflBracket | null; message?: string }
 // On Play and in open-today, only while a bracket takes picks (the bracket, or Second Chance).
 export interface PlayoffBracketPromo {
-  contestId: string; kind: 'main' | 'second'; title: string; closesAt: string | null; entries: number; games: number; maxPoints: number;
+  contestId: string; kind: 'main' | 'second'; title: string; closesAt: string | null; entries: number; games: number; awards: NflBracketAwards;
 }
 export interface NflBracketRow {
-  place: number; entryId: string; displayName: string; score: number; maxPoints: number; champion: string | null;
-  bigGameTotal: number | null; bonus: number | null; isMe: boolean; canStillWin: boolean;
+  place: number; tied: boolean; entryId: string; displayName: string; score: number; maxPoints: number; champion: string | null;
+  bigGameTotal: number | null; won: number | null; isMe: boolean; canStillWin: boolean;
 }
 export interface NflBracketStandings {
   closed: boolean; entries: number; group: { id: string; name: string } | null; bigGameTotal?: number | null; exact?: boolean;
   rows: NflBracketRow[]; me: Omit<NflBracketRow, 'canStillWin'> | null; message?: string;
 }
-export interface NflBracketSave { picks: { slot: number; teamId: string }[]; bigGameTotal: number }
+export interface NflBracketSave { picks: { slot: number; teamId: string }[]; bigGameTotal?: number }
 export const getNflBracket = (token: string | null) => authGet<NflBracketView>('/brackets/nfl', token);
 export const saveNflBracket = (token: string, id: string, body: NflBracketSave) => authPut<NflBracketView>(`/brackets/nfl/${id}/picks`, token, body);
 export const getNflBracketStandings = (token: string | null, id: string, opts: { group?: string; offset?: number } = {}) =>
@@ -10568,9 +10574,11 @@ export async function getOpenToday(fresh = false): Promise<OpenTodayResult> {
       })(),
       playoffBracket: (() => {
         const p = b.playoffBracket as PlayoffBracketPromo | null | undefined;
+        const a = p?.awards as Partial<NflBracketAwards> | undefined; const amount = (v: unknown) => (isNum(v) ? v : 0);
         if (!p || typeof p.contestId !== 'string' || (p.kind !== 'main' && p.kind !== 'second') || typeof p.title !== 'string'
-          || !isNum(p.entries) || !isNum(p.games) || !isNum(p.maxPoints) || !isIsoOrNull(p.closesAt ?? null)) return null;
-        return { contestId: p.contestId, kind: p.kind, title: p.title, closesAt: p.closesAt ?? null, entries: p.entries, games: p.games, maxPoints: p.maxPoints };
+          || !isNum(p.entries) || !isNum(p.games) || !isIsoOrNull(p.closesAt ?? null)) return null;
+        return { contestId: p.contestId, kind: p.kind, title: p.title, closesAt: p.closesAt ?? null, entries: p.entries, games: p.games,
+          awards: { places: (Array.isArray(a?.places) ? a.places : []).filter(isNum), topPercent: amount(a?.topPercent), topPoints: amount(a?.topPoints), bestPoints: amount(a?.bestPoints), payScore: a?.payScore === true } };
       })(),
       squareBingo: (() => {
         const sb = b.squareBingo as { winPoints?: unknown; dailyPaidCards?: unknown } | null;

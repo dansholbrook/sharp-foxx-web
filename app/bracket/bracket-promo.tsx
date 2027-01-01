@@ -11,9 +11,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { etDateTime, getNflBracket, type NflBracket, type PlayoffBracketPromo } from '../api';
+import { awardsLine } from './award-words';
 import { ComingArt } from '../play/coming-next';
 
-const num = (n: number) => n.toLocaleString('en-US');
 export const bracketCloseWords = (iso: string | null) =>
   iso ? `Picks close ${etDateTime(iso, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', zone: true })}.` : '';
 export const bracketLine = (p: PlayoffBracketPromo) => (p.kind === 'second'
@@ -26,8 +26,8 @@ export function PlayoffBracketCard({ promo }: { promo: PlayoffBracketPromo }) {
       <div className="pgame-art"><ComingArt k="brackets" /></div>
       <div className="pgame-body">
         <h3 id="pgame-bracket" className="pgame-name">{promo.kind === 'second' ? 'Playoff Bracket: Second Chance' : 'Playoff Bracket Challenge'}</h3>
-        <p className="pgame-how">{bracketLine(promo)} Each round you get right is worth double the one before.</p>
-        <p className="pgame-cost">Free. Up to {num(promo.maxPoints)} points. <span className="pgame-closes">{bracketCloseWords(promo.closesAt)}</span></p>
+        <p className="pgame-how">{bracketLine(promo)}</p>
+        <p className="pgame-cost">Free. {awardsLine(promo.awards)} <span className="pgame-closes">{bracketCloseWords(promo.closesAt)}</span></p>
         <div className="pgame-foot">
           <Link href="/bracket" className="pubhome-btn-ghost pgame-btn">Make your picks</Link>
         </div>

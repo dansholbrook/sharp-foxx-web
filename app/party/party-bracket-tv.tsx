@@ -4,7 +4,7 @@
 //   BEFORE THE LOCK  how many brackets are in and when picks close on the left, "Scan to play" on the
 //                    right. The code joins the party; the party page then offers "Make your picks".
 //   AFTER THE LOCK   the party's standings, large enough to read across a room: each fan's Big Game
-//                    pick and "up to" points, with a small code for whoever just walked in. A bracket
+//                    pick and the score it can still reach, with a small code for whoever just walked in. A bracket
 //                    still taking picks (Second Chance in the Divisional week) stands beside them.
 //   DURING A GAME    BracketTurn (where the board goes) and BracketTurnSide (under the score) take a
 //                    turn with the boards and bingo leaders: tv/page.tsx.
@@ -12,6 +12,7 @@
 // over, because the bracket goes on for weeks and a finished party still takes guests (parties.service
 // join): it goes only when the host closes the party to new guests.
 import type { Party } from '../api';
+import { placeWord } from '../bracket/award-words';
 import { useShareUrl } from './host-tools';
 import { bracketLabel, bracketsWord, closesWords, num, type PartyBracketOne } from './party-bracket';
 import { spokenLink } from './party-words';
@@ -78,7 +79,7 @@ export function BracketTurnSide({ all, code }: { all: PartyBracketOne[]; code: b
   return (
     <div className="ptv-side">
       {rest.length === 0
-        ? <><h2 className="ptv-bingo-head">Playoff bracket</h2><p className="ptv-mid">{bracketsWord(lead.s.entries)} in this party. {lead.b.status === 'final' ? 'Final standings.' : 'Points are added as each playoff game ends.'}</p></>
+        ? <><h2 className="ptv-bingo-head">Playoff bracket</h2><p className="ptv-mid">{bracketsWord(lead.s.entries)} in this party. {lead.b.status === 'final' ? 'Final standings.' : 'Scores go up as each playoff game ends.'}</p></>
         : rest.map((x) => (x.s.closed ? <Standings key={x.b.id} one={x} titled rows={SIDE_ROWS} small /> : <StillOpen key={x.b.id} one={x} code={code} />))}
     </div>
   );
@@ -95,9 +96,9 @@ function Standings({ one: { b, s }, titled, rows, small }: { one: PartyBracketOn
       {s.rows.length === 0 ? <p className="ptv-mid">Nobody here made one.</p> : (
         <ol className="ptv-brk__rows">{s.rows.slice(0, rows).map((r) => (
           <li key={r.entryId}>
-            <span className="ptv-brk__place">{r.place}</span>
+            <span className="ptv-brk__place">{placeWord(r)}</span>
             <span className="ptv-brk__who"><b>{r.displayName}</b>
-              <small>Big Game: {champ(r.champion)}{b.status !== 'final' ? (r.canStillWin ? ` · up to ${num(r.maxPoints)}` : ' · can’t catch the leader') : r.bonus ? ` · +${num(r.bonus)} bonus` : ''}</small></span>
+              <small>Big Game: {champ(r.champion)}{b.status !== 'final' ? (r.canStillWin ? ` · can reach ${num(r.maxPoints)}` : ' · can’t catch the leader') : r.won ? ` · won ${num(r.won)} points` : ''}</small></span>
             <em>{num(r.score)}</em>
           </li>))}
         </ol>
