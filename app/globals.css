@@ -27889,6 +27889,10 @@ a.surv-mine--due { border-color: var(--sf-blaze); }
 .party-fine { font-size: 14px; text-align: center; }
 .party-textlink { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 8px; color: var(--sf-text); text-decoration: underline; text-underline-offset: 3px; }
 .join-show { margin: -4px 0 12px; min-height: 44px; }
+/* signing up or in for a party, on a phone: the boxes and their words are a full thumb tall */
+.join-page--party .checkbox-label { min-height: 44px; font-size: 1rem; gap: 12px; }
+.join-page--party .checkbox-label input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; }
+.join-page--party button[type='submit'] { width: 100%; min-height: 52px; }
 
 /* forms */
 .party-form { display: grid; gap: 22px; max-width: 620px; margin-top: 16px; }

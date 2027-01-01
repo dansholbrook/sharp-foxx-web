@@ -5611,6 +5611,7 @@ export const getPartiesOn = () => authGet<{ enabled: boolean }>('/parties/status
 export const getPartyGames = (token: string) => authGet<{ games: PartyGameChoice[]; bigGameSoon: PartyGameChoice | null }>('/parties/games', token);   // bigGameSoon: until its teams are known
 export const getMyParties = (token: string) => authGet<{ parties: MyParty[] }>('/parties/mine', token).then((r) => r.parties);
 export const getPartyInvite = (code: string) => authGet<PartyInvite>(`/parties/invite/${encodeURIComponent(code)}`, null);
+export const getPartyIfIn = (token: string, code: string) => authGet<{ id: string | null }>(`/parties/in/${encodeURIComponent(code)}`, token);   // null: not in it
 export const createParty = (token: string, body: NewParty) => authPost<{ id: string }>('/parties', token, body);
 export const joinParty = (token: string, code: string) => authPost<{ id: string }>(`/parties/join/${encodeURIComponent(code)}`, token, {});
 export const getParty = (token: string, id: string) => authGet<Party>(`/parties/${id}`, token);

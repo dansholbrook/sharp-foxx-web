@@ -5,28 +5,26 @@
 //
 // UNDER A MINUTE ON A PHONE: signed in, the button joins. A new guest's button goes to the short
 // sign-up (join/page.tsx forParty) and back here, where the tap they already made lets them in.
-// That tap is kept for this tab alone: a link by itself never puts anyone in a party.
+// That tap is kept for this tab alone: a link by itself never puts anyone in a party. Someone who
+// is in already goes straight to it, so the same code is also the way back.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { notFound, useRouter } from 'next/navigation';
-import { getPartyInvite, joinParty, PartyInvite } from '../../api';
+import { getPartyIfIn, getPartyInvite, joinParty, PartyInvite } from '../../api';
 import { AgeGateDeclinedError, useAgeGate } from '../../age-gate';
 import { useAuth } from '../../auth-context';
 import { fanError } from '../../fan-error';
 import { joinHref, loginHref } from '../../safe-next';
 import { useSignupEnabled } from '../../signup-status';
+import { arrived, tapped } from '../../party/on-the-way';
 import { playsWords, startName, startWords, versus } from '../../party/party-words';
-
-const TAPPED = 'sf_party_join';
-const tapped = { get: () => { try { return sessionStorage.getItem(TAPPED); } catch { return null; } },
-  set: (v: string | null) => { try { if (v) sessionStorage.setItem(TAPPED, v); else sessionStorage.removeItem(TAPPED); } catch { /* they tap once more */ } } };
 
 export default function PartyLinkPage({ params }: { params: { code: string } }) {
   const code = decodeURIComponent(params.code); const path = `/p/${encodeURIComponent(code)}`;
   const { token } = useAuth(); const { runGated } = useAgeGate(); const router = useRouter(); const signup = useSignupEnabled();
   const [invite, setInvite] = useState<PartyInvite | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false); const [asked, setAsked] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => { setFailed(null); getPartyInvite(code).then(setInvite).catch((e: Error) => setFailed(e.message)); }, [code]);
@@ -35,22 +33,25 @@ export default function PartyLinkPage({ params }: { params: { code: string } }) 
   const join = useCallback(async () => {
     if (!token) return;
     setBusy(true); setError(null);
-    try { const { id } = await runGated(() => joinParty(token, code)); router.replace(`/party/${id}`); }
+    try { const { id } = await runGated(() => joinParty(token, code)); arrived.set(id); router.replace(`/party/${id}`); }
     catch (e) { if (!(e instanceof AgeGateDeclinedError)) setError(e instanceof Error ? e.message : String(e)); setBusy(false); }
   }, [token, code, runGated, router]);
   const once = useRef(false);
   useEffect(() => {
-    if (!token || !invite || once.current || tapped.get() !== code) return;
-    once.current = true; tapped.set(null); void join();
-  }, [token, invite, code, join]);
+    if (!token || !invite || once.current) return;
+    once.current = true;
+    if (tapped.get() === code) { tapped.set(null); void join(); return; }
+    getPartyIfIn(token, code).then(({ id }) => { if (id) router.replace(`/party/${id}`); else setAsked(true); }, () => setAsked(true));
+  }, [token, invite, code, join, router]);
+  const ready = invite && (!token || asked || busy || error);         // signed in: first see whether they're in already
 
   if (failed && /^404 (not found|cannot get.*)?$/i.test(failed)) notFound();       // switched off
   return (
     <main className="party-in">
-      {!invite && !failed && <p className="pubhome-muted" aria-live="polite">Opening the party…</p>}
+      {!ready && !failed && <p className="pubhome-muted" aria-live="polite">Opening the party…</p>}
       {failed && (<><h1>This link isn’t working</h1><p className="error" role="alert">{fanError(failed)}</p>
         {!/^404/.test(failed) && <button type="button" className="pubhome-btn-ghost" onClick={load}>Try again</button>}</>)}
-      {invite && (
+      {ready && (
         <>
           <p className="party-kicker">{invite.host ? `${invite.host} invited you` : 'You’re invited'}</p>
           <h1>{invite.name}</h1>

@@ -13,6 +13,7 @@ import { loginHrefHere } from '../../safe-next';
 import { Board } from '../board';
 import { HostTools, InviteCard } from '../host-tools';
 import { MiniCard } from '../mini-card';
+import { arrived } from '../on-the-way';
 import { bingoRows, liveWords, people, periodWords, Row, scoreAge, squaresRows, squaresWord, startName, startWords, versus, winnerName } from '../party-words';
 import { useParty } from '../use-party';
 
@@ -28,6 +29,8 @@ export default function PartyPage({ params }: { params: { id: string } }) {
   // the game starts or ends, so nothing moves under a thumb as the last square is claimed.
   const order = useMemo<Part[]>(() => (!party || party.state !== 'open' || (party.squares && (party.me?.left ?? 0) > 0) ? ['squares', 'bingo', 'prize'] : ['prize', 'bingo', 'squares']),
     [party?.id, party?.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [justIn, setJustIn] = useState(false);
+  useEffect(() => { if (arrived.get() === params.id) setJustIn(true); arrived.set(null); }, [params.id]);
   if (!token) return null;
   // True when it worked. A refusal also refreshes the party: the square or the game has moved on.
   async function act(ask: () => Promise<Party>): Promise<boolean> {
@@ -57,6 +60,7 @@ export default function PartyPage({ params }: { params: { id: string } }) {
               <h1 className="play-title">{party.name}</h1>
               <p className="pubhome-hero-sub">{party.game.bigGame && <b>The Big Game. </b>}{versus(party.game)}</p>
               {party.state === 'open' && <p className="pubhome-hero-sub">{startWords(party.game)}</p>}
+              {justIn && party.me && !party.host && <p className="party-note" role="status"><b>You’re in.</b> To come back, scan the same code or open the same link.</p>}
               {party.closed && <p className="party-note">This party is closed to new guests.</p>}
             </header>
             <ScoreCard party={party} now={now} />
@@ -116,7 +120,7 @@ function Bingo({ party, busy, onCard }: { party: Party; busy: boolean; onCard: (
             <Link href={`/arena/square-bingo/${game.eventId}`} className="pubhome-btn-primary-lg">See my card</Link></div></div>
       )}
       {me?.card && mine?.lit == null && <div className="party-go"><p>Your card is in.</p><Link href={`/arena/square-bingo/${game.eventId}`} className="pubhome-btn-primary-lg">See my card</Link></div>}
-      {me && !me.card && state === 'open' && <div className="party-go"><p>{game.undecided ? 'You’ll get your card as soon as both teams are known. There’s nothing to do.' : game.startTimeTba ? `You’ll get your card as soon as the ${startName(game)} time is set. There’s nothing to do.` : 'You don’t have a card yet.'}</p>
+      {me && !me.card && state === 'open' && <div className="party-go"><p>{game.undecided ? 'You’ll get your card as soon as both teams are known. It will show up here. There’s nothing to do.' : game.startTimeTba ? `You’ll get your card as soon as the ${startName(game)} time is set. It will show up here. There’s nothing to do.` : 'You don’t have a card yet.'}</p>
         {!game.startTimeTba && <button type="button" className="pubhome-btn-primary-lg" disabled={busy} onClick={onCard}>{busy ? 'Dealing…' : 'Get my card'}</button>}</div>}
       {bingoLive ? <p className="surv-fine">{liveWords(bingoLive)} A card can also lose a square if yards are lost.</p>
         : <p className="surv-fine">The final box score decides. Most squares wins; five in a row beats any count. Guests who are level share the place.</p>}
