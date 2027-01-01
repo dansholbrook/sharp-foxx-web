@@ -77,6 +77,7 @@ function game(away: string, home: string, scheduledAt: string, o: Partial<EventL
 }
 const cbb = { bingo: { window: 'open' as const, league: 'cbb' as const } };
 const nfl = { sport: 'football' as const, bingo: { window: 'open' as const, league: 'nfl' as const } };
+const nhl = { sport: 'hockey' as const, bingo: { window: 'open' as const, league: 'nhl' as const } };
 const nba = { bingo: { window: 'open' as const, league: 'nba' as const } };
 
 function collegeTonight(): EventListItem[] {
@@ -213,6 +214,12 @@ export function mockSource(scenario: string): HomeSource {
     case 'nfl-only': {
       const f = [game('Packers', 'Bears', at(0, '16:30'), nfl, false), game('Rams', 'Panthers', at(0, '20:15'), nfl, false)];
       return { ...base, bingoGames: ok(f), todayGames: () => wait([...S, ...f]) };
+    }
+    // NHL beside basketball, with the NFL too, and with no basketball this week.
+    case 'nhl': case 'nhl-nfl': case 'nhl-only': {
+      const h = [game('Bruins', 'Rangers', at(0, '19:00'), nhl, false), game('Oilers', 'Kings', at(0, '22:00'), nhl, false)];
+      const f = scenario === 'nhl-nfl' ? [game('Packers', 'Bears', at(0, '16:30'), nfl, false)] : [];
+      return { ...base, bingoGames: ok(scenario === 'nhl-only' ? h : [...T, ...f, ...h]), todayGames: () => wait([...S, ...T, ...f, ...h]) };
     }
     case 'later': {
       const items = [game('Drake', 'Bradley', at(2, '19:00'), cbb), game('Belmont', 'Murray State', at(2, '20:00'), cbb), game('Rice', 'Tulane', at(3, '19:00'), cbb)];

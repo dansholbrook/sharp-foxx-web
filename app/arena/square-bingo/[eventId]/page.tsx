@@ -56,6 +56,7 @@ import {
   eventStatusLabel,
   getEventWithVerification,
   getEventPlay,
+  getGames,
   getMySquareBingoCard,
   getSquareBingoPoints,
   getSquareBingoResolution,
@@ -83,6 +84,7 @@ import { fanError } from '../../../fan-error';
 import { liveBand } from '../../../square-bingo-live';
 import { Dealt } from './dealt';
 import { NextCard } from './next-card';
+import { startWord } from '../../../start-words';
 
 // The library version whose words say what they grade ("7 or fewer", "(a tie counts)").
 // A card dealt under an earlier version keeps its old words ("fewer than 7") for good:
@@ -240,7 +242,7 @@ export default function SquareBingoPage() {
   // never gets one). The issuer's own window (GET /events/:id/play), re-read on the live poll's
   // beat, so the button appears at halftime and only then. null = not read yet.
   const [halfCard, setHalfCard] = useState<'open' | 'halftime' | 'none' | null>(null);
-  const waitingSquares = (resolution?.cells ?? []).filter((c) => !c.free && c.result === 'void' && c.voidReason === 'quarters-missing').length;
+  const waitingSquares = (resolution?.cells ?? []).filter((c) => !c.free && c.result === 'void' && (c.voidReason === 'quarters-missing' || c.voidReason === 'periods-missing')).length;
   const liveNoCard = !loading && event !== null && !card && phaseOf(event, resolution) === 'live';
   useEffect(() => {
     if (!liveNoCard) return;
@@ -252,6 +254,17 @@ export default function SquareBingoPage() {
     const timer = setInterval(read, LIVE_POLL_MS);
     return () => { cancelled = true; clearInterval(timer); };
   }, [liveNoCard, token, eventId]);
+  // A started hockey game says "puck drop" only where NHL cards are switched on; until then this
+  // page reads as it always did.
+  const [nhlCards, setNhlCards] = useState(false);
+  const askNhl = liveNoCard && event?.sport === 'hockey';
+  useEffect(() => {
+    if (!askNhl) return;
+    let live = true;
+    getGames(token, { bingo: 'open', limit: 1 }).then((p) => { if (live) setNhlCards(p.applied?.bingoLeagues?.includes('nhl') ?? false); }, () => {});
+    return () => { live = false; };
+  }, [askNhl, token]);
+  const ownStart = event?.sport === 'football' || (event?.sport === 'hockey' && nhlCards);
 
   async function onIssue() {
     if (!token || issuing) return;
@@ -367,7 +380,7 @@ export default function SquareBingoPage() {
           {phase === 'live' && (
             <>
               <p className="sqb-issue__lead sqb-issue__lead--plain">
-                {event.sport === 'football' ? 'Bingo cards closed at kickoff.' : 'This game has started, so first-half cards are closed.'}
+                {ownStart ? `Bingo cards closed at ${startWord(event.sport)}.` : 'This game has started, so first-half cards are closed.'}
               </p>
               {halfCard === 'halftime' && (
                 <p className="sqb-issue__points">
@@ -375,7 +388,7 @@ export default function SquareBingoPage() {
                   Come back at the break. It holds only squares that are still in play.
                 </p>
               )}
-              {halfCard === 'none' && event.sport !== 'football' && (
+              {halfCard === 'none' && !ownStart && (
                 <p className="sqb-issue__points">There’s no second-half card for this game.</p>
               )}
               {halfCard === 'open' && (
@@ -507,7 +520,7 @@ export default function SquareBingoPage() {
               {resolution.hits} hit · {resolution.misses} missed
               {exactSummary(card, resolution)}
               {resolution.voids - waitingSquares > 0 && ` · ${resolution.voids - waitingSquares} void`}
-              {waitingSquares > 0 && ` · ${waitingSquares} waiting on the score by quarter`}
+              {waitingSquares > 0 && ` · ${waitingSquares} waiting on the score by ${card.league === 'nhl' ? 'period' : 'quarter'}`}
             </p>
           )}
 
@@ -518,6 +531,9 @@ export default function SquareBingoPage() {
 
           {card.cells.some((c) => !c.free && c.squareId === FOURTH_QUARTER_SQUARE) && (
             <p className="sqb-fineprint">Overtime isn’t part of the fourth quarter. Every square that isn’t about a quarter counts it.</p>
+          )}
+          {card.league === 'nhl' && (
+            <p className="sqb-fineprint">A shootout win counts as one goal for the winning team, and for no player. Overtime isn’t part of the third period. Every square that isn’t about a period counts it.</p>
           )}
           <SquarePatterns card={card} resolution={resolution} phase={phase} />
           <SquareList card={card} resolution={resolution} phase={phase} live={live} teams={{ home, away }} />

@@ -45,6 +45,12 @@ export interface HomeSource {
 
 const BINGO_DAYS_AHEAD = 8;
 
+// The sports with their own bingo squares beside basketball, in the order they are listed.
+export const OTHER_BINGO = [{ league: 'nfl', sport: 'football', name: 'NFL' }, { league: 'nhl', sport: 'hockey', name: 'NHL' }] as const;
+export type BingoSport = 'basketball' | (typeof OTHER_BINGO)[number]['sport'];
+export const isOtherBingo = (e: EventListItem): boolean => OTHER_BINGO.some((o) => o.league === e.bingo?.league);
+export const bingoSportOf = (league: SquareBingoLeague): BingoSport => OTHER_BINGO.find((o) => o.league === league)?.sport ?? 'basketball';
+
 const realSource: HomeSource = {
   async bingoGames(now, token = null) {
     // From four hours ago, so a game at halftime is still in the list.
@@ -58,12 +64,12 @@ const realSource: HomeSource = {
     const page = await getGames(token, ask);
     if (page.applied?.bingo !== 'open') return { kind: 'missing' };
     const items = page.items.filter((e) => e.bingo != null);
-    // NFL, only while the API says its cards are on: its own read, because a full Saturday of
-    // basketball fills the page above before a late kickoff. If it fails, basketball still shows.
-    if (!page.applied.bingoLeagues?.includes('nfl')) return { kind: 'ok', items };
-    const nfl = await getGames(token, { ...ask, sport: 'football' }).then((p) => p.items.filter((e) => e.bingo != null), () => []);
+    // NFL and NHL, each only while the API says its cards are on: its own read, because a full
+    // Saturday of basketball fills the page above before a late start. If one fails, the rest still show.
+    const on = OTHER_BINGO.filter((o) => page.applied?.bingoLeagues?.includes(o.league));
+    const more = await Promise.all(on.map((o) => getGames(token, { ...ask, sport: o.sport }).then((p) => p.items.filter((e) => e.bingo != null), () => [])));
     const had = new Set(items.map((e) => e.id));
-    return { kind: 'ok', items: [...items, ...nfl.filter((e) => !had.has(e.id))] };
+    return { kind: 'ok', items: [...items, ...more.flat().filter((e) => !had.has(e.id))] };
   },
   openToday: getOpenToday,
   async todayGames(now, token = null) {
@@ -99,14 +105,16 @@ export function homeSource(): Promise<HomeSource> {
 // Only games a card can be dealt for NOW (play/cards-open.ts): a pre-game card closes at
 // the start time even when the read came before it.
 //
-// NFL (2026-12-31) never changes that list: `games` is picked as if there were no NFL game. Its
-// games come beside it, in `nfl`, for the first day that has any, up to the basketball day:
-// the same day, or sooner. With no basketball game at all this week, the NFL games are `games`.
-export interface BingoDay { day: string; league: SquareBingoLeague; games: EventListItem[]; nfl: { day: string; games: EventListItem[] } | null }
+// NFL (2026-12-31) and NHL (2027-01-01) never change that list: `games` is picked as if they had no
+// game. Each comes beside it, in `others`, for the first day it has any, up to the basketball day:
+// the same day, or sooner. With no basketball game at all this week, `games` is the one of the two
+// that plays first (the NFL on the same day), and the other is beside it by the same rule.
+export interface OtherBingo { league: 'nfl' | 'nhl'; sport: BingoSport; name: string; day: string; games: EventListItem[] }
+export interface BingoDay { day: string; league: SquareBingoLeague; games: EventListItem[]; others: OtherBingo[] }
 // Every game of the day's list, basketball first: what "the next game with no card" walks.
-export const bingoDayGames = (d: BingoDay | null): EventListItem[] => (d ? [...d.games, ...(d.nfl?.games ?? [])] : []);
-// The day to name a game by: an NFL game has its own.
-export const bingoDayOf = (d: BingoDay, e: EventListItem): string => (d.nfl?.games.includes(e) ? d.nfl.day : d.day);
+export const bingoDayGames = (d: BingoDay | null): EventListItem[] => (d ? [...d.games, ...d.others.flatMap((o) => o.games)] : []);
+// The day to name a game by: an NFL or NHL game has its own.
+export const bingoDayOf = (d: BingoDay, e: EventListItem): string => d.others.find((o) => o.games.includes(e))?.day ?? d.day;
 
 export function pickBingoDay(items: EventListItem[], now: Date): BingoDay | null {
   const today = etDateKey(now.toISOString());
@@ -121,17 +129,20 @@ export function pickBingoDay(items: EventListItem[], now: Date): BingoDay | null
     byDay.get(day)!.push(e);
   }
   const days = [...byDay.keys()].sort();
-  const nflDay = days.find((d) => byDay.get(d)!.some((e) => e.bingo?.league === 'nfl')) ?? null;
-  const nflGames = nflDay ? byDay.get(nflDay)!.filter((e) => e.bingo?.league === 'nfl') : [];
+  const others: OtherBingo[] = OTHER_BINGO.flatMap((o) => {
+    const day = days.find((d) => byDay.get(d)!.some((e) => e.bingo?.league === o.league));
+    return day ? [{ ...o, day, games: byDay.get(day)!.filter((e) => e.bingo?.league === o.league) }] : [];
+  });
+  const beside = (day: string, but?: OtherBingo) => others.filter((o) => o !== but && o.day <= day);
   for (const day of days) {
     const games = byDay.get(day)!;
-    const nfl = nflDay !== null && nflDay <= day ? { day: nflDay, games: nflGames } : null;
     const college = games.filter((e) => e.bingo?.league === 'cbb');
-    if (college.length) return { day, league: 'cbb', games: college, nfl };
+    if (college.length) return { day, league: 'cbb', games: college, others: beside(day) };
     const nba = games.filter((e) => e.bingo?.league === 'nba');
-    if (nba.length) return { day, league: 'nba', games: nba, nfl };
+    if (nba.length) return { day, league: 'nba', games: nba, others: beside(day) };
   }
-  return nflDay ? { day: nflDay, league: 'nfl', games: nflGames, nfl: null } : null;
+  const main = [...others].sort((a, b) => a.day.localeCompare(b.day))[0];
+  return main ? { day: main.day, league: main.league, games: main.games, others: beside(main.day, main) } : null;
 }
 
 // "today" when the next bingo game starts before 5 PM ET, "tonight" from 5 PM, and
