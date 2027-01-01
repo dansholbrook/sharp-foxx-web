@@ -29,6 +29,7 @@ import { FanCard } from '../../fan-card';
 import { SquaresBoard } from './squares-board';
 import { SurvivorBoard } from './survivor-board';
 import { WeeklySurvivorView } from '../../survivor/weekly-survivor';
+import { NflBracketView } from '../../bracket/nfl-bracket';
 import { ParlayBoard } from './parlay-board';
 import { BracketBoard } from './bracket-board';
 import { canAccess } from '../../roles';
@@ -1248,6 +1249,9 @@ export default function ContestPage() {
   const backLabel = boardEventId ? 'the game' : 'Play';
 
   if (weekly && !weeklyOff) return <WeeklySurvivorView run={id} onOff={() => setWeeklyOff(true)} />;
+  // The NFL Playoff Bracket (config.format 'nfl') has its own screen, the same one as /bracket.
+  const nflBracket = isBracket && (contest?.config as { format?: unknown } | null)?.format === 'nfl' && status !== 'canceled' && status !== 'draft';
+  if (nflBracket && !weeklyOff) return <NflBracketView onOff={() => setWeeklyOff(true)} />;
 
   return (
     <main className="feed-home contest-detail">

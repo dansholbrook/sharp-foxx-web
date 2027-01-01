@@ -228,6 +228,8 @@ const NAV_ITEMS: NavItem[] = [
   // nav.tsx puts its count on Console; /dashboard repeats it.
   { href: '/ratings-review', label: 'Ratings review', roles: ['admin'], group: 'console' },
   { href: '/share-admin', label: 'Fan creations', roles: ['admin'], group: 'console' },
+  // The NFL Playoff Bracket's seed check and canceled-game calls (NFL_BRACKET_ENABLED; off, it says so).
+  { href: '/bracket/admin', label: 'NFL bracket', roles: ['admin', 'regional_manager'], group: 'console' },
   // The hourly Sidearm settle job: games awaiting a result, refusals, and its health.
   { href: '/results-review', label: 'Results review', roles: ['admin'], group: 'console' },
   { href: '/dashboard', label: 'Reports', roles: ['admin'], group: 'console' },
@@ -299,6 +301,7 @@ const PAGE_ACCESS: Array<{ match: (path: string) => boolean; roles: Role[] }> = 
   { match: (p) => p === '/dashboard', roles: ['admin'] },
   { match: (p) => p === '/ratings-review', roles: ['admin'] },
   { match: (p) => p === '/share-admin', roles: ['admin'] },
+  { match: (p) => p === '/bracket/admin', roles: ['admin', 'regional_manager'] },
   { match: (p) => p === '/results-review', roles: ['admin'] },
   { match: (p) => p === '/field-reps', roles: ['admin', 'regional_manager'] },
   // Read-only advertiser directory -- same gate as Field Reps.

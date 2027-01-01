@@ -5572,6 +5572,68 @@ export interface WeeklySurvivor {
 export const getWeeklySurvivor = (token: string | null, run?: string) =>
   authGet<WeeklySurvivor>(`/contests/survivor/weekly${run ? `?run=${encodeURIComponent(run)}` : ''}`, token);
 
+// ---- NFL PLAYOFF BRACKET (2027-01-01) -- free, one bracket per fan, 13 games ----
+// GET /brackets/nfl (nfl-bracket.service.ts). Public: signed out, `me` is null. 404 while
+// NFL_BRACKET_ENABLED is off. A 'bracket' contest whose config.format is 'nfl'; picks are
+// saved whole (13 games + the Big Game total) and the first save enters the fan.
+// Slots: AFC Wild Card 1-3, NFC Wild Card 4-6, AFC Divisional 7-8, NFC Divisional 9-10,
+// AFC Championship 11, NFC Championship 12, Big Game 13.
+export type NflPickResult = 'right' | 'wrong' | 'out' | 'waiting';
+export interface NflBracketTeam { teamId: string; region: 'AFC' | 'NFC'; seed: number; name: string; shortName: string; color: string | null }
+export interface NflBracketGame {
+  slot: number; round: number; teams: [string | null, string | null]; winner: string | null; decidedBy: 'score' | 'admin' | null;
+  status: EventListItem['status'] | null; kickoff: string | null; homeTeamId: string | null; homeScore: number | null; awayScore: number | null;
+}
+export interface NflBracketMe {
+  entryId: string; displayName: string; isMine: boolean; picks: Record<string, string>; results: Record<string, NflPickResult>;
+  bigGameTotal: number | null; savedAt: string | null; score: number | null; maxPoints: number | null;   // score/maxPoints: null until picks close
+}
+export interface NflBracket {
+  id: string; title: string; status: 'draft' | 'open' | 'locked' | 'final'; season: number; seasonLabel: string; closed: boolean; closesAt: string | null;
+  rounds: { round: number; name: string; points: number }[]; maxPoints: number; placeBonus: number[]; payAfterHours: number;
+  teams: NflBracketTeam[]; slots: { slot: number; round: number; region: 'AFC' | 'NFC' | null; label: string }[]; games: NflBracketGame[];
+  entries: number; me: NflBracketMe | null; groups: { id: string; name: string }[];
+}
+export interface NflBracketView { bracket: NflBracket | null; message?: string }
+export interface NflBracketRow {
+  place: number; entryId: string; displayName: string; score: number; maxPoints: number; champion: string | null;
+  bigGameTotal: number | null; bonus: number | null; isMe: boolean; canStillWin: boolean;
+}
+export interface NflBracketStandings {
+  closed: boolean; entries: number; group: { id: string; name: string } | null; bigGameTotal?: number | null; exact?: boolean;
+  rows: NflBracketRow[]; me: Omit<NflBracketRow, 'canStillWin'> | null; message?: string;
+}
+export interface NflBracketSave { picks: { slot: number; teamId: string }[]; bigGameTotal: number }
+export const getNflBracket = (token: string | null) => authGet<NflBracketView>('/brackets/nfl', token);
+export const saveNflBracket = (token: string, id: string, body: NflBracketSave) => authPut<NflBracketView>(`/brackets/nfl/${id}/picks`, token, body);
+export const getNflBracketStandings = (token: string | null, id: string, opts: { group?: string; offset?: number } = {}) =>
+  authGet<NflBracketStandings>(`/brackets/nfl/${id}/standings?${new URLSearchParams({ ...(opts.group ? { group: opts.group } : {}), ...(opts.offset ? { offset: String(opts.offset) } : {}) })}`, token);
+export const getNflBracketEntry = (token: string | null, id: string, entryId: string) =>
+  authGet<NflBracketMe>(`/brackets/nfl/${id}/entries/${entryId}`, token);
+export const getNflBracketCard = (token: string | null, id: string, entryId: string) =>
+  authGet<{ svg: string; filename: string }>(`/brackets/nfl/${id}/entries/${entryId}/card`, token);
+
+// Staff: the seed check (GET/POST /brackets/nfl/admin...). Confirming opens the bracket when
+// the Wild Card games are in the schedule (or a close time is given).
+export interface NflSeed { region: 'AFC' | 'NFC'; seed: number; teamId: string }
+export interface NflBracketAdmin {
+  job: { allowed: boolean; reason: string };
+  season: number | null;
+  proposal: { season: number; asOf: string | null; complete: boolean; gamesPlayed: { min: number; max: number }; seeds: NflSeed[]; problems: string[] } | null;
+  bracket: (Omit<NflBracket, 'me' | 'groups'> & {
+    seedsConfirmedAt: string | null; problems: string[]; firstRoundGamesFound: number; closesAtByAdmin: string | null;
+    overrides: { winnerTeamId: string; loserTeamId: string; reason: string; at: string }[]; decidedAt: string | null;
+    seedsProposedFrom: { standingsAsOf: string | null; problems: string[] } | null;
+  }) | null;
+  standings: { teamId: string; name: string; conference: string; rank: number | null; record: string }[];
+  opened?: boolean; notOpenedBecause?: string | null;
+}
+export const getNflBracketAdmin = (token: string) => authGet<NflBracketAdmin>('/brackets/nfl/admin', token);
+export const confirmNflBracketSeeds = (token: string, body: { contestId?: string; season?: number; seeds?: NflSeed[]; closesAt?: string | null }) =>
+  authPost<NflBracketAdmin>('/brackets/nfl/admin/seeds', token, body);
+export const setNflBracketWinner = (token: string, id: string, body: { winnerTeamId: string; loserTeamId: string; reason: string }) =>
+  authPost<NflBracketAdmin>(`/brackets/nfl/admin/${id}/winner`, token, body);
+
 // ============================================================================
 // BRACKET — the single-elimination TREE on a type='bracket' contest. The chassis
 // (enter/withdraw/finalize) is shared with pick'em and survivor; this is the
