@@ -27728,3 +27728,6 @@ a.hshot--late { align-content: center; min-height: 372px; }
 .shot-top__n b { font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.02em; color: var(--sf-blaze); }
 .shot-top__by { grid-column: 1 / -1; font-size: 14px; color: var(--sf-text-muted); overflow-wrap: anywhere; }
 .shot-page a.shot-top__go { margin-top: 28px; }
+
+/* Square Bingo: how often a card pays, under the pattern list. */
+.sqb-patterns__once { margin: 8px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }

@@ -41,6 +41,7 @@ import {
   squareBingoVoidLabel,
   squareBingoWins,
   squareBingoFourCorners,
+  squareBingoPoints,
   SquareBingoCard,
   SquareBingoCellResult,
   SquareBingoLiveCell,
@@ -49,6 +50,7 @@ import {
   SquareBingoSquareCell,
 } from '../../../api';
 import { cornerMark, cornerWords, fourCornersLegendNote, resultsSource } from '../../../square-bingo-four-corners';
+import { paidOnceLine, patternPays } from '../../../square-bingo-how-to-win';
 import { liveCellWords, progressShort, progressWords } from '../../../square-bingo-live';
 
 // LIVE SQUARE BINGO (2026-12-30): while the game is on and the API's live layer is switched on,
@@ -415,6 +417,9 @@ export function SquarePatterns({
   const settled = phase === 'final' ? resolution : null;
   const fc = squareBingoFourCorners(card.fourCorners);
   const fcNote = fourCornersLegendNote(fc);
+  const points = squareBingoPoints(card.points);
+  const pays = patternPays(points);
+  const once = paidOnceLine(fc, points);
   return (
     <section className="sqb-patterns">
       <ul className="sqb-patterns__list">
@@ -430,7 +435,9 @@ export function SquarePatterns({
               {masks[0] !== undefined && <MiniMask mask={masks[0]} />}
               <span className="sqb-pattern__name">
                 {SQUARE_BINGO_PATTERN_LABELS[key]}
-                {many && <span className="sqb-pattern__note">any of {masks.length}</span>}
+                {(many || (pays && !fcKey)) && (
+                  <span className="sqb-pattern__note">{[many ? `any of ${masks.length}` : null, fcKey ? null : pays].filter(Boolean).join(' · ')}</span>
+                )}
                 {fcKey && <span className="sqb-pattern__note">{fcNote}</span>}
               </span>
               {won && <span className="sqb-pattern__won">won</span>}
@@ -438,6 +445,7 @@ export function SquarePatterns({
           );
         })}
       </ul>
+      {once && <p className="sqb-patterns__once">{once}</p>}
       {/* The pattern set this card was issued under (card.patternsVersion) is stored and returned,
           and judges the card forever, but a fan has no use for the label: not shown (2026-12-28). */}
     </section>

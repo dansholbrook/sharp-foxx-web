@@ -70,13 +70,14 @@ import {
   EventDetail,
   EventWithVerification,
   SquareBingoCard,
-  SquareBingoLiveOn,
+  SquareBingoLive,
   SquareBingoPoints,
   SquareBingoResolution,
 } from '../../../api';
 import { beforeCardLine, cardPointsLine } from '../../../square-bingo-points';
 import { MakePictureButton } from '../../../s/share-studio-on';
-import { cornerWords, fourCornersLine, liveBandText, resultsSource } from '../../../square-bingo-four-corners';
+import { cornerWords, fourCornersLine, liveBandText } from '../../../square-bingo-four-corners';
+import { howToWinLine, liveSquares, resultsFinePrint } from '../../../square-bingo-how-to-win';
 import { exactSummary, SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns, SquareWins } from './square-card';
 import { fanError } from '../../../fan-error';
 import { liveBand } from '../../../square-bingo-live';
@@ -188,17 +189,26 @@ export default function SquareBingoPage() {
   // switch is off it answers { enabled: false }, `live` stays null and the page draws exactly
   // what it drew before. A failed read keeps the last answer; the band's own "paused" covers a
   // feed that stopped. Fans read our table, never the feed: no request here reaches the school.
-  const [live, setLive] = useState<SquareBingoLiveOn | null>(null);
+  const [liveRead, setLiveRead] = useState<SquareBingoLive | null>(null);
+  const beforeTip = card !== null && event !== null && phaseOf(event, resolution) === 'pretip';
   const liveOn = card !== null && event !== null && phaseOf(event, resolution) === 'live';
   const cardId = card?.id ?? null;
   useEffect(() => {
-    if (!liveOn || !token || !cardId) { setLive(null); return; }
+    if (!liveOn || !token || !cardId) { setLiveRead(null); return; }
     let cancelled = false;
-    const read = () => getSquareBingoLive(token, cardId).then((v) => { if (!cancelled) setLive(v.enabled ? v : null); }, () => {});
+    const read = () => getSquareBingoLive(token, cardId).then((v) => { if (!cancelled) setLiveRead(v); }, () => {});
     void read();
     const timer = setInterval(read, LIVE_POLL_MS);
     return () => { cancelled = true; clearInterval(timer); };
   }, [liveOn, token, cardId]);
+  // Before tip-off, once: will this card's squares light up during the game? Only for the words.
+  const [tipRead, setTipRead] = useState<SquareBingoLive | null>(null);
+  useEffect(() => {
+    if (!beforeTip || !token || !cardId) return;
+    let cancelled = false;
+    getSquareBingoLive(token, cardId).then((v) => { if (!cancelled) setTipRead(v); }, () => {});
+    return () => { cancelled = true; };
+  }, [beforeTip, token, cardId]);
 
   // While the game is in play, re-read the EVENT so the page reaches final by
   // itself. Never the card, never the resolution.
@@ -294,7 +304,10 @@ export default function SquareBingoPage() {
   const points = card ? squareBingoPoints(card.points) : null;
   const pointsLine = cardPointsLine(points);
   const fourCorners = card ? squareBingoFourCorners(card.fourCorners) : null;
-  const fcLine = fourCornersLine(fourCorners, event ? { home, away } : undefined);
+  const live = liveSquares(liveRead, fourCorners);
+  const hasLive = live !== null || (phase === 'pretip' && liveSquares(tipRead, fourCorners) !== null);
+  const fcLine = (phase ? howToWinLine(fourCorners, points, phase, hasLive) : null)
+    ?? fourCornersLine(fourCorners, event ? { home, away } : undefined);
   const beforeLine = beforeCardLine(beforePoints);
 
   return (
@@ -463,8 +476,8 @@ export default function SquareBingoPage() {
           {card && points?.state === 'paid' && (
             <MakePictureButton query={{ kind: 'brag_bingo', card: card.id }} label="Brag about it" />
           )}
-          {/* FOUR CORNERS AT HALFTIME (square-bingo-four-corners.ts): its rule, then at the
-              break each corner's result in words. Shown whatever the phase: a halftime
+          {/* HOW TO WIN (square-bingo-how-to-win.ts), then FOUR CORNERS AT HALFTIME
+              (square-bingo-four-corners.ts): at the break each corner's result in words. Shown whatever the phase: a halftime
               decision stands at the final. */}
           {fcLine && fourCorners && (
             <div className={`sqb-band sqb-band--fc sqb-band--fc-${fcLine.tone}`} role="status">
@@ -509,7 +522,7 @@ export default function SquareBingoPage() {
             {points && points.state !== 'not_eligible'
               ? 'Free play. Winning cards earn points (no cash value). '
               : 'Free play · points only · no cash value. '}
-            {resultsSource(fourCorners)} Tapping a square only shows it.
+            {resultsFinePrint(fourCorners, hasLive)} Tapping a square only shows it.
           </p>
         </>
       )}

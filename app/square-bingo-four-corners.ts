@@ -7,21 +7,16 @@ import { SquareBingoFourCorners, SquareBingoFourCornersCorner } from './api';
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-// The band at the top of the card.
+// The band at the top of the card once Four Corners is decided. Before that, howToWinLine
+// (square-bingo-how-to-win.ts) has the place.
 export function fourCornersLine(fc: SquareBingoFourCorners | null, names?: { home: string; away: string }): { text: string; tone: 'won' | 'plain' | 'off' } | null {
   if (!fc) return null;
   if (fc.kind === 'naia') return naiaLine(fc, names);
   const counted = fc.corners.some((c) => c.counted) ? ' One corner couldn’t be checked, so it counted for you.' : '';
   switch (fc.status) {
     case 'cannot-win':
-      return { text: 'This card was issued after tip-off, so it can’t win Four Corners. Lines, the X and the Foxx Trail still count.', tone: 'off' };
     case 'waiting':
-      return {
-        text: fc.winPoints > 0
-          ? `Four Corners is decided at halftime: all four corners by the break wins ${fc.winPoints} points.`
-          : 'Four Corners is decided at halftime: all four corners by the break wins.',
-        tone: 'plain',
-      };
+      return null;      // howToWinLine says it
     case 'won':
       if (fc.points?.state === 'paid') return { text: `Four Corners at halftime! +${fc.points.amount} points.${counted}`, tone: 'won' };
       if (fc.points?.state === 'over_limit') return { text: `Four Corners at halftime! You’d already earned Four Corners points on today’s cards, so this one doesn’t add points.${counted}`, tone: 'won' };
@@ -55,7 +50,7 @@ export function liveBandText(fc: SquareBingoFourCorners | null): string {
       ? 'Halftime is settled: your four corners are final, and a stat corrected later won’t change them. The rest of your card settles from the final box score.'
       : 'The game is on. Your four corners are decided at halftime; the rest of your card settles from the final box score.';
   }
-  return 'The game is on. Live tracking isn’t built yet, so squares don’t light up during play — your card settles from the final box score.';
+  return 'The game is on. This game has no live squares: your card fills in from the final box score.';
 }
 
 // The Four Corners entry in the pattern legend, on a card where it is not a full-game pattern.
@@ -68,7 +63,7 @@ export function fourCornersLegendNote(fc: SquareBingoFourCorners | null): string
 // NAIA / Sidearm cards: decided by the two halftime scores, confirmed at the gym, or, if nobody
 // does, from the official box score after the game. The words must make sense whenever the
 // fan reads them: during the half, or the next morning when a posted score settles it.
-function naiaLine(fc: SquareBingoFourCorners, names?: { home: string; away: string }): { text: string; tone: 'won' | 'plain' | 'off' } {
+function naiaLine(fc: SquareBingoFourCorners, names?: { home: string; away: string }): { text: string; tone: 'won' | 'plain' | 'off' } | null {
   const pts = fc.points?.state === 'paid' ? ` +${fc.points.amount} points.` : fc.points?.state === 'over_limit' ? ' You’d already earned Four Corners points on today’s cards, so this one doesn’t add points.' : '';
   const score = fc.halfScore ? `${names ? `${names.away} ${fc.halfScore.away}, ${names.home} ${fc.halfScore.home}` : `${fc.halfScore.away}–${fc.halfScore.home}`}` : null;
   const how = fc.settledBy === 'posted'
@@ -76,13 +71,8 @@ function naiaLine(fc: SquareBingoFourCorners, names?: { home: string; away: stri
     : score ? `Halftime score, confirmed at the gym: ${score}.` : '';
   switch (fc.status) {
     case 'cannot-win':
-      return { text: 'This card was issued after tip-off, so it can’t win Four Corners. Lines, the X and the Foxx Trail still count.', tone: 'off' };
     case 'waiting':
-      return {
-        text: `Four Corners is decided by the halftime score: all four corners wins${fc.winPoints > 0 ? ` ${fc.winPoints} points` : ''}. `
-          + 'It’s confirmed at the gym at halftime. If nobody confirms it, it’s settled from the official box score after the game.',
-        tone: 'plain',
-      };
+      return null;      // howToWinLine says it
     case 'won':
       return { text: `${fc.settledBy === 'posted' ? 'Four Corners!' : 'Four Corners at halftime!'}${pts} ${how}`.trim(), tone: 'won' };
     case 'not-won':
