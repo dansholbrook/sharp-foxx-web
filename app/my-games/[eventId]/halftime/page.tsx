@@ -136,7 +136,7 @@ export default function HalftimeConfirmPage() {
                 <p className="htc-big">{scoreLine(v, { home: v.settled.home, away: v.settled.away })}</p>
               )}
               <p className="htc-note">
-                {v.settled.by === 'confirmed' ? 'Settled from the score confirmed here.' : v.settled.by === 'posted' ? 'Nobody confirmed it at the gym, so it was settled from the official box score after the game.' : 'Settled from the live feed.'}
+                {v.settled.by === 'confirmed' ? 'Settled from the score confirmed here.' : v.settled.by === 'posted' ? 'It wasn’t settled during the game, so it was settled from the official box score after the game.' : 'Settled from the live feed.'}
               </p>
             </section>
           )}
