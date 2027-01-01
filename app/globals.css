@@ -28059,6 +28059,8 @@ a.surv-mine--due { border-color: var(--sf-blaze); }
 .party-big b { display: block; font-size: 22px; line-height: 1.2; }
 .party-big span { display: block; margin-top: 3px; font-weight: 500; }
 button.party-big:hover:not(:disabled):not([aria-pressed='true']) { background: var(--sf-raised); border-color: var(--sf-blaze); }
+.party-big--soon, .party-big--soon:disabled { border: 2px dashed var(--border-strong); opacity: 1; cursor: default; }
+.party-big--soon span:last-child { color: var(--sf-text-muted); }
 button.party-big[aria-pressed='true'], button.party-big[aria-pressed='true']:hover:not(:disabled) { background: var(--sf-blaze); color: var(--sf-ground); }
 .party form { overflow-anchor: none; }               /* or “See all” lands at the end of the list */
 .party-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

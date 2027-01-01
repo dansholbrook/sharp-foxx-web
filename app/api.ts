@@ -5607,7 +5607,7 @@ export interface PartyInvite { name: string; host: string | null; bingo: boolean
 export interface MyParty { id: string; name: string; host: boolean; closed: boolean; home: string; away: string; scheduledAt: string; startTimeTba: boolean; status: PartyGame['status'] }
 export interface NewParty { name: string; eventId: string; bingo: boolean; squares: boolean; winners: PartyWinnerKey[]; squareLimit: number; hostPlays: boolean; prize: string }
 export const getPartiesOn = () => authGet<{ enabled: boolean }>('/parties/status', null).then((r) => r.enabled).catch(() => false);
-export const getPartyGames = (token: string) => authGet<{ games: PartyGameChoice[] }>('/parties/games', token).then((r) => r.games);
+export const getPartyGames = (token: string) => authGet<{ games: PartyGameChoice[]; bigGameSoon: string | null }>('/parties/games', token);   // bigGameSoon: its day, until its teams are known
 export const getMyParties = (token: string) => authGet<{ parties: MyParty[] }>('/parties/mine', token).then((r) => r.parties);
 export const getPartyInvite = (code: string) => authGet<PartyInvite>(`/parties/invite/${encodeURIComponent(code)}`, null);
 export const createParty = (token: string, body: NewParty) => authPost<{ id: string }>('/parties', token, body);

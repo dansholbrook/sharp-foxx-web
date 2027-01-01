@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { notFound, useRouter } from 'next/navigation';
-import { createParty, getMyParties, getPartyGames, MyParty, PartyGameChoice, PartyWinnerKey } from '../api';
+import { createParty, etDateTime, getMyParties, getPartyGames, MyParty, PartyGameChoice, PartyWinnerKey } from '../api';
 import { AgeGateDeclinedError, useAgeGate } from '../age-gate';
 import { useAuth } from '../auth-context';
 import { BackLink } from '../back-link';
@@ -18,12 +18,12 @@ const SHOWN = 3;
 
 export default function PartiesPage() {
   const { token } = useAuth(); const router = useRouter();
-  const [mine, setMine] = useState<MyParty[] | null>(null); const [games, setGames] = useState<PartyGameChoice[] | null>(null);
+  const [mine, setMine] = useState<MyParty[] | null>(null); const [choice, setChoice] = useState<{ games: PartyGameChoice[]; bigGameSoon: string | null } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const load = useCallback(() => {
     if (!token) return;
     setFailed(null);
-    Promise.all([getMyParties(token), getPartyGames(token)]).then(([m, g]) => { setMine(m); setGames(g); }).catch((e: Error) => setFailed(e.message));
+    Promise.all([getMyParties(token), getPartyGames(token)]).then(([m, g]) => { setMine(m); setChoice(g); }).catch((e: Error) => setFailed(e.message));
   }, [token]);
   useEffect(() => { if (!token) router.replace(loginHrefHere()); else load(); }, [token, router, load]);
   if (failed && /^404/.test(failed)) notFound();
@@ -44,13 +44,13 @@ export default function PartiesPage() {
             ))}
           </section>
         )}
-        {games && <NewPartyForm token={token} games={games} />}
+        {choice && <NewPartyForm token={token} games={choice.games} bigGameSoon={choice.bigGameSoon} />}
       </main>
     </div>
   );
 }
 
-function NewPartyForm({ token, games }: { token: string; games: PartyGameChoice[] }) {
+function NewPartyForm({ token, games, bigGameSoon }: { token: string; games: PartyGameChoice[]; bigGameSoon: string | null }) {
   const router = useRouter(); const { runGated } = useAgeGate();
   const leagues = useMemo(() => LEAGUES.filter(([k]) => games.some((g) => g.league === k)), [games]);
   const [league, setLeague] = useState<string>(leagues[0]?.[0] ?? 'nfl');
@@ -89,6 +89,8 @@ function NewPartyForm({ token, games }: { token: string; games: PartyGameChoice[
         <div className="party-field"><label htmlFor="pname">Party name</label><input id="pname" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Big Game at Dana’s" autoComplete="off" /></div>
         <fieldset><legend>Game</legend>
           {big && <button type="button" className="party-big" aria-pressed={eventId === big.eventId} onClick={() => pick(big.eventId)}><b>The Big Game</b><span>{versus(big)}</span><span>{startWords(big)}</span></button>}
+          {!big && bigGameSoon && <button type="button" className="party-big party-big--soon" disabled><b>The Big Game</b><span>Teams to be decided</span>
+            <span>{etDateTime(bigGameSoon, { weekday: 'long', month: 'long', day: 'numeric' })}. You can host it here once both teams are known.</span></button>}
           {leagues.length > 1 && <div className="party-tabs">{leagues.map(([k, label]) => <button key={k} type="button" aria-pressed={league === k} onClick={() => { setLeague(k); setMore(false); setFind(''); }}>{label}</button>)}</div>}
           {more && <input className="party-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a team" aria-label="Find a team" />}
           <div className="party-games">{shown.map((g) => (
