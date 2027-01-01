@@ -5,6 +5,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { getShotNext, getShotOpen } from '../api';
+import { SHOT_HOW } from './featured-words';
 
 let cached: Promise<Set<string> | null> | null = null;
 function useOpenShots(): Set<string> | null {
@@ -42,7 +43,7 @@ export function CallShotBanner() {
   if (!open?.size) return null;
   return (
     <Link href="/shot" className="stats-puzzle-cta">
-      <div><b>Call Your Shot</b><br /><span>Pick a player and a number. The rarer it is, the more it pays.</span></div>
+      <div><b>Call Your Shot</b><br /><span>{SHOT_HOW}</span></div>
       <em>Call a shot ›</em>
     </Link>
   );

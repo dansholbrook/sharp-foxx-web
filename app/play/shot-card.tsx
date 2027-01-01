@@ -4,6 +4,7 @@
 // unread, when the card says how many everyone gets.
 import Link from 'next/link';
 import { MyShots, ShotPromo } from '../api';
+import { SHOT_HOW } from '../shot/featured-words';
 
 // Six games as columns; the ones over the line are lit.
 const BARS = [22, 40, 30, 54, 26, 47];
@@ -23,13 +24,13 @@ export function ShotCard({ promo, mine }: { promo: ShotPromo; mine: MyShots | nu
       <div className="pgame-art"><ShotDialArt /></div>
       <div className="pgame-body">
         <h3 id="pgame-shot" className="pgame-name">Call Your Shot</h3>
-        <p className="pgame-how">Pick a player and a number. The rarer it is, the more it pays.</p>
+        <p className="pgame-how">{SHOT_HOW}</p>
         <p className="pgame-cost">
           Free. <span className="pgame-closes">{left === null ? `${promo.aDay} shots a day.` : left === 0 ? `No shots left today. ${promo.aDay} more at midnight ET.` : `${left} ${left > promo.aDay ? 'shots' : `of ${promo.aDay} shots`} left today.`}</span>
         </p>
         <div className="pgame-foot">
           {none ? <p className="pgame-closed"><span className="pgame-closed-label">Closed right now.</span> New games open as they’re scheduled.</p>
-            : <Link href="/shot" className="pubhome-btn-ghost pgame-btn">{left === 0 ? 'See my shots' : 'Call a shot'}</Link>}
+            : <Link href="/shot" className="pubhome-btn-ghost pgame-btn">{left === 0 ? 'See my shots' : 'Play Call Your Shot'}</Link>}
         </div>
       </div>
     </article>

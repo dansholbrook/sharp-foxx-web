@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { etDateTime, etTime, MyShots, HeadToHead, ShotBoard, ShotName, ShotRecord } from '../api';
 import { Record } from './[code]/shot-view';
+import { SHOT_HOW } from './featured-words';
 import { MineRow } from './mine-row';
 import { UsedUp, usedToday } from './used-up';
 import { teamTheme, themeVars } from '../stats/stats-data';
@@ -23,7 +24,7 @@ export function Board({ board, failed, onRetry, mine, record, today, token }: { 
         <h1>Call Your Shot</h1>
         {out ? <UsedUp mine={mine!} token={token!} /> : (
           <>
-            <p>Pick a player. Pick a number. The rarer it is, the more it pays. A miss costs nothing.</p>
+            <p>{SHOT_HOW} A miss costs nothing.</p>
             {board && <p className="shot-left">{leftWords(mine, board.aDay)}</p>}
           </>
         )}
