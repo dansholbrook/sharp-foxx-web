@@ -4,13 +4,15 @@
 // small: every size is a share of the screen. The buttons go away when the mouse is still.
 //
 //   BEFORE   the code to scan, and how many are in.
-//   DURING   the score, who is winning, and the board. Each board and the live bingo leaders take
-//            turns. A small code stays up for whoever just walked in.
+//   DURING   the score, who is winning, and the board. Each board, the live bingo leaders and the
+//            party's Playoff Bracket standings take turns. A small code stays up for whoever just
+//            walked in.
 //   A MOMENT when a quarter, halftime or the final goes official, its winner fills the screen for
 //            ten seconds. Only what happens while this screen is open: opening it late replays nothing.
 //   AFTER    the winners, and how the bingo cards finished.
-//   BRACKET  (2027-01-01) a button swaps any of these for the party's Playoff Bracket standings,
-//            both brackets, and back. Only there while the bracket and parties are both on.
+//   BRACKET  (2027-01-01) a button swaps any of these for the party's Playoff Bracket screen
+//            (party-bracket-tv.tsx): the count and "Scan to play" before picks close, large standings
+//            after. Only there while the bracket and parties are both on.
 //
 // A guest may open it too, without the code: only the host is sent the link.
 import { useEffect, useRef, useState } from 'react';
@@ -26,7 +28,8 @@ import { useShareUrl } from '../../host-tools';
 import { MiniCard } from '../../mini-card';
 import { bingoRows, gameWords, liveWords, people, periodWords, playsWords, scoreAge, SITE, spokenLink, startWords, winnerName, WON_AT } from '../../party-words';
 import { QrCode, useQr } from '../../qr';
-import { PartyBracketTv, usePartyBracket } from '../../party-bracket';
+import { usePartyBracket, type PartyBracketOne } from '../../party-bracket';
+import { BracketTurn, BracketTurnSide, PartyBracketTv } from '../../party-bracket-tv';
 import { useParty } from '../../use-party';
 
 const TURN_MS = 12_000;
@@ -54,8 +57,8 @@ export default function PartyTv({ params }: { params: { id: string } }) {
         {bracket && <button type="button" aria-pressed={showBracket && !!bracket} onClick={(e) => { e.currentTarget.blur(); setShowBracket((x) => !x); }}>{showBracket ? 'Show the game' : 'Bracket standings'}</button>}
         <button type="button" onClick={(e) => { e.currentTarget.blur(); (full ? document.exitFullscreen?.() : root.current?.requestFullscreen?.())?.catch(() => { /* not allowed here */ }); }}>{full ? 'Leave full screen' : 'Full screen'}</button></div>
       {!party ? <main className="ptv-wait"><p>{failed ? fanError(failed) : 'Opening the party…'}</p></main>
-        : showBracket && bracket ? <PartyBracketTv all={bracket} />
-          : party.state === 'open' ? <Lobby party={party} token={token} /> : <Game party={party} now={now} token={token} />}
+        : showBracket && bracket ? <PartyBracketTv all={bracket} party={party} token={token} />
+          : party.state === 'open' ? <Lobby party={party} token={token} /> : <Game party={party} now={now} token={token} bracket={bracket} />}
       <footer className="ptv-foot">
         <p className="ptv-brand"><span className="wordmark"><WordmarkText /></span> <span>{SITE}</span></p>
         {party && party.state !== 'open' && <><Prize party={party} /><p className="ptv-count">{people(party.guests.length)} in</p></>}
@@ -127,19 +130,21 @@ function Lobby({ party, token }: { party: Party; token: string }) {
   );
 }
 
-function Game({ party, now, token }: { party: Party; now: number; token: string }) {
+function Game({ party, now, token, bracket }: { party: Party; now: number; token: string; bracket: PartyBracketOne[] | null }) {
   const { game: g, boards } = party; const over = party.state === 'over';
   const qr = useQr(token, party.id, party.closed || over || party.state === 'off' ? null : party.host?.path ?? null);
   const [turn, setTurn] = useState(0);
-  // Each board in turn, then bingo: its leaders while cards light up, and how they finished.
+  // Each board in turn, then bingo: its leaders while cards light up, and how they finished. Then the
+  // party's Playoff Bracket standings, so the host needn't press anything.
   const bingo = party.bingo && (!party.squares || over || (party.bingoLive !== null && party.bingoPlaces.length > 0));
-  const turns: (number | 'bingo')[] = [...(party.squares ? boards.map((b) => b.no) : []), ...(bingo ? ['bingo' as const] : [])];
+  const turns: (number | 'bingo' | 'bracket')[] = [...(party.squares ? boards.map((b) => b.no) : []), ...(bingo ? ['bingo' as const] : []), ...(bracket ? ['bracket' as const] : [])];
   const many = turns.length > 1;
   useEffect(() => { if (!many) return; const t = setInterval(() => setTurn((n) => n + 1), TURN_MS); return () => clearInterval(t); }, [many]);
   const showing = turns[turn % turns.length]; const board = typeof showing === 'number' ? boards.find((b) => b.no === showing) ?? boards[0] : null;
+  const brk = showing === 'bracket' ? bracket : null;
   return (
     <main className="ptv-game">
-      {board ? <div className="ptv-board">{boards.length > 1 && <p className="ptv-turn">Board {board.no} of {boards.length}</p>}<Board party={party} board={board} me={null} /></div> : <Leader party={party} />}
+      {board ? <div className="ptv-board">{boards.length > 1 && <p className="ptv-turn">Board {board.no} of {boards.length}</p>}<Board party={party} board={board} me={null} /></div> : brk ? <BracketTurn all={brk} /> : <Leader party={party} />}
       <div className="ptv-right">
         <header className="ptv-top">
           <div className="ptv-score">
@@ -148,7 +153,7 @@ function Game({ party, now, token }: { party: Party; now: number; token: string 
           </div>
           {qr && <div className="ptv-late"><QrCode qr={qr} label="QR code to join" /><p>Just got here?<br />Join in.</p></div>}
         </header>
-        {board ? <SquaresSide party={party} board={board.no} /> : <BingoSide party={party} />}
+        {board ? <SquaresSide party={party} board={board.no} /> : brk ? <BracketTurnSide all={brk} code={!!qr} /> : <BingoSide party={party} />}
       </div>
     </main>
   );
