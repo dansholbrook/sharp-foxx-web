@@ -18,8 +18,8 @@ export const COMING: { key: ComingKey; name: string; how: string }[] = [
 ];
 
 // The names for home's line: "Survivor, Brackets and Foxx Trail are next."
-export function comingLine(count = 3): string {
-  const names = COMING.slice(0, count).map((c) => c.name);
+export function comingLine(count = 3, exclude: ComingKey[] = []): string {
+  const names = COMING.filter((c) => !exclude.includes(c.key)).slice(0, count).map((c) => c.name);
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
   return `${list} are next.`;
 }

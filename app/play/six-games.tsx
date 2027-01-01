@@ -10,6 +10,7 @@
 //                  and every cost and points value, from the settings the games read.
 //   Call Your Shot  Bureau Clash  (2026-12-31) the same read's `callYourShot`, sent while the
 //                  game is switched on, and `clashWeek`, sent while a week is live.
+//   Survivor       (2026-12-31) `survivor`, sent while SURVIVOR_WEEKLY_ENABLED is on.
 //
 // HOME AND PLAY COUNT THIS LIST, both of them, so their titles can't disagree.
 //
@@ -27,6 +28,7 @@ import type { BingoDay } from '../home/home-data';
 import { BingoGrid, GameArt, opensWords } from './play-cards';
 import { ComingArt } from './coming-next';
 import { ShotDialArt } from './shot-card';
+import { startsWords } from '../survivor/survivor-words';
 import { bingoCardHref, gamePath, GameKey, playHref } from './play-links';
 
 export type SixSlug = 'bingo' | 'who-wins' | 'pickem' | 'oracle' | 'squares' | 'nightly-draw';
@@ -54,9 +56,9 @@ const CTAS: Record<SixSlug, string> = {
 export const explainerPath = (slug: SixSlug) => `/play/game/${slug}`;
 const n = (x: number) => x.toLocaleString('en-US');
 
-// Two more games have a tile but no explainer page: their own screens say how they work.
-export type TileSlug = SixSlug | 'shot' | 'clash';
-const TILE_ORDER: readonly TileSlug[] = ['bingo', 'shot', 'clash', 'who-wins', 'pickem', 'oracle', 'squares', 'nightly-draw'];
+// Three more games have a tile but no explainer page: their own screens say how they work.
+export type TileSlug = SixSlug | 'shot' | 'clash' | 'survivor';
+const TILE_ORDER: readonly TileSlug[] = ['bingo', 'shot', 'survivor', 'clash', 'who-wins', 'pickem', 'oracle', 'squares', 'nightly-draw'];
 
 export interface SixTile {
   slug: TileSlug;
@@ -134,6 +136,13 @@ export function sixTiles({ open, day, bingoKnown, now, signedIn }: {
       cta: 'Call a shot', state: on ? 'open' : 'closed', opens: on ? null : 'Opens when the next games are scheduled.', href: '/shot',
     });
   }
+  if (open?.survivor) {
+    const s = open.survivor;
+    tiles.push({
+      slug: 'survivor', name: 'Survivor', line: 'Pick one team to win each week. Lose and you’re out.', cost: `Free · ${n(s.points)} pts to the winner`,
+      cta: s.state === 'open' ? 'Pick a team' : 'See who’s still in', state: s.state === 'between' ? 'closed' : 'open', opens: s.state === 'between' ? startsWords(s.nextStart) : null, href: '/survivor',
+    });
+  }
   if (open?.clashWeek) {
     tiles.push({
       slug: 'clash', name: 'Bureau Clash', line: 'Your points help your city beat its rival.', cost: 'Free to join',
@@ -168,7 +177,7 @@ export function waysTitle(count: number): string {
 
 export function SixArt({ slug }: { slug: TileSlug }) {
   if (slug === 'shot') return <ShotDialArt />;
-  if (slug === 'clash') return <ComingArt k="clash" />;
+  if (slug === 'clash' || slug === 'survivor') return <ComingArt k={slug} />;
   if (slug === 'bingo') return <BingoGrid size="sm" />;
   return <GameArt game={SLUG_KEY[slug]} />;
 }

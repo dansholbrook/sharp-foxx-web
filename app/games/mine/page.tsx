@@ -6,7 +6,8 @@
 // back. (/my-games is the field reps' workspace and stays theirs.)
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getMyGames, MyGames } from '../../api';
+import { getMyGames, getOpenToday, getWeeklySurvivor, MyGames, WeeklySurvivor } from '../../api';
+import { MySurvivor } from '../../survivor/my-survivor';
 import { useAuth } from '../../auth-context';
 import { fanError } from '../../fan-error';
 import { loginHrefHere } from '../../safe-next';
@@ -29,6 +30,18 @@ export default function MyGamesPage() {
     return () => { live = false; };
   }, [token, router]);
 
+  // Weekly Survivor: asked for only when open-today says it is on. A failed read shows nothing.
+  const [survivor, setSurvivor] = useState<WeeklySurvivor | null>(null);
+  useEffect(() => {
+    if (!token) return;
+    let live = true;
+    getOpenToday()
+      .then((r) => (r.kind === 'ok' && r.open.survivor ? getWeeklySurvivor(token) : null))
+      .then((s) => { if (live) setSurvivor(s); })
+      .catch(() => { /* the other games still show */ });
+    return () => { live = false; };
+  }, [token]);
+
   useShotRefresh(data?.shots ?? [], () => { if (token) getMyGames(token).then(setData).catch(() => { /* the last read stays up */ }); }, 60_000);
 
   if (!token) return null;
@@ -42,7 +55,8 @@ export default function MyGamesPage() {
         <section className="pubhome-section">
           {!data && !error && <p className="pubhome-muted" aria-live="polite">Loading your games…</p>}
           {error && <p className="error" role="alert">{fanError(error)}</p>}
-          {data && <MyGamesSections data={data} now={now} />}
+          {survivor?.run?.me && <MySurvivor view={survivor} />}
+          {data && <MyGamesSections data={data} now={now} inSurvivor={!!survivor?.run?.me} />}
         </section>
       </main>
     </div>

@@ -10,7 +10,8 @@ import { GameCardGrid } from './game-card';
 import { MineRow } from './shot/mine-row';
 import { phaseOf } from './shot/shot-words';
 
-export function MyGamesSections({ data, now, max, compact }: { data: MyGames; now: Date; max?: number; compact?: boolean }) {
+// `inSurvivor`: the page already shows the fan's Survivor above, so an empty list is not "in nothing".
+export function MyGamesSections({ data, now, max, compact, inSurvivor }: { data: MyGames; now: Date; max?: number; compact?: boolean; inSurvivor?: boolean }) {
   const cut = <T,>(a: T[]) => (max ? a.slice(0, max) : a);
   const all = data.shots ?? []; const at = (s: MyShot) => Date.parse(s.at);
   const liveShots = all.filter((s) => phaseOf(s) === 'on' || phaseOf(s) === 'off');
@@ -29,7 +30,7 @@ export function MyGamesSections({ data, now, max, compact }: { data: MyGames; no
   if (groups.length === 0) {
     return (
       <div className="mygames-empty">
-        <p className="pubhome-muted">You&rsquo;re not in any games yet. Here are three you can play now.</p>
+        <p className="pubhome-muted">{inSurvivor ? 'Nothing else yet. Here are three you can play now.' : <>You&rsquo;re not in any games yet. Here are three you can play now.</>}</p>
         {data.suggested.length > 0
           ? <GameCardGrid games={data.suggested} now={now} />
           : <p className="pubhome-muted">No games are open right now. <Link href="/games" className="pubhome-inline-link">See today&rsquo;s scores</Link></p>}

@@ -28,6 +28,7 @@ import { AccessDenied } from '../../nav';
 import { FanCard } from '../../fan-card';
 import { SquaresBoard } from './squares-board';
 import { SurvivorBoard } from './survivor-board';
+import { WeeklySurvivorView } from '../../survivor/weekly-survivor';
 import { ParlayBoard } from './parlay-board';
 import { BracketBoard } from './bracket-board';
 import { canAccess } from '../../roles';
@@ -1192,6 +1193,7 @@ export default function ContestPage() {
   const [loading, setLoading] = useState(true);
   const [squaresMatchup, setSquaresMatchup] = useState<{ away: string; home: string; lede: string | null } | null>(null);
 
+  const [weeklyOff, setWeeklyOff] = useState(false);
   const load = useCallback(async () => {
     if (!token) return;
     setLoading(true);
@@ -1237,10 +1239,15 @@ export default function ContestPage() {
   // which is a TREE (draft the whole thing, commit once), not a pick sheet.
   const isBracket = contest?.type === 'bracket';
   const chassis = playable || isSurvivor || isBracket;
+  // A WEEKLY Survivor run (config.runKey) has its own screen, the same one as /survivor.
+  // With that game switched off on the API it falls through to the ordinary board.
+  const weekly = isSurvivor && typeof (contest?.config as { runKey?: unknown } | null)?.runKey === 'string' && status !== 'canceled' && status !== 'draft';
   const face = contest ? statusFaceKicker(contest) : '';
   const boardEventId = contest?.type === 'squares' ? ((contest.config as { eventId?: unknown } | null)?.eventId as string | undefined) : undefined;
   const backHref = boardEventId ? `/games/${encodeURIComponent(boardEventId)}` : '/play';
   const backLabel = boardEventId ? 'the game' : 'Play';
+
+  if (weekly && !weeklyOff) return <WeeklySurvivorView run={id} onOff={() => setWeeklyOff(true)} />;
 
   return (
     <main className="feed-home contest-detail">
