@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { EventListItem, getGames, teamLabel, etDateTime } from '../../../api';
 import { bingoCardHref } from '../../../play/play-links';
 import { cardOpenNow } from '../../../play/cards-open';
+import { isOtherBingo } from '../../../home/home-data';
 
 export function NextCard({ token, eventId }: { token: string; eventId: string }) {
   const [next, setNext] = useState<EventListItem | null>(null);
@@ -18,7 +19,7 @@ export function NextCard({ token, eventId }: { token: string; eventId: string })
         if (!live) return;
         const now = new Date();
         const open = p.items.filter((e) => e.id !== eventId && cardOpenNow(e, now) && e.chips?.bingo?.state !== 'in');
-        setNext(open.find((e) => e.bingo?.league !== 'nfl') ?? open[0] ?? null);   // basketball first
+        setNext(open.find((e) => !isOtherBingo(e)) ?? open[0] ?? null);   // basketball first
       })
       .catch(() => {});
     return () => { live = false; };

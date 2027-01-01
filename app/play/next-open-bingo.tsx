@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { EventListItem, teamLabel } from '../api';
-import { bingoWhen, homeSource } from '../home/home-data';
+import { bingoWhen, homeSource, isOtherBingo } from '../home/home-data';
 import { cardOpenNow } from './cards-open';
 import { bingoCardHref } from './play-links';
 
@@ -25,8 +25,8 @@ export function useNextOpenBingo(token: string | null, exceptId: string): EventL
         const items = r.kind === 'ok' ? r.items : [];
         const first = items
           .filter((e) => e.id !== exceptId && cardOpenNow(e, now) && !holds(e))
-          // Basketball first, so an NFL kickoff never takes the place of the next college game.
-          .sort((a, b) => Number(a.bingo?.league === 'nfl') - Number(b.bingo?.league === 'nfl') || a.scheduledAt.localeCompare(b.scheduledAt) || a.id.localeCompare(b.id))[0];
+          // Basketball first, so an NFL or NHL game never takes the place of the next college game.
+          .sort((a, b) => Number(isOtherBingo(a)) - Number(isOtherBingo(b)) || a.scheduledAt.localeCompare(b.scheduledAt) || a.id.localeCompare(b.id))[0];
         setNext(first ?? null);
       })
       .catch(() => { if (live) setNext(null); });

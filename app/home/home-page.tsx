@@ -43,7 +43,7 @@
 // globals.css. Blaze is the one accent; Spark (--sf-live) means LIVE only.
 
 import { StatsNewsList } from '../stats/news-list';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BingoFeedItem, EventListItem, etTime, OpenToday, SQUARE_BINGO_PATTERN_LABELS, startLabel, teamLabel } from '../api';
 import { useAuth } from '../auth-context';
@@ -54,7 +54,7 @@ import { MySurvivor } from '../survivor/my-survivor';
 import { useShotRefresh } from '../shot/use-shot-refresh';
 import { SchoolFinder } from './school-finder';
 import { SampleCard } from './sample-card';
-import { BingoDay, bingoDayGames, bingoDayOf, bingoWhen, dayWord, homeSource, pickBingoDay, scoresList } from './home-data';
+import { BingoDay, bingoDayGames, bingoDayOf, BingoSport, bingoSportOf, bingoWhen, dayWord, homeSource, pickBingoDay, scoresList } from './home-data';
 import { startWord } from '../start-words';
 import { useTipClock } from '../play/cards-open';
 import { bingoCardHref, playHref } from '../play/play-links';
@@ -124,7 +124,7 @@ function possessive(word: string): string {
 function Hero({ day, now, signedIn, newFanPoints }: { day: BingoDay | null; now: Date; signedIn: boolean; newFanPoints: number | null }) {
   // Signed in, the games carry the fan's chips: the button is for the next game they have
   // no card on. Every game that day already carded: "See my card" for the first of them.
-  // Basketball first, then the NFL games listed beside it.
+  // Basketball first, then the NFL and NHL games listed beside it.
   const games = bingoDayGames(day);
   const open = games.find((g) => g.chips?.bingo?.state !== 'in') ?? null;
   const held = open ? null : games[0] ?? null;
@@ -163,7 +163,7 @@ function Hero({ day, now, signedIn, newFanPoints }: { day: BingoDay | null; now:
 }
 
 // ---- bingo games ------------------------------------------------------------------
-function BingoGrid({ games, sport, now, signedIn }: { games: EventListItem[]; sport: 'basketball' | 'football'; now: Date; signedIn: boolean }) {
+function BingoGrid({ games, sport, now, signedIn }: { games: EventListItem[]; sport: BingoSport; now: Date; signedIn: boolean }) {
   return (
     <>
       <ul className="pubhome-bingo-grid">
@@ -196,12 +196,12 @@ function BingoGames({ load, now, signedIn }: { load: Load<BingoDay | null>; now:
   const day = load.state === 'ok' ? load.value : null;
   const first = day?.games[0] ?? null;
   const title = first && day ? `${dayWord(first, day.day, now)}’s bingo games` : 'Bingo games';
-  const nflOnly = day?.league === 'nfl';   // no basketball game this week: the list is the NFL's
+  const sport = day ? bingoSportOf(day.league) : 'basketball';   // no basketball game this week: the list is the NFL's or NHL's
   return (
     <section className="pubhome-section" aria-labelledby="home-bingo">
       <div className="pubhome-section-head">
         <h2 id="home-bingo" className="pubhome-section-title">{title}</h2>
-        {load.state === 'ok' && <Link href={`/games?sport=${nflOnly ? 'football' : 'basketball'}`} className="pubhome-section-link">All {nflOnly ? 'football' : 'basketball'} games <span aria-hidden="true">→</span></Link>}
+        {load.state === 'ok' && <Link href={`/games?sport=${sport}`} className="pubhome-section-link">All {sport} games <span aria-hidden="true">→</span></Link>}
       </div>
       {load.state === 'loading' && <p className="pubhome-muted" aria-live="polite">Loading bingo games…</p>}
       {load.state === 'error' && (
@@ -212,14 +212,14 @@ function BingoGames({ load, now, signedIn }: { load: Load<BingoDay | null>; now:
       )}
       {day && (
         <>
-          <BingoGrid games={day.games} sport={nflOnly ? 'football' : 'basketball'} now={now} signedIn={signedIn} />
-          {/* NFL, under the basketball list and never in place of any of it. */}
-          {day.nfl && (
-            <>
-              <h3 className="pubhome-bingo-sub">{day.nfl.day === day.day ? 'NFL' : `NFL, ${dayWord(day.nfl.games[0], day.nfl.day, now).toLowerCase()}`}</h3>
-              <BingoGrid games={day.nfl.games} sport="football" now={now} signedIn={signedIn} />
-            </>
-          )}
+          <BingoGrid games={day.games} sport={sport} now={now} signedIn={signedIn} />
+          {/* NFL and NHL, under the basketball list and never in place of any of it. */}
+          {day.others.map((o) => (
+            <Fragment key={o.league}>
+              <h3 className="pubhome-bingo-sub">{o.day === day.day ? o.name : `${o.name}, ${dayWord(o.games[0], o.day, now).toLowerCase()}`}</h3>
+              <BingoGrid games={o.games} sport={o.sport} now={now} signedIn={signedIn} />
+            </Fragment>
+          ))}
         </>
       )}
     </section>
@@ -323,7 +323,7 @@ function Scores({ today, bingo }: { today: Load<EventListItem[]>; bingo: Load<Bi
   // Wait for the bingo list too, so a game never shows in both sections.
   const loading = today.state === 'loading' || bingo.state === 'loading';
   const shown = new Set(bingo.state === 'ok' && bingo.value
-    ? [...bingo.value.games.slice(0, BINGO_CARDS), ...(bingo.value.nfl?.games.slice(0, BINGO_CARDS) ?? [])].map((e) => e.id) : []);
+    ? [...bingo.value.games.slice(0, BINGO_CARDS), ...bingo.value.others.flatMap((o) => o.games.slice(0, BINGO_CARDS))].map((e) => e.id) : []);
   const rows = !loading && today.state === 'ok' ? scoresList(today.value, shown) : [];
   return (
     <section className="pubhome-section" aria-labelledby="home-scores">

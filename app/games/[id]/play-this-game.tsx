@@ -106,6 +106,8 @@ export function PlayThisGame({ token, eventId, away, home, sport, onRead, onPick
   if (!play || !any) return null;
   if (showPlays) return <YourPlays token={token} eventId={eventId} play={play} away={away} home={home} />;
 
+  // Hockey says "puck drop" only where NHL bingo is on; without it this page reads as it did.
+  const starts = sport === 'hockey' && play.bingo?.league !== 'nhl' ? 'tip-off' : startWord(sport);
   const cardHref = bingoCardHref(eventId, signedIn);
   const winPoints = open?.squareBingo?.winPoints ?? 0;
   // "More to play today": the other games open now, less --
@@ -148,7 +150,7 @@ export function PlayThisGame({ token, eventId, away, home, sport, onRead, onPick
               </p>
               <p className="pbingo-cost">
                 {winPoints > 0 ? `Free. ${pts(winPoints)} points for a winning card.` : 'Free.'}{' '}
-                <span className="pgame-closes">{play.bingo?.window === 'halftime-open' ? 'Cards close when the second half starts.' : `Cards close at ${startWord(sport)}.`}</span>
+                <span className="pgame-closes">{play.bingo?.window === 'halftime-open' ? 'Cards close when the second half starts.' : `Cards close at ${starts}.`}</span>
               </p>
               <div className="pbingo-cta">
                 <Link href={cardHref} className="pubhome-btn-primary-lg" aria-label={`Get my free card for ${away} at ${home}`}>
@@ -206,11 +208,11 @@ export function PlayThisGame({ token, eventId, away, home, sport, onRead, onPick
               {myBoard && <Link href={`/contests/${encodeURIComponent(myBoard)}`} className="pkeep-link">See my squares <span aria-hidden="true">→</span></Link>}
             </>
           ) : !play.squares && !play.squaresStart && play.squaresOpensAt ? (
-            <p className="pdealt-pick-sub">The board opens {opensWords(play.squaresOpensAt)}. Pick a square any time after that, up to {startWord(sport)}.</p>
+            <p className="pdealt-pick-sub">The board opens {opensWords(play.squaresOpensAt)}. Pick a square any time after that, up to {starts}.</p>
           ) : !play.squares && play.squaresStart ? (
             <>
               <p className="pdealt-pick-sub">
-                Pick a square on the 10-by-10 board. The square that matches the final score wins points. Closes at {startWord(sport)}.
+                Pick a square on the 10-by-10 board. The square that matches the final score wins points. Closes at {starts}.
               </p>
               <Link href={playHref(`/play/squares/game/${encodeURIComponent(eventId)}`, signedIn)} className="pubhome-btn-ghost pgame-btn pthis-btn">
                 Pick my square
@@ -222,7 +224,7 @@ export function PlayThisGame({ token, eventId, away, home, sport, onRead, onPick
                 {play.squares.squareCost != null ? `${pts(play.squares.squareCost)} points a square. ` : ''}
                 {play.squares.finalPayout != null
                   ? `The square that matches the final score wins ${pts(play.squares.finalPayout)}.`
-                  : 'The square that matches the final score wins points.'} Closes at {startWord(sport)}.
+                  : 'The square that matches the final score wins points.'} Closes at {starts}.
               </p>
               <Link href={playHref(`/contests/${encodeURIComponent(play.squares.contestId)}`, signedIn)} className="pubhome-btn-ghost pgame-btn pthis-btn">
                 Pick my square

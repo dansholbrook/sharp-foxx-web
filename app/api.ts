@@ -8604,7 +8604,7 @@ export function bingoCallCountdown(
 //   * pushesFill is READ OFF THE CARD, never assumed: it was fixed at issue.
 // ----------------------------------------------------------------------------
 
-export type SquareBingoLeague = 'cbb' | 'nba' | 'nfl';   // nfl: API 2026-12-31, off until its switch is on
+export type SquareBingoLeague = 'cbb' | 'nba' | 'nfl' | 'nhl';   // nfl: API 2026-12-31, nhl: 2027-01-01, each off until its switch is on
 export type SquareBingoBand = 'high' | 'mid' | 'low';
 
 export interface SquareBingoSquareCell {
@@ -8807,6 +8807,7 @@ export type SquareBingoVoidReason =
   | 'not-checked'
   | 'stat-missing'
   | 'quarters-missing'
+  | 'periods-missing'
   | 'not-in-box-score';
 
 export type SquareBingoUnresolvable =
@@ -9014,6 +9015,8 @@ export function squareBingoVoidLabel(reason: string): string {
       return 'The box score didn’t include the stat this square needs.';
     case 'quarters-missing':
       return 'Waiting on the score by quarter.';
+    case 'periods-missing':
+      return 'Waiting on the score by period.';
     case 'not-in-box-score':
       return 'This square needs play-by-play, which this game’s box score doesn’t have.';
     default:
