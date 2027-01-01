@@ -71,7 +71,7 @@ export interface MovementCopy {
   // share one (two identical labels would locate nothing).
   sparkFrom: string;
   sparkTo: string;
-  sparkToLabel: string;    // 'Current' before the game, 'Close' after kickoff
+  sparkToLabel: string;    // 'Current' before the game, 'Start' after kickoff
 }
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -83,10 +83,10 @@ export const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1
 // the home team gives the points; positive means the away team does.
 export function spreadPhrase(p: MovementPoint, home: string, away: string): string | null {
   if (p.homeSpread === null) return null;
-  if (p.homeSpread === 0) return 'pick’em';
+  if (p.homeSpread === 0) return 'even';
   return p.homeSpread < 0
-    ? `${home} −${num(Math.abs(p.homeSpread))}`
-    : `${away} −${num(p.homeSpread)}`;
+    ? `${home} by ${num(Math.abs(p.homeSpread))}`
+    : `${away} by ${num(p.homeSpread)}`;
 }
 
 // History held, nothing over the floor: one line of fact, and its freshness.
@@ -100,11 +100,11 @@ export interface StillCopy {
 // −3.5"; named in full when the other team gave them, so a range that crossed
 // over cannot read as the opener's.
 function spreadEnd(homeSpread: number, openHomeSpread: number | null, home: string, away: string): string {
-  if (homeSpread === 0) return 'pick’em';
+  if (homeSpread === 0) return 'even';
   const sameSide = openHomeSpread !== null && openHomeSpread !== 0
     && Math.sign(openHomeSpread) === Math.sign(homeSpread);
-  const mag = `−${num(Math.abs(homeSpread))}`;
-  return sameSide ? mag : `${homeSpread < 0 ? home : away} ${mag}`;
+  const mag = num(Math.abs(homeSpread));
+  return sameSide ? mag : `${homeSpread < 0 ? home : away} by ${mag}`;
 }
 
 // "between −3 and −3.5", ordered by the opener's handicap, smaller first. When
@@ -128,8 +128,8 @@ const stampOf = (iso: string) => etDateTime(iso, { month: 'short', day: 'numeric
 // ****************************************************************************
 function tense(closed: boolean) {
   return closed
-    ? { traded: 'traded', ranged: 'ranged', since: 'unchanged through the close', close: 'Close', moved: 'Moved' }
-    : { traded: 'has traded', ranged: 'has ranged', since: 'unchanged since', close: 'Current', moved: 'Has moved' };
+    ? { traded: 'moved', ranged: 'ranged', since: 'unchanged up to the start', close: 'Start', moved: 'Moved' }
+    : { traded: 'has moved', ranged: 'has ranged', since: 'unchanged since', close: 'Current', moved: 'Has moved' };
 }
 type Tense = ReturnType<typeof tense>;
 
@@ -202,12 +202,12 @@ function describeStill(m: LineMovement, home: string, away: string, closed: bool
   // state, and the line says exactly why.
   if (!open || !current || !range) {
     const n = m.maxBookCount;
-    const books = `${n} independent sportsbook${n === 1 ? '' : 's'}`;
+    const books = `${n} independent source${n === 1 ? '' : 's'}`;
     return {
       kind: 'line',
       text: closed
-        ? `No market line: at most ${books} posted this game at once before it started, and a line here takes ${m.openMinOperators}.`
-        : `No market line yet: at most ${books} ${n === 1 ? 'has' : 'have'} posted this game at once, and a line here takes ${m.openMinOperators}.`,
+        ? `No estimate: at most ${books} covered this game at once before it started, and an estimate here takes ${m.openMinOperators}.`
+        : `No estimate yet: at most ${books} ${n === 1 ? 'has' : 'have'} covered this game at once, and an estimate here takes ${m.openMinOperators}.`,
     };
   }
   const { lead, total } = stillParts(m, home, away, tense(closed));
@@ -272,7 +272,7 @@ export function describeLineMovement(
   if (delta.homeSpread !== null && delta.homeSpread !== 0) {
     const pts = Math.abs(delta.homeSpread);
     spreadToward = delta.homeSpread < 0 ? home : away;   // home spread falling = home giving more
-    parts.push(`${num(pts)} point${pts === 1 ? '' : 's'} toward ${spreadToward} on the spread`);
+    parts.push(`${num(pts)} point${pts === 1 ? '' : 's'} toward ${spreadToward} on the margin`);
   }
   const shown = Math.round(pNow * 100) - Math.round(pOpen * 100);   // side = current favourite
   if (m.movedBy.delta && shown !== 0) {
@@ -380,7 +380,7 @@ export function describeLineMovement(
 function Sparkline({
   values, label, unit, from, to, toLabel,
 }: { values: number[]; label: string; unit: 'probability' | 'total'; from: string; to: string; toLabel: string }) {
-  const atEnd = toLabel === 'Close' ? 'at the close' : 'now';
+  const atEnd = toLabel === 'Start' ? 'at the start' : 'now';
   const say = (v: number) => (unit === 'total' ? num(v) : pct(v));
   if (values.length < 2) return null;
   const w = 240; const h = 44; const pad = 4;
@@ -444,7 +444,7 @@ export function LineMovementModule({
   if (copy.kind === 'line') {
     return (
       <section className="linemove">
-        <h2 className="linemove__title">Line movement</h2>
+        <h2 className="linemove__title">How it changed</h2>
         {/* The same panel as the full form, so block 2 looks like one block
             whichever form it takes; still one line, no chart. */}
         <div className="linemove__panel">
@@ -455,7 +455,7 @@ export function LineMovementModule({
   }
   return (
     <section className="linemove">
-      <h2 className="linemove__title">Line movement</h2>
+      <h2 className="linemove__title">How it changed</h2>
       <div className="linemove__panel">
         <p className="linemove__lead">{copy.lead}</p>
         {/* The sparkline sits under what it draws: for a total sparkline the

@@ -55,8 +55,8 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 export interface LineCopy {
-  title: string;        // 'The line' | 'Closing line' | 'Last line we held'
-  parts: string[];      // 'Ravens −2.5', 'Total 48.5'
+  title: string;        // 'Expected result' | 'Expected before the game' | 'Last estimate we had'
+  parts: string[];      // 'Ravens by 2.5', 'Total 48.5'
   // 'Ravens 62% · Jaguars 38%'. The DE-VIGGED win probability from the same
   // marketConsensus -> devigMoneylines path the Oracle and line movement use --
   // read off `current`, never recomputed here. NULL when there is no qualified
@@ -100,16 +100,16 @@ export function describeGameLine(
     // even number of books gives a half-point price -- 'Rangers −148.5' -- that no
     // sportsbook ever posted. The line block prints prices that existed.
     const parts = [
-      spreadPhrase(c, home, away),
+      c.homeSpread === 0 ? 'Even' : spreadPhrase(c, home, away),
       c.total !== null ? `Total ${num(c.total)}` : null,
     ].filter((x): x is string => !!x);
     return {
-      title: started(e) ? 'Closing line' : 'The line',
+      title: started(e) ? 'Expected before the game' : 'Expected result',
       parts,
       probability: probabilityPhrase(c, home, away),
-      foot: `Median of ${c.bookCount} independent sportsbooks, vig removed. `
+      foot: `The middle of ${c.bookCount} independent market estimates. `
         + (started(e)
-          ? `Last pregame prices, posted ${etDateTime(c.at, { zone: true })}.`
+          ? `The last ones before the game, from ${etDateTime(c.at, { zone: true })}.`
           : m?.asOf ? `As of ${etDateTime(m.asOf, { zone: true })}.` : ''),
     };
   }
@@ -117,8 +117,8 @@ export function describeGameLine(
   // No qualified point: the stored line, said to be exactly what it is.
   const spread = e.spreadLine !== null && e.spreadFavoriteTeamId
     ? Number(e.spreadLine) === 0
-      ? 'pick’em'
-      : `${e.spreadFavoriteTeamId === e.homeTeamId ? home : away} −${num(Number(e.spreadLine))}`
+      ? 'Even'
+      : `${e.spreadFavoriteTeamId === e.homeTeamId ? home : away} by ${num(Number(e.spreadLine))}`
     : null;
   const total = e.totalLine !== null ? `Total ${num(Number(e.totalLine))}` : null;
   if (!spread && !total) return null;
@@ -128,12 +128,12 @@ export function describeGameLine(
   const when = [spread ? e.spreadUpdatedAt : null, total ? e.lineUpdatedAt : null]
     .filter((x): x is string => !!x).sort().pop();
   return {
-    title: started(e) ? 'Last line we held' : 'The line',
+    title: started(e) ? 'Last estimate we had' : 'Expected result',
     parts: [spread, total].filter((x): x is string => !!x),
     probability: null,
     foot: [srcs.length ? `From ${srcs.join(' and ')}` : null, when ? `as of ${etDateTime(when, { zone: true })}` : null]
       .filter(Boolean).join(', ') + '.'
-      + (started(e) ? ' Not the closing line: no later prices were captured for this game.' : ''),
+      + (started(e) ? ' Later changes before the game may be missing.' : ''),
   };
 }
 
@@ -161,7 +161,7 @@ export function describeFinalVsClose(
     const favMargin = c.homeSpread < 0 ? margin : -margin;
     const did = favMargin > 0 ? `won by ${favMargin}` : favMargin === 0 ? `tied ${score}` : `lost by ${-favMargin}`;
     const vs = favMargin - n;                                // the margin against the number
-    const against = vs === 0 ? 'exactly the spread' : `${num(Math.abs(vs))} ${vs > 0 ? 'more' : 'less'} than the spread`;
+    const against = vs === 0 ? 'exactly as expected' : `${num(Math.abs(vs))} ${vs > 0 ? 'more' : 'less'} than expected`;
     spread = `${fav} ${did}, ${against}.`;
   }
 
@@ -170,7 +170,7 @@ export function describeFinalVsClose(
     const sum = e.homeScore + e.awayScore;
     const d = sum - c.total;
     total = `Final total ${sum}, `
-      + (d === 0 ? 'exactly the close.' : `${num(Math.abs(d))} ${d > 0 ? 'above' : 'below'} the close.`);
+      + (d === 0 ? 'exactly as expected.' : `${num(Math.abs(d))} ${d > 0 ? 'above' : 'below'} what was expected.`);
   }
   return { spread, total };
 }
@@ -198,7 +198,7 @@ export function GameLine({
           {close?.total && <p className="gameline__fact">{close.total}</p>}
           {line.probability && (
             <p className="gameline__prob">
-              <span className="gameline__problabel">Implied win probability</span> {line.probability}
+              <span className="gameline__problabel">Chance to win</span> {line.probability}
             </p>
           )}
           <p className="gameline__foot">{line.foot}</p>

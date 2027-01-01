@@ -44,6 +44,9 @@ export const seasonLabel = (league: string, season: number) =>
 export interface VsCloseRow { label: string; away: string; home: string }
 export interface VsCloseCopy { rows: VsCloseRow[]; foot: string[]; lead: string | null }
 
+// The API's coverage note, in this page's words.
+const plain = (note: string) => note.replace(/a closing spread from 3\+ books/g, 'an estimate').replace(/closing spread from 3\+ books/g, 'estimate').replace(/a closing total/g, 'an expected total');
+
 // The "as of" line a final's panel opens with.
 const asOfLead = (what: string, iso: string) =>
   `${what}, as of ${etDateTime(iso, { zone: true })}, not as of this game.`;
@@ -71,10 +74,10 @@ function cells(v: TeamVsClose | null) {
     spreadGames: played !== null ? `${v.withSpread} of ${played}` : String(v.withSpread),
     su: v.withSpread ? `${su.wins}–${su.losses}${su.ties ? `–${su.ties}` : ''}` : '—',
     ats: v.withSpread
-      ? `${v.vsSpread.covered} covered · ${v.vsSpread.notCovered} not · ${count(v.vsSpread.pushes, 'push', 'pushes')}`
+      ? `${v.vsSpread.covered} better · ${v.vsSpread.notCovered} worse · ${v.vsSpread.pushes} exact`
       : '—',
     totals: v.withTotal
-      ? `${v.vsTotal.over} over · ${v.vsTotal.under} under · ${count(v.vsTotal.pushes, 'push', 'pushes')}`
+      ? `${v.vsTotal.over} higher · ${v.vsTotal.under} lower · ${v.vsTotal.pushes} exact`
         + (v.withTotal !== v.withSpread ? ` (${count(v.withTotal, 'game')})` : '')
       : '—',
   };
@@ -94,16 +97,16 @@ export function describeVsClose(m: Matchup | null, home: string, away: string, o
   const A = cells(a); const H = cells(h);
   const rows: VsCloseRow[] = [
     { label: 'This season', away: A.season, home: H.season },
-    { label: 'With a closing spread', away: A.spreadGames, home: H.spreadGames },
-    { label: 'Straight up, those games', away: A.su, home: H.su },
-    { label: 'Against the closing spread', away: A.ats, home: H.ats },
-    { label: 'Against the closing total', away: A.totals, home: H.totals },
+    { label: 'Games with an estimate', away: A.spreadGames, home: H.spreadGames },
+    { label: 'Record in those games', away: A.su, home: H.su },
+    { label: 'Against the expected margin', away: A.ats, home: H.ats },
+    { label: 'Against the expected total', away: A.totals, home: H.totals },
   ];
   const foot = [
-    'Closing line: the last pregame median of 3+ independent sportsbooks, vig removed — the same close shown in the line above. Results are our final scores.',
+    'Expected: the middle of 3 or more independent market estimates, the last before each game. Results are our final scores.',
   ];
   for (const [name, v] of [[away, a], [home, h]] as const) {
-    if (v?.note) foot.push(`${name}: ${v.note}.`);
+    if (v?.note) foot.push(`${name}: ${plain(v.note)}.`);
   }
   const fetched = h?.recordsFetchedAt ?? a?.recordsFetchedAt;
   const season = h ?? a;
@@ -152,7 +155,7 @@ function SideBySide({ title, away, home, rows, foot, lead = null }: {
 export function VsCloseSection({ matchup, home, away, onFinal = false }: { matchup: Matchup | null; home: string; away: string; onFinal?: boolean }) {
   const copy = describeVsClose(matchup, home, away, onFinal);
   if (!copy) return null;
-  return <SideBySide title="This season against the closing line" away={away} home={home} rows={copy.rows} foot={copy.foot} lead={copy.lead} />;
+  return <SideBySide title="This season against what was expected" away={away} home={home} rows={copy.rows} foot={copy.foot} lead={copy.lead} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -249,16 +252,19 @@ export function TeamStatsSection({ matchup, home, away, onFinal = false }: { mat
 // we hold of how many were played, so an archive gap cannot pass for a team's
 // actual last five.
 // ---------------------------------------------------------------------------
-const signedLine = (n: number) => (n === 0 ? 'pick’em' : n > 0 ? `+${n}` : `−${Math.abs(n)}`);
+// A team's own number: below zero, it was expected to win by that many.
+const expected = (n: number) => (n === 0 ? 'an even game' : n < 0 ? `to win by ${Math.abs(n)}` : `to lose by ${n}`);
+const DID = { covered: 'did better', 'not covered': 'did worse', push: 'exactly that' } as const;
+const TOTAL = { over: 'went higher', under: 'went lower', push: 'exactly that' } as const;
 
 export function formLine(g: TeamGame): string {
   const score = `${g.result} ${g.teamScore}–${g.opponentScore}`;
   // A neutral site has no home team: "vs X (neutral site)", never "at X".
   const where = g.neutralSite ? `vs ${g.opponent} (neutral site)` : `${g.isHome ? 'vs' : 'at'} ${g.opponent}`;
   const close = g.vsSpread
-    ? `closed ${signedLine(g.closeSpread!)}, ${g.vsSpread}`
-    : 'no closing spread held';
-  const total = g.vsTotal ? ` · total ${g.closeTotal}, ${g.vsTotal}` : '';
+    ? `expected ${expected(g.closeSpread!)}, ${DID[g.vsSpread]}`
+    : 'no estimate on record';
+  const total = g.vsTotal ? ` · expected total ${g.closeTotal}, ${TOTAL[g.vsTotal]}` : '';
   return `${score} ${where} · ${shortDate(g.date)} · ${close}${total}`;
 }
 
@@ -315,8 +321,8 @@ export function FormSection({ matchup, home, away }: { matchup: Matchup | null; 
         </div>
         <p className="matchup__foot">
           {anyClose
-            ? 'Our final scores, each against its closing line (median of 3+ independent sportsbooks, the same close as above).'
-            : 'Our final scores. No closing line is held for these games.'}
+            ? 'Our final scores, each against what was expected (the middle of 3 or more independent market estimates).'
+            : 'Our final scores.'}
         </p>
       </div>
     </section>
@@ -339,7 +345,7 @@ export function describeHeadToHead(m: Matchup | null, home: string, away: string
     const [hs, as] = [g.teamScore, g.opponentScore];
     const winner = hs > as ? `${home} ${hs}, ${away} ${as}` : as > hs ? `${away} ${as}, ${home} ${hs}` : `${home} ${hs}, ${away} ${as} (tied)`;
     const venue = g.neutralSite ? 'neutral site' : g.isHome ? `at ${home}` : `at ${away}`;
-    const close = g.vsSpread ? ` · ${home} closed ${signedLine(g.closeSpread!)}, ${g.vsSpread}` : '';
+    const close = g.vsSpread ? ` · ${home} expected ${expected(g.closeSpread!)}, ${DID[g.vsSpread]}` : '';
     return `${shortDate(g.date)} · ${winner} · ${venue}${close}`;
   });
   const foot = [onFinal

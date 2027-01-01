@@ -11,8 +11,6 @@ export const COMING: { key: ComingKey; name: string; how: string }[] = [
   { key: 'brackets', name: 'Brackets', how: 'Fill out the whole bracket before tip-off. Each round you get right is worth double the one before.' },
   { key: 'trail', name: 'Foxx Trail', how: 'A road trip through small-college towns. Pick each day’s featured game to move the bus and collect pennants.' },
   { key: 'clash', name: 'Bureau Clash', how: 'Join your city’s bureau. Every point you earn that week helps your bureau beat its rival.' },
-  { key: 'overunder', name: 'Over/under', how: 'Will tonight’s games score more or less than the line? Pick over or under on each one.' },
-  { key: 'parlay', name: 'Parlay', how: 'Stack two to four picks on totals or spreads into one ticket. Hit more legs for more points.' },
   { key: 'call', name: 'Call', how: 'A local correspondent asks five questions about one game. Lock your answers before tip-off.' },
   { key: 'scout', name: 'Scout Book', how: 'Draft five small-college prospects. They earn you points every week as they play.' },
 ];
