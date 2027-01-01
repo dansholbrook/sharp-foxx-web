@@ -1378,7 +1378,7 @@ export default function GamePage() {
                   on a game with Four Corners cards). Self-hiding otherwise. */}
               {isStaff && live && <HalftimeConfirmLink token={token} eventId={id} />}
               <PlayThisGame token={token} eventId={id} onRead={onPlayRead} onPicked={onPlayPicked} finalGame={event.status === 'final'}
-                pastStart={pastStart}
+                pastStart={pastStart} sport={event.sport}
                 away={teamLabel(event.awayInstitution, event.awayTeam) || 'Away team'}
                 home={teamLabel(event.homeInstitution, event.homeTeam) || 'Home team'} />
               {/* The page's own bingo line and the Who Wins? board, next to the plays: what a
@@ -1531,7 +1531,7 @@ export default function GamePage() {
               <div className="stats-game-compare"><CompareTeamsLink a={event.awayTeamId} b={event.homeTeamId} /></div>
               {isStaff && live && <HalftimeConfirmLink token={token} eventId={id} />}
               <PlayThisGame token={token} eventId={id} onRead={onPlayRead} onPicked={onPlayPicked} finalGame={event.status === 'final'}
-                pastStart={pastStart}
+                pastStart={pastStart} sport={event.sport}
                 away={teamLabel(event.awayInstitution, event.awayTeam) || 'Away team'}
                 home={teamLabel(event.homeInstitution, event.homeTeam) || 'Home team'} />
               {sponsorship && <PresentingSponsorStrip sponsorship={sponsorship} />}

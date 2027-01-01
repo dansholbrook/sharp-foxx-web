@@ -27,6 +27,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { etDateTime, EventPlay, getEventPlay, getOpenToday, OpenToday } from '../../api';
+import { startWord } from '../../start-words';
 import { YourPlays } from './your-plays';
 import { BingoGrid, gameCards, KeepPlayingRow } from '../../play/play-cards';
 import { bingoCardHref, bingoCardPath, playHref } from '../../play/play-links';
@@ -42,8 +43,8 @@ const opensWords = (iso: string) => {
   return time.startsWith('12:00 AM') ? day : `${day} at ${time}`;
 };
 
-export function PlayThisGame({ token, eventId, away, home, onRead, onPicked, finalGame, pastStart = false }: {
-  token: string | null; eventId: string; away: string; home: string;
+export function PlayThisGame({ token, eventId, away, home, sport, onRead, onPicked, finalGame, pastStart = false }: {
+  token: string | null; eventId: string; away: string; home: string; sport: string;
   // The start time has passed by the page's clock (2026-12-30). The block reads again when this
   // turns true, so a page opened before the tip stops offering a pre-game card at the tip and
   // shows "Your plays" instead, as during a live game.
@@ -147,7 +148,7 @@ export function PlayThisGame({ token, eventId, away, home, onRead, onPicked, fin
               </p>
               <p className="pbingo-cost">
                 {winPoints > 0 ? `Free. ${pts(winPoints)} points for a winning card.` : 'Free.'}{' '}
-                <span className="pgame-closes">{play.bingo?.window === 'halftime-open' ? 'Cards close when the second half starts.' : 'Cards close at tip-off.'}</span>
+                <span className="pgame-closes">{play.bingo?.window === 'halftime-open' ? 'Cards close when the second half starts.' : `Cards close at ${startWord(sport)}.`}</span>
               </p>
               <div className="pbingo-cta">
                 <Link href={cardHref} className="pubhome-btn-primary-lg" aria-label={`Get my free card for ${away} at ${home}`}>
@@ -205,11 +206,11 @@ export function PlayThisGame({ token, eventId, away, home, onRead, onPicked, fin
               {myBoard && <Link href={`/contests/${encodeURIComponent(myBoard)}`} className="pkeep-link">See my squares <span aria-hidden="true">→</span></Link>}
             </>
           ) : !play.squares && !play.squaresStart && play.squaresOpensAt ? (
-            <p className="pdealt-pick-sub">The board opens {opensWords(play.squaresOpensAt)}. Pick a square any time after that, up to tip-off.</p>
+            <p className="pdealt-pick-sub">The board opens {opensWords(play.squaresOpensAt)}. Pick a square any time after that, up to {startWord(sport)}.</p>
           ) : !play.squares && play.squaresStart ? (
             <>
               <p className="pdealt-pick-sub">
-                Pick a square on the 10-by-10 board. The square that matches the final score wins points. Closes at tip-off.
+                Pick a square on the 10-by-10 board. The square that matches the final score wins points. Closes at {startWord(sport)}.
               </p>
               <Link href={playHref(`/play/squares/game/${encodeURIComponent(eventId)}`, signedIn)} className="pubhome-btn-ghost pgame-btn pthis-btn">
                 Pick my square
@@ -221,7 +222,7 @@ export function PlayThisGame({ token, eventId, away, home, onRead, onPicked, fin
                 {play.squares.squareCost != null ? `${pts(play.squares.squareCost)} points a square. ` : ''}
                 {play.squares.finalPayout != null
                   ? `The square that matches the final score wins ${pts(play.squares.finalPayout)}.`
-                  : 'The square that matches the final score wins points.'} Closes at tip-off.
+                  : 'The square that matches the final score wins points.'} Closes at {startWord(sport)}.
               </p>
               <Link href={playHref(`/contests/${encodeURIComponent(play.squares.contestId)}`, signedIn)} className="pubhome-btn-ghost pgame-btn pthis-btn">
                 Pick my square

@@ -16,7 +16,7 @@ import { CodeInvalidError, CodeRateLimitedError, MyVerification, sendMyCode, ver
 import { deviceId } from '../../../device-id';
 import { fanError } from '../../../fan-error';
 
-export function VerifyReminder({ token, verification: v }: { token: string; verification: MyVerification | null }) {
+export function VerifyReminder({ token, verification: v, halftime = true }: { token: string; verification: MyVerification | null; halftime?: boolean }) {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -58,7 +58,7 @@ export function VerifyReminder({ token, verification: v }: { token: string; veri
   return (
     <div className="sqb-band sqb-band--verify">
       <p>
-        <strong>Confirm your email by halftime</strong> so this card can count. We sent a code
+        <strong>Confirm your email{halftime ? ' by halftime' : ''}</strong> so this card can count. We sent a code
         to {v.maskedEmail} when you joined.
       </p>
       {sent ? (

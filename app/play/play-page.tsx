@@ -30,7 +30,9 @@
 //
 // THE BINGO RULES ARE THE HOME PAGE'S (pickBingoDay, dayWord, bingoWhen), not a copy:
 // college games first, NBA only on a day with no college game left, and today /
-// tonight / a weekday by the first game's start.
+// tonight / a weekday by the first game's start. NFL games have their own list under the
+// basketball one (BingoDay.nfl), and the button goes to them only after every basketball
+// game in the list is carded.
 //
 // Buttons: play/play-links.ts. Signed out, sign-up and then on to the game; signed in,
 // straight to it. On localhost, ?mock=<scenario> shows every state (home/home-mock.ts).
@@ -39,7 +41,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { EventListItem, OpenToday, teamLabel } from '../api';
 import { useAuth } from '../auth-context';
-import { BingoDay, bingoWhen, dayWord, homeSource, pickBingoDay } from '../home/home-data';
+import { BingoDay, bingoDayGames, bingoWhen, dayWord, homeSource, pickBingoDay } from '../home/home-data';
+import { startWord } from '../start-words';
 import { useTipClock } from './cards-open';
 import { bingoCardPath, playHref } from './play-links';
 import { BingoGrid, GameGrid } from './play-cards';
@@ -94,7 +97,7 @@ function matchup(e: EventListItem): string {
 const holds = (e: EventListItem) => (e as EventListItem & { chips?: { bingo?: { state?: string } | null } | null }).chips?.bingo?.state === 'in';
 // The next game the fan holds no card on: the home hero's rule (games in start order).
 export function nextBingoGame(day: BingoDay | null): EventListItem | null {
-  return day?.games.find((g) => !holds(g)) ?? null;
+  return bingoDayGames(day).find((g) => !holds(g)) ?? null;
 }
 
 // ---- bingo: the big white card ----------------------------------------------------
@@ -124,20 +127,16 @@ function BingoCard({ day, now, href, points }: {
   const first = day.games[0];
   const word = dayWord(first, day.day, now);
   // Games the fan can still get a card for first, then the ones they hold ("Card in").
-  const ordered = [...day.games.filter((g) => !holds(g)), ...day.games.filter(holds)];
-  const shown = ordered.slice(0, BINGO_GAMES);
   const next = nextBingoGame(day);
   const target = next ?? first;
-  const more = day.games.length - shown.length;
-  return (
-    <article className="pbingo" aria-labelledby="play-bingo">
-      <BingoGrid />
-      <div className="pbingo-copy">
-        <h2 id="play-bingo" className="pbingo-name">Bingo</h2>
-        <p className="pbingo-how">
-          A card for {possessive(word)} {day.league === 'nba' ? 'NBA' : 'college'} games. Hit five in a row and you&rsquo;ve got bingo.
-        </p>
-        <p className="pbingo-cost">{cost} <span className="pgame-closes">Cards close at tip-off.</span></p>
+  const nfl = day.nfl;
+  const words = `${day.league === 'cbb' ? 'college' : day.league.toUpperCase()}${nfl && nfl.day === day.day ? ' and NFL' : ''}`;
+  const closes = nfl ? 'tip-off, or kickoff for the NFL' : startWord(first.sport);
+  const list = (all: EventListItem[], sport: 'basketball' | 'football') => {
+    const shown = [...all.filter((g) => !holds(g)), ...all.filter(holds)].slice(0, BINGO_GAMES);
+    const more = all.length - shown.length;
+    return (
+      <>
         <ul className="play-bingo-list">
           {shown.map((e) => {
             const name = matchup(e);
@@ -157,9 +156,28 @@ function BingoCard({ day, now, href, points }: {
           })}
         </ul>
         {more > 0 && (
-          <Link href="/games?sport=basketball" className="play-bingo-more">
+          <Link href={`/games?sport=${sport}`} className="play-bingo-more">
             {more} more bingo game{more === 1 ? '' : 's'} <span aria-hidden="true">→</span>
           </Link>
+        )}
+      </>
+    );
+  };
+  return (
+    <article className="pbingo" aria-labelledby="play-bingo">
+      <BingoGrid />
+      <div className="pbingo-copy">
+        <h2 id="play-bingo" className="pbingo-name">Bingo</h2>
+        <p className="pbingo-how">
+          A card for {possessive(word)} {words} games. Hit five in a row and you&rsquo;ve got bingo.
+        </p>
+        <p className="pbingo-cost">{cost} <span className="pgame-closes">Cards close at {closes}.</span></p>
+        {list(day.games, day.league === 'nfl' ? 'football' : 'basketball')}
+        {nfl && (
+          <>
+            <p className="play-bingo-sub">NFL</p>
+            {list(nfl.games, 'football')}
+          </>
         )}
         <div className="pbingo-cta">
           {next
@@ -216,7 +234,7 @@ export function PlayPage() {
   const [now, setNow] = useState(() => new Date());
   const { bingo, open } = usePlayData(now, token);
   // At the next bingo game's tip the reads run again (play/cards-open.ts).
-  useTipClock(now, setNow, bingo.state === 'ok' ? (bingo.value?.games ?? []).map((g) => g.scheduledAt) : []);
+  useTipClock(now, setNow, bingo.state === 'ok' ? bingoDayGames(bingo.value).map((g) => g.scheduledAt) : []);
   const checklist = useTodayChecklist(token);
   const href = (path: string) => playHref(path, !!token);
 

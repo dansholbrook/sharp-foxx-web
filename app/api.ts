@@ -318,7 +318,7 @@ export interface EventListItem {
   // 2026-12-27): whether the game offers a Square Bingo card right now -- the API's
   // cardWindow, 'open' before tip-off or 'halftime-open' -- and the card's league.
   // null when it offers none; absent on an older build.
-  bingo?: { window: 'open' | 'halftime-open'; league: 'cbb' | 'nba' } | null;
+  bingo?: { window: 'open' | 'halftime-open'; league: SquareBingoLeague } | null;
   // Only when the read asked for include=chips (2026-12-29): the game card's chips --
   // what this fan can play or has played on the game. See GameChips.
   chips?: GameChips | null;
@@ -2591,7 +2591,9 @@ export const getGameSummary = (token: string, eventId: string) =>
 // JSON.stringify, so an old build's response and a new build's are byte-
 // identical under a presence test and the skew sails through undetected.
 export interface GamesPage extends Page<EventListItem> {
-  applied?: { upcomingOnly?: boolean; coverage?: 'covered' | 'feed' | 'all'; bingo?: 'open' };
+  applied?: { upcomingOnly?: boolean; coverage?: 'covered' | 'feed' | 'all'; bingo?: 'open';
+    // Other sports with cards switched on (API 2026-12-31); absent when there are none.
+    bingoLeagues?: string[] };
 }
 
 // The paged schedule read behind /games -- same endpoint as getEvents, kept
@@ -8568,7 +8570,7 @@ export function bingoCallCountdown(
 //   * pushesFill is READ OFF THE CARD, never assumed: it was fixed at issue.
 // ----------------------------------------------------------------------------
 
-export type SquareBingoLeague = 'cbb' | 'nba';
+export type SquareBingoLeague = 'cbb' | 'nba' | 'nfl';   // nfl: API 2026-12-31, off until its switch is on
 export type SquareBingoBand = 'high' | 'mid' | 'low';
 
 export interface SquareBingoSquareCell {
@@ -8770,6 +8772,7 @@ export type SquareBingoVoidReason =
   | 'halftime-only'
   | 'not-checked'
   | 'stat-missing'
+  | 'quarters-missing'
   | 'not-in-box-score';
 
 export type SquareBingoUnresolvable =
@@ -8975,6 +8978,8 @@ export function squareBingoVoidLabel(reason: string): string {
       return 'This corner couldn’t be checked at halftime.';
     case 'stat-missing':
       return 'The box score didn’t include the stat this square needs.';
+    case 'quarters-missing':
+      return 'Waiting on the score by quarter.';
     case 'not-in-box-score':
       return 'This square needs play-by-play, which this game’s box score doesn’t have.';
     default:
@@ -10406,7 +10411,7 @@ export const getTodayChecklist = (token: string) => authGet<TodayChecklist>('/ar
 export interface EventPlay {
   eventId: string;
   started: boolean;
-  bingo: { window: 'open' | 'halftime-open'; league: 'cbb' | 'nba' } | null;
+  bingo: { window: 'open' | 'halftime-open'; league: SquareBingoLeague } | null;
   // 'halftime' while the first half is on and a second-half card will open at the break; null
   // otherwise, including a Sidearm-only game, which never gets one.
   bingoLater?: 'halftime' | null;
