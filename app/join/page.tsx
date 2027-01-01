@@ -80,6 +80,7 @@ function JoinForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [ageGate, setAgeGate] = useState<AgeGateAnswer | null>(null);
 
   // THE AFFIRMATION SENTENCE, from the server. Seeded with the documented
@@ -112,6 +113,9 @@ function JoinForm() {
   const [isDuplicate, setIsDuplicate] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Sent here by a party's link (/join?next=/p/<code>): a shorter form, and straight back to the party.
+  const forParty = /^\/p\/[^/]+$/.test(safeNext(params.get('next')) ?? '');
+
   // The code actually sent: the URL's ref wins; otherwise the hand-typed one.
   const effectiveCode = refFromUrl || manualCode.trim();
 
@@ -120,7 +124,8 @@ function JoinForm() {
     setGeneralError(null);
     setIsDuplicate(false);
 
-    const errors = validate({ displayName, email, password, confirm, ageGate });
+    // A party guest types the password once and can look at it (below).
+    const errors = validate({ displayName, email, password, confirm: forParty ? password : confirm, ageGate });
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -175,7 +180,12 @@ function JoinForm() {
       <div className="masthead">
         <span className="masthead-kicker">Join free</span>
         {/* Sent here by "Get my card" (?next=/arena/square-bingo/...): say what they came for. */}
-        {forBingo ? (
+        {forParty ? (
+          <>
+            <h1 className="masthead-title">Join the party</h1>
+            <p className="masthead-standfirst">Make a free account and you&rsquo;re in. It takes less than a minute.</p>
+          </>
+        ) : forBingo ? (
           <>
             <h1 className="masthead-title">Get your free bingo card</h1>
             <p className="masthead-standfirst">
@@ -241,7 +251,7 @@ function JoinForm() {
             <label htmlFor="password">Password</label>
             <input
               id="password"
-              type="password"
+              type={forParty && showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
@@ -252,7 +262,9 @@ function JoinForm() {
             )}
           </div>
 
-          <div className="field">
+          {forParty ? (
+            <label className="checkbox-label join-show"><input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} />Show password</label>
+          ) : <div className="field">
             <label htmlFor="confirm">Confirm password</label>
             <input
               id="confirm"
@@ -265,7 +277,7 @@ function JoinForm() {
             {fieldErrors.confirm && (
               <span className="apply-field-error">{fieldErrors.confirm}</span>
             )}
-          </div>
+          </div>}
 
           {/* The 18+ gate at the door. The sentence is the SERVER'S — rendered
               from `terms.text`, never typed here — so a legal reword plus a
@@ -279,7 +291,7 @@ function JoinForm() {
 
           {/* Manual invite code, only when the URL carried none. Collapsed so the
               default funnel stays three clean fields. */}
-          {!refFromUrl && (
+          {!refFromUrl && !forParty && (
             <div className="field field--wide join-code">
               {!codeOpen ? (
                 <button
@@ -307,7 +319,7 @@ function JoinForm() {
 
           <div className="rep-form-actions join-actions">
             <button type="submit" disabled={submitting}>
-              {submitting ? 'Creating your account…' : 'Create free account'}
+              {submitting ? 'Creating your account…' : forParty ? 'Join the party' : 'Create free account'}
             </button>
             <span className="join-signin-nudge">
               Already have an account?{' '}
