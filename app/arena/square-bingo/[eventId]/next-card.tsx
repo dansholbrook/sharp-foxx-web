@@ -17,7 +17,8 @@ export function NextCard({ token, eventId }: { token: string; eventId: string })
       .then((p) => {
         if (!live) return;
         const now = new Date();
-        setNext(p.items.find((e) => e.id !== eventId && cardOpenNow(e, now) && e.chips?.bingo?.state !== 'in') ?? null);
+        const open = p.items.filter((e) => e.id !== eventId && cardOpenNow(e, now) && e.chips?.bingo?.state !== 'in');
+        setNext(open.find((e) => e.bingo?.league !== 'nfl') ?? open[0] ?? null);   // basketball first
       })
       .catch(() => {});
     return () => { live = false; };

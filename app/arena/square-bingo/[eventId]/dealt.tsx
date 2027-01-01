@@ -36,6 +36,7 @@ import {
 import { BingoGrid, gameCards, KeepPlayingRow } from '../../../play/play-cards';
 import { gamePath } from '../../../play/play-links';
 import { playedToday, TodayChecklist, useTodayChecklist } from '../../../play/today-checklist';
+import { startWordCap } from '../../../start-words';
 import { WhoWinsPick, WhoWinsPicked } from '../../../play/who-wins-pick';
 
 // The question to offer: this game's open "who wins" question, still before its close.
@@ -45,15 +46,15 @@ function whoWinsQuestion(rows: Prediction[]): Prediction | null {
     && (!p.locksAt || new Date(p.locksAt).getTime() > now)) ?? null;
 }
 
-function tipWords(iso: string, tba: boolean): string {
+function tipWords(iso: string, tba: boolean, sport: string): string {
   const today = etDateKey(iso) === etDateKey(new Date().toISOString());
   if (tba) return today ? 'Today, time to be announced' : `${etDateTime(iso, { weekday: 'long', month: 'short', day: 'numeric' })}, time to be announced`;
   const time = etDateTime(iso, { hour: 'numeric', minute: '2-digit', zone: true });
-  return today ? `Tip-off today at ${time}` : `Tip-off ${etDateTime(iso, { weekday: 'long', month: 'short', day: 'numeric' })} at ${time}`;
+  return today ? `${startWordCap(sport)} today at ${time}` : `${startWordCap(sport)} ${etDateTime(iso, { weekday: 'long', month: 'short', day: 'numeric' })} at ${time}`;
 }
 
-export function Dealt({ token, eventId, away, home, scheduledAt, startTimeTba, onSeeCard }: {
-  token: string; eventId: string; away: string; home: string; scheduledAt: string; startTimeTba: boolean;
+export function Dealt({ token, eventId, away, home, sport, scheduledAt, startTimeTba, onSeeCard }: {
+  token: string; eventId: string; away: string; home: string; sport: string; scheduledAt: string; startTimeTba: boolean;
   onSeeCard: () => void;
 }) {
   // undefined = still reading; null = no open question (or the read failed): skip the box.
@@ -101,7 +102,7 @@ export function Dealt({ token, eventId, away, home, scheduledAt, startTimeTba, o
         <BingoGrid size="sm" />
         <div>
           <p className="pdealt-match">{away} at {home}</p>
-          <p className="pdealt-when">{tipWords(scheduledAt, startTimeTba)}</p>
+          <p className="pdealt-when">{tipWords(scheduledAt, startTimeTba, sport)}</p>
           <button type="button" className="pdealt-see" onClick={onSeeCard}>See my card</button>
         </div>
       </div>

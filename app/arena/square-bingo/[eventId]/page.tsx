@@ -351,7 +351,7 @@ export default function SquareBingoPage() {
           {phase === 'live' && (
             <>
               <p className="sqb-issue__lead sqb-issue__lead--plain">
-                This game has started, so first-half cards are closed.
+                {event.sport === 'football' ? 'Bingo cards closed at kickoff.' : 'This game has started, so first-half cards are closed.'}
               </p>
               {halfCard === 'halftime' && (
                 <p className="sqb-issue__points">
@@ -359,7 +359,7 @@ export default function SquareBingoPage() {
                   Come back at the break. It holds only squares that are still in play.
                 </p>
               )}
-              {halfCard === 'none' && (
+              {halfCard === 'none' && event.sport !== 'football' && (
                 <p className="sqb-issue__points">There’s no second-half card for this game.</p>
               )}
               {halfCard === 'open' && (
@@ -388,7 +388,7 @@ export default function SquareBingoPage() {
       )}
 
       {!loading && !error && event && card && justDealt && (
-        <Dealt token={token} eventId={eventId} away={away} home={home}
+        <Dealt token={token} eventId={eventId} away={away} home={home} sport={event.sport}
           scheduledAt={event.scheduledAt} startTimeTba={!!event.startTimeTba}
           onSeeCard={() => { setJustDealt(false); window.scrollTo(0, 0); }} />
       )}
@@ -396,7 +396,7 @@ export default function SquareBingoPage() {
       {!loading && !error && event && phase && card && !justDealt && (
         <>
           {/* Renders nothing unless the API says remind (unverified, before the half). */}
-          <VerifyReminder token={token} verification={event.verification} />
+          <VerifyReminder token={token} verification={event.verification} halftime={event.sport === 'basketball'} />
           {phase === 'live' && !live && (
             <p className="sqb-band sqb-band--live">
               {liveBandText(fourCorners)}

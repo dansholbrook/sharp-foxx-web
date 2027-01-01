@@ -27,6 +27,7 @@ import {
   lookupSchools,
   OpenTodayResult,
   SchoolLookupResult,
+  SquareBingoLeague,
 } from '../api';
 
 export type BingoResult = { kind: 'missing' } | { kind: 'ok'; items: EventListItem[] };
@@ -47,15 +48,22 @@ const BINGO_DAYS_AHEAD = 8;
 const realSource: HomeSource = {
   async bingoGames(now, token = null) {
     // From four hours ago, so a game at halftime is still in the list.
-    const page = await getGames(token, {
-      bingo: 'open',
+    const ask = {
+      bingo: 'open' as const,
       dateFrom: new Date(now.getTime() - 4 * 3600_000).toISOString(),
       dateTo: new Date(now.getTime() + BINGO_DAYS_AHEAD * 86_400_000).toISOString(),
       limit: 100,
       ...(token ? { include: 'chips' as const } : {}),
-    });
+    };
+    const page = await getGames(token, ask);
     if (page.applied?.bingo !== 'open') return { kind: 'missing' };
-    return { kind: 'ok', items: page.items.filter((e) => e.bingo != null) };
+    const items = page.items.filter((e) => e.bingo != null);
+    // NFL, only while the API says its cards are on: its own read, because a full Saturday of
+    // basketball fills the page above before a late kickoff. If it fails, basketball still shows.
+    if (!page.applied.bingoLeagues?.includes('nfl')) return { kind: 'ok', items };
+    const nfl = await getGames(token, { ...ask, sport: 'football' }).then((p) => p.items.filter((e) => e.bingo != null), () => []);
+    const had = new Set(items.map((e) => e.id));
+    return { kind: 'ok', items: [...items, ...nfl.filter((e) => !had.has(e.id))] };
   },
   openToday: getOpenToday,
   async todayGames(now, token = null) {
@@ -90,7 +98,15 @@ export function homeSource(): Promise<HomeSource> {
 // A game from before today (a late game at halftime after midnight) counts as today.
 // Only games a card can be dealt for NOW (play/cards-open.ts): a pre-game card closes at
 // the start time even when the read came before it.
-export interface BingoDay { day: string; league: 'cbb' | 'nba'; games: EventListItem[] }
+//
+// NFL (2026-12-31) never changes that list: `games` is picked as if there were no NFL game. Its
+// games come beside it, in `nfl`, for the first day that has any, up to the basketball day:
+// the same day, or sooner. With no basketball game at all this week, the NFL games are `games`.
+export interface BingoDay { day: string; league: SquareBingoLeague; games: EventListItem[]; nfl: { day: string; games: EventListItem[] } | null }
+// Every game of the day's list, basketball first: what "the next game with no card" walks.
+export const bingoDayGames = (d: BingoDay | null): EventListItem[] => (d ? [...d.games, ...(d.nfl?.games ?? [])] : []);
+// The day to name a game by: an NFL game has its own.
+export const bingoDayOf = (d: BingoDay, e: EventListItem): string => (d.nfl?.games.includes(e) ? d.nfl.day : d.day);
 
 export function pickBingoDay(items: EventListItem[], now: Date): BingoDay | null {
   const today = etDateKey(now.toISOString());
@@ -104,14 +120,18 @@ export function pickBingoDay(items: EventListItem[], now: Date): BingoDay | null
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day)!.push(e);
   }
-  for (const day of [...byDay.keys()].sort()) {
+  const days = [...byDay.keys()].sort();
+  const nflDay = days.find((d) => byDay.get(d)!.some((e) => e.bingo?.league === 'nfl')) ?? null;
+  const nflGames = nflDay ? byDay.get(nflDay)!.filter((e) => e.bingo?.league === 'nfl') : [];
+  for (const day of days) {
     const games = byDay.get(day)!;
+    const nfl = nflDay !== null && nflDay <= day ? { day: nflDay, games: nflGames } : null;
     const college = games.filter((e) => e.bingo?.league === 'cbb');
-    if (college.length) return { day, league: 'cbb', games: college };
+    if (college.length) return { day, league: 'cbb', games: college, nfl };
     const nba = games.filter((e) => e.bingo?.league === 'nba');
-    if (nba.length) return { day, league: 'nba', games: nba };
+    if (nba.length) return { day, league: 'nba', games: nba, nfl };
   }
-  return null;
+  return nflDay ? { day: nflDay, league: 'nfl', games: nflGames, nfl: null } : null;
 }
 
 // "today" when the next bingo game starts before 5 PM ET, "tonight" from 5 PM, and
