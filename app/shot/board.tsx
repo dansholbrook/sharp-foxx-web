@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { etDateTime, etTime, MyShots, HeadToHead, ShotBoard, ShotName, ShotRecord } from '../api';
 import { Record } from './[code]/shot-view';
+import { SHOT_HOW } from './featured-words';
 import { MineRow } from './mine-row';
 import { teamTheme, themeVars } from '../stats/stats-data';
 
@@ -18,7 +19,7 @@ export function Board({ board, failed, onRetry, mine, record, today }: { board: 
     <main className="shot-page">
       <header className="shot-head">
         <h1>Call Your Shot</h1>
-        <p>Pick a player. Pick a number. The rarer it is, the more it pays. A miss costs nothing.</p>
+        <p>{SHOT_HOW} A miss costs nothing.</p>
         {board && <p className="shot-left">{leftWords(mine, board.aDay)}</p>}
         {today && <p><Link href="/shot/today" className="shot-today">Today’s longest shots <span aria-hidden="true">→</span></Link></p>}
       </header>
