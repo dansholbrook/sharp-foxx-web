@@ -128,6 +128,7 @@ function Report({ r, token, reload }: { r: BetaReport; token: string; reload: ()
         </tbody>
       </table>
       <p className="muted">Inside the {n(r.total.goal)}, not on top of it: a new guest member is already counted in a group above.</p>
+      <p className="muted">This can differ from Parties in the link types above, which counts party links: someone can sign up by a party link and never join the party, or make their account at a party through another link or none.</p>
 
       <h2>Playing</h2>
       <ul className="beta-shares">
