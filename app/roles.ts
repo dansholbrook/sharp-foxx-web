@@ -301,6 +301,7 @@ const PAGE_ACCESS: Array<{ match: (path: string) => boolean; roles: Role[] }> = 
   { match: (p) => p === '/dashboard', roles: ['admin'] },
   { match: (p) => p === '/ratings-review', roles: ['admin'] },
   { match: (p) => p === '/share-admin', roles: ['admin'] },
+  { match: (p) => p === '/party/admin', roles: ['admin'] },
   { match: (p) => p === '/tracking' || p.startsWith('/print/code/'), roles: ['admin'] },
   { match: (p) => p === '/results-review', roles: ['admin'] },
   { match: (p) => p === '/field-reps', roles: ['admin', 'regional_manager'] },

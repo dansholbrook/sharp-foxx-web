@@ -4,9 +4,12 @@ import { etDateTime, Party, PartyBoard, PartyGameFacts, PartyGuest, PartyWinner,
 export const SITE = 'Play free at sharpfoxx.com';
 export const WON_AT: Record<PartyWinnerKey, string> = { q1: '1st quarter', half: 'Halftime', q3: '3rd quarter', final: 'Final' };
 
-export const versus = (g: PartyGameFacts): string => `${g.away} ${g.neutral ? 'vs' : 'at'} ${g.home}`;
+export const TBD = 'Teams to be decided';
+export const versus = (g: Pick<PartyGameFacts, 'undecided' | 'away' | 'home' | 'neutral'>): string => (g.undecided ? TBD : `${g.away} ${g.neutral ? 'vs' : 'at'} ${g.home}`);
+// "The Big Game: Bills vs Eagles", or "The Big Game. Teams to be decided".
+export const gameWords = (g: PartyGameFacts): string => `${g.bigGame ? `The Big Game${g.undecided ? '. ' : ': '}` : ''}${versus(g)}`;
 export const startWords = (g: { scheduledAt: string; startTimeTba: boolean }): string => (g.startTimeTba
-  ? `${etDateTime(g.scheduledAt, { weekday: 'long', month: 'long', day: 'numeric' })}, time to be confirmed`
+  ? `${etDateTime(g.scheduledAt, { weekday: 'long', month: 'long', day: 'numeric' })}. Time to be announced`
   : etDateTime(g.scheduledAt, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', zone: true }));
 export const startName = (g: PartyGameFacts): string => (g.league === 'nfl' ? 'kickoff' : 'tip-off');
 export const playsWords = (p: { bingo: boolean; squares: boolean }): string => (p.bingo && p.squares ? 'Bingo and Squares' : p.bingo ? 'Bingo' : 'Squares');

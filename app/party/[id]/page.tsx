@@ -38,7 +38,7 @@ export default function PartyPage({ params }: { params: { id: string } }) {
   }
   const parts: Record<Part, ReactNode> = {
     squares: party?.squares && <Squares key="squares" party={party} token={token} busy={busy} act={act} />,
-    bingo: party?.bingo && <Bingo key="bingo" party={party} busy={busy} onCard={() => void act(() => getPartyCard(token, party.id)).then((ok) => { if (ok) router.push(`/arena/square-bingo/${party.game.eventId}`); })} />,
+    bingo: party?.bingo && <Bingo key="bingo" party={party} busy={busy} onCard={() => void act(() => getPartyCard(token, party.id)).then((ok) => { if (ok && party.game.eventId) router.push(`/arena/square-bingo/${party.game.eventId}`); })} />,
     prize: party?.prize && (
       <section key="prize" className="party-prize" aria-label="Host’s prize"><h2>Host’s prize</h2><p>{party.prize}</p>
         <small>From the host. SharpFoxx doesn’t collect, hold or hand out anything.</small></section>
@@ -116,12 +116,12 @@ function Bingo({ party, busy, onCard }: { party: Party; busy: boolean; onCard: (
             <Link href={`/arena/square-bingo/${game.eventId}`} className="pubhome-btn-primary-lg">See my card</Link></div></div>
       )}
       {me?.card && mine?.lit == null && <div className="party-go"><p>Your card is in.</p><Link href={`/arena/square-bingo/${game.eventId}`} className="pubhome-btn-primary-lg">See my card</Link></div>}
-      {me && !me.card && state === 'open' && <div className="party-go"><p>{game.startTimeTba ? 'Cards open once the start time is set.' : 'You don’t have a card yet.'}</p>
+      {me && !me.card && state === 'open' && <div className="party-go"><p>{game.undecided ? 'You’ll get your card as soon as both teams are known. There’s nothing to do.' : game.startTimeTba ? `You’ll get your card as soon as the ${startName(game)} time is set. There’s nothing to do.` : 'You don’t have a card yet.'}</p>
         {!game.startTimeTba && <button type="button" className="pubhome-btn-primary-lg" disabled={busy} onClick={onCard}>{busy ? 'Dealing…' : 'Get my card'}</button>}</div>}
       {bingoLive ? <p className="surv-fine">{liveWords(bingoLive)} A card can also lose a square if yards are lost.</p>
         : <p className="surv-fine">The final box score decides. Most squares wins; five in a row beats any count. Guests who are level share the place.</p>}
       {rows.some((r) => r.place !== null) ? <><h3 className="party-h3">{bingoLive ? 'Leaders so far' : 'Standings'}</h3><Places rows={rows} me={me?.no ?? null} empty="" /></>
-        : <p className="surv-fine">{rows.length} {rows.length === 1 ? 'card is' : 'cards are'} {state === 'over' ? 'being checked' : 'in'}.</p>}
+        : (rows.length > 0 || state !== 'open') && <p className="surv-fine">{rows.length} {rows.length === 1 ? 'card is' : 'cards are'} {state === 'over' ? 'being checked' : 'in'}.</p>}
     </section>
   );
 }
@@ -142,6 +142,7 @@ function Squares({ party, token, busy, act }: { party: Party; token: string; bus
       )}
       {!before && <Winners party={party} />}
       {many && <div className="party-tabs" role="group" aria-label="Boards">{boards.map((b) => <button key={b.no} type="button" aria-pressed={b.no === board.no} onClick={() => setPicked(b.no)}>Board {b.no}</button>)}</div>}
+      {party.game.undecided && <p className="surv-fine">The sides are AFC and NFC until the teams are known. Your squares stay where they are.</p>}
       <Board party={party} board={board} me={me?.no ?? null} busy={busy}
         onTap={before && me ? (cell, own) => void act(() => (own ? releasePartySquare(token, party.id, board.no, cell) : claimPartySquare(token, party.id, board.no, cell))) : undefined} />
       <p className="surv-fine">{before ? `${squaresWord(board.open)} open${many ? ' on this board' : ''}. ` : board.dealt.length > 0 ? `${squaresWord(board.dealt.length)} nobody claimed ${board.dealt.length === 1 ? 'was' : 'were'} given out at ${when}. ` : ''}Your squares are orange.</p>
@@ -149,7 +150,7 @@ function Squares({ party, token, busy, act }: { party: Party; token: string; bus
       <details className="party-rules"><summary>How Squares works</summary><ul>
         <li>Claim up to {squaresWord(party.squareLimit)} before {when}. It’s free.</li>
         <li>At {when}, squares nobody claimed are given out at random, to whoever has the fewest. Then a number from 0 to 9 is drawn for every row and column, and the board is locked.</li>
-        <li>Take the last digit of each team’s score. Where that row and column meet is the winning square. At {party.game.home} 24, {party.game.away} 17, it’s row 4, column 7.</li>
+        <li>Take the last digit of each team’s score. Where that row and column meet is the winning square. At {party.rows === 'away' ? party.game.away : party.game.home} 24, {party.rows === 'away' ? party.game.home : party.game.away} 17, it’s row 4, column 7.</li>
         <li>This party has a winner at: {party.winners.map((w) => w.label.toLowerCase()).join(', ')}.{many ? ' Each board has its own.' : ''}</li>
         <li>Overtime counts in the final score only. A tied score wins like any other.</li>
         <li>A winner is unofficial until that part of the game is over. If a score is corrected, the winner changes with it.</li></ul></details>

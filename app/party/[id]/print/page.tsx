@@ -13,7 +13,7 @@ import { useAuth } from '../../../auth-context';
 import { fanError } from '../../../fan-error';
 import { loginHrefHere } from '../../../safe-next';
 import { useShareUrl } from '../../host-tools';
-import { playsWords, SITE, spokenLink, startWords, versus } from '../../party-words';
+import { gameWords, playsWords, SITE, spokenLink, startWords } from '../../party-words';
 import { QrCode, useQr } from '../../qr';
 import { useParty } from '../../use-party';
 
@@ -32,6 +32,7 @@ export default function PartySign({ params }: { params: { id: string } }) {
           <button type="button" aria-pressed={size === 'poster'} onClick={() => setSize('poster')}>Poster, 24 by 36 inches</button></>}
         {qr && <button type="button" className="psign-go" onClick={() => window.print()}>Print</button>}</div>
       {party?.host && size === 'poster' && <p className="psign-hint">For a print shop, choose “Save as PDF” in the print window and send them the file.</p>}
+      {party?.host && party.game.undecided && <p className="psign-hint">You can put this up now. The code and link stay the same once the teams are known.</p>}
       {!party && <p className="psign-hint">{failed ? fanError(failed) : 'Opening the party…'}</p>}
       {party && !party.host && <p className="psign-hint">Only the host can print the sign.</p>}
       {party?.host && (
@@ -40,7 +41,7 @@ export default function PartySign({ params }: { params: { id: string } }) {
           <h1 className={party.name.length > 24 ? 'is-long' : undefined}>{party.name}</h1><p className="psign-scan">Scan to play</p>
           {qr && <QrCode qr={qr} label={`QR code to join ${party.name}`} />}
           <p className="psign-url">{spokenLink(url)}</p>
-          <p className="psign-game">{party.game.bigGame && 'The Big Game: '}{versus(party.game)}</p><p>{startWords(party.game)}</p>
+          <p className="psign-game">{gameWords(party.game)}</p><p>{startWords(party.game)}</p>
           <p>{playsWords(party)}. 18 or older.</p>
           <p className="psign-site">{SITE}</p>
         </main>

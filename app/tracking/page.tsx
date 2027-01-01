@@ -104,10 +104,11 @@ function Parties({ report: { total, parties } }: { report: PartyReport }) {
             <div><dt>Guests</dt><dd>{n(total.guests)}</dd></div><div><dt>New sign-ups</dt><dd>{n(total.newSignups)}</dd></div>
           </dl></li>
         {parties.slice(0, all ? parties.length : 10).map((p) => (
-          <li key={p.id}><p className="trk-name"><b>{p.name}</b> <span className="muted">{p.away} at {p.home}, {etDateTime(p.scheduledAt, { month: 'short', day: 'numeric' })}{p.closed ? ' · closed' : ''}</span></p>
+          <li key={p.id}><p className="trk-name"><b>{p.name}</b> <span className="muted">{p.undecided ? 'The Big Game, teams to be decided' : `${p.away} at ${p.home}`}, {etDateTime(p.scheduledAt, { month: 'short', day: 'numeric' })}{p.closed ? ' · closed' : ''}</span></p>
             <dl className="trk-nums trk-nums--4"><div className="trk-wide"><dt>Host</dt><dd>{p.host}</dd></div><div><dt>Guests</dt><dd>{n(p.guests)}</dd></div><div><dt>New sign-ups</dt><dd>{n(p.newSignups)}</dd></div></dl></li>
         ))}
       </ul>
+      {parties.some((p) => p.undecided) && <p><Link href="/party/admin">Big Game parties</Link></p>}
       {!all && parties.length > 10 && <button type="button" onClick={() => setAll(true)}>Show {n(parties.length)} parties</button>}
       <p className="muted">A guest counts whatever link first brought them here. A new sign-up is a guest at their first party who made their account for it, in the hour before or from a party’s link, and counts at that party only. {total.otherCode > 0 && `${n(total.otherCode)} of them first used another code, so “By type” credits that code.`}</p>
     </>

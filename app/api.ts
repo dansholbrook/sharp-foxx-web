@@ -5579,12 +5579,13 @@ export const getWeeklySurvivor = (token: string | null, run?: string) =>
 // Guests are known by `no`, their number in the party: never an id.
 export type PartyLeague = 'nfl' | 'nba' | 'cbb';
 export type PartyWinnerKey = 'q1' | 'half' | 'q3' | 'final';
-export interface PartyGameFacts { league: PartyLeague; bigGame: boolean; away: string; home: string; neutral: boolean; scheduledAt: string; startTimeTba: boolean }
+// undecided: the Big Game before its teams are known. Its sides are then called AFC and NFC.
+export interface PartyGameFacts { undecided?: boolean; league: PartyLeague; bigGame: boolean; away: string; home: string; neutral: boolean; scheduledAt: string; startTimeTba: boolean }
 export interface PartyGame extends PartyGameFacts {
-  eventId: string; status: 'scheduled' | 'live' | 'final' | 'postponed' | 'canceled';
+  eventId: string | null; status: 'scheduled' | 'live' | 'final' | 'postponed' | 'canceled';   // eventId null: undecided
   score: { home: number; away: number } | null; period: string | null; scoreAt: string | null;   // scoreAt: when the score was last checked
 }
-export interface PartyGameChoice extends PartyGameFacts { eventId: string; bingo: boolean; winners: PartyWinnerKey[] }
+export interface PartyGameChoice extends PartyGameFacts { eventId: string | null; bingo: boolean; winners: PartyWinnerKey[] }
 // unofficial: the square that would win if the quarter ended now. waiting: over, its score by quarter still to come.
 export interface PartyWinner {
   key: PartyWinnerKey; label: string; state: 'upcoming' | 'unofficial' | 'waiting' | 'official'; score: { home: number; away: number } | null;
@@ -5595,7 +5596,7 @@ export interface PartyGuest { no: number; name: string; host: boolean; late: boo
 export interface PartyBoard { no: number; homeDigits: number[] | null; awayDigits: number[] | null; cells: (number | null)[]; dealt: number[]; open: number }
 export interface Party {
   id: string; name: string; prize: string | null; state: 'open' | 'playing' | 'over' | 'off'; closed: boolean; bingo: boolean; squares: boolean;
-  game: PartyGame; squareLimit: number; winners: PartyWinner[]; boards: PartyBoard[]; guests: PartyGuest[];
+  game: PartyGame; squareLimit: number; winners: PartyWinner[]; boards: PartyBoard[]; guests: PartyGuest[]; rows: 'home' | 'away';   // rows: whose last digit the board's rows are
   bingoLive: { status: SquareBingoLiveStatus; stall: 'frozen' | 'silent' | null; lastUpdateAt: string | null } | null;
   bingoPlaces: { no: number; place: number }[]; squaresPlaces: { no: number; place: number }[];
   next: (PartyGameFacts & { eventId: string }) | null;      // for someone who came too late to play
@@ -5604,10 +5605,10 @@ export interface Party {
   now: string;
 }
 export interface PartyInvite { name: string; host: string | null; bingo: boolean; squares: boolean; closed: boolean; started: boolean; game: PartyGameFacts }
-export interface MyParty { id: string; name: string; host: boolean; closed: boolean; home: string; away: string; scheduledAt: string; startTimeTba: boolean; status: PartyGame['status'] }
-export interface NewParty { name: string; eventId: string; bingo: boolean; squares: boolean; winners: PartyWinnerKey[]; squareLimit: number; hostPlays: boolean; prize: string }
+export interface MyParty { id: string; name: string; host: boolean; closed: boolean; home: string; away: string; neutral: boolean; undecided: boolean; scheduledAt: string; startTimeTba: boolean; status: PartyGame['status'] }
+export interface NewParty { name: string; eventId?: string; bigGame?: true; bingo: boolean; squares: boolean; winners: PartyWinnerKey[]; squareLimit: number; hostPlays: boolean; prize: string }
 export const getPartiesOn = () => authGet<{ enabled: boolean }>('/parties/status', null).then((r) => r.enabled).catch(() => false);
-export const getPartyGames = (token: string) => authGet<{ games: PartyGameChoice[]; bigGameSoon: string | null }>('/parties/games', token);   // bigGameSoon: its day, until its teams are known
+export const getPartyGames = (token: string) => authGet<{ games: PartyGameChoice[]; bigGameSoon: PartyGameChoice | null }>('/parties/games', token);   // bigGameSoon: until its teams are known
 export const getMyParties = (token: string) => authGet<{ parties: MyParty[] }>('/parties/mine', token).then((r) => r.parties);
 export const getPartyInvite = (code: string) => authGet<PartyInvite>(`/parties/invite/${encodeURIComponent(code)}`, null);
 export const createParty = (token: string, body: NewParty) => authPost<{ id: string }>('/parties', token, body);
@@ -5625,9 +5626,17 @@ export const closeParty = (token: string, id: string) => authPost<Party>(`/parti
 // Admin (/tracking): every party with its host, guests and new members. Totals count people, each once.
 export interface PartyReport {
   total: { parties: number; hosts: number; guests: number; people: number; newSignups: number; otherCode: number };
-  parties: { id: string; name: string; host: string; away: string; home: string; scheduledAt: string; bingo: boolean; squares: boolean; closed: boolean; guests: number; newSignups: number }[];
+  parties: { id: string; name: string; host: string; away: string; home: string; scheduledAt: string; bingo: boolean; squares: boolean; closed: boolean; undecided: boolean; guests: number; newSignups: number }[];
 }
 export const getPartyReport = (token: string) => authGet<PartyReport>('/parties/admin/report', token);
+// Admin (/party/admin): the Big Game for parties made before its teams were known. problem: why it isn't
+// attached by itself. canAttach: by hand.
+export interface BigGameStatus {
+  day: string | null; waiting: number; attached: number;
+  games: { eventId: string; away: string; home: string; scheduledAt: string; startTimeTba: boolean; problem: string | null; canAttach: boolean }[];
+}
+export const getBigGameStatus = (token: string) => authGet<BigGameStatus>('/parties/admin/big-game', token);
+export const attachBigGame = (token: string, eventId: string) => authPost<BigGameStatus & { done: number }>('/parties/admin/big-game/attach', token, { eventId });
 export const getPartyQr = (token: string, id: string) => authGet<{ url: string; size: number; path: string }>(`/parties/${id}/qr`, token);
 
 // ============================================================================

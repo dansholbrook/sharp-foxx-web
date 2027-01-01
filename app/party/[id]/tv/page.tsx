@@ -22,7 +22,7 @@ import { WordmarkText } from '../../../wordmark';
 import { Board } from '../../board';
 import { useShareUrl } from '../../host-tools';
 import { MiniCard } from '../../mini-card';
-import { bingoRows, liveWords, people, periodWords, playsWords, scoreAge, SITE, spokenLink, startWords, versus, winnerName, WON_AT } from '../../party-words';
+import { bingoRows, gameWords, liveWords, people, periodWords, playsWords, scoreAge, SITE, spokenLink, startWords, winnerName, WON_AT } from '../../party-words';
 import { QrCode, useQr } from '../../qr';
 import { useParty } from '../../use-party';
 
@@ -110,7 +110,7 @@ function Lobby({ party, token }: { party: Party; token: string }) {
     <main className={`ptv-lobby${open ? '' : ' ptv-lobby--one'}`}>
       <div>
         <h1 className={party.name.length > 24 ? 'is-long' : undefined}>{party.name}</h1>
-        <p className="ptv-big">{party.game.bigGame && 'The Big Game: '}{versus(party.game)}</p>
+        <p className="ptv-big">{gameWords(party.game)}</p>
         <p className="ptv-mid">{startWords(party.game)}</p>
         <p className="ptv-in"><b>{party.guests.length}</b> {party.guests.length === 1 ? 'person is in' : 'people are in'}</p>
         {newest.length > 0 && <p className="ptv-mid ptv-names">{newest.map((g) => g.name).join(', ')}</p>}
