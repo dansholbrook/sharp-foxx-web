@@ -29,6 +29,7 @@ import { FanCard } from '../../fan-card';
 import { SquaresBoard } from './squares-board';
 import { SurvivorBoard } from './survivor-board';
 import { WeeklySurvivorView } from '../../survivor/weekly-survivor';
+import { NflBracketView } from '../../bracket/nfl-bracket';
 import { ParlayBoard } from './parlay-board';
 import { BracketBoard } from './bracket-board';
 import { canAccess } from '../../roles';
@@ -1248,6 +1249,11 @@ export default function ContestPage() {
   const backLabel = boardEventId ? 'the game' : 'Play';
 
   if (weekly && !weeklyOff) return <WeeklySurvivorView run={id} onOff={() => setWeeklyOff(true)} />;
+  // The Playoff Bracket Challenge (config.format 'nfl', Second Chance 'nfl8') has its own screen, the same one as /bracket.
+  // The Playoff Bracket Challenge ('nfl') or its Second Chance ('nfl8'): the one bracket page.
+  const bracketFormat = (contest?.config as { format?: unknown } | null)?.format;
+  const nflBracket = isBracket && (bracketFormat === 'nfl' || bracketFormat === 'nfl8') && status !== 'canceled' && status !== 'draft';
+  if (nflBracket && !weeklyOff) return <NflBracketView start={bracketFormat === 'nfl8' ? 'second' : 'main'} onOff={() => setWeeklyOff(true)} />;
 
   return (
     <main className="feed-home contest-detail">

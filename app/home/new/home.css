@@ -46,6 +46,8 @@
 .nh .nh-card p { padding: 4px 4px 0; text-align: center; color: #3D4961; font-size: 14px; line-height: 1.35; }
 .nh-tail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 4px; }
 .nh .nh-bracket p { margin-top: 8px; }
+.nh-bracket__art svg { display: block; width: 132px; height: auto; }
+.nh .nh-bracket p b { color: #fff; }
 .nh-tv { position: relative; }
 .nh-tv img { display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 6px solid #05090F; border-radius: 10px; box-shadow: 0 0 0 1px #3A4C74; background: var(--sf-ground); }
 .nh-tv i { display: block; width: 40%; height: 5px; margin: 7px auto 0; border-radius: 3px; background: #3A4C74; }
@@ -112,7 +114,7 @@
   .nh-card td { height: 78px; padding: 6px; font-size: 15px; }
   .nh-party { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } .nh-tv img { border-width: 11px; border-radius: 14px; }
   .nh .nh-party > div p { margin: 16px 0 28px; }
-  .nh-bracket { grid-template-columns: 1fr auto; } .nh .nh-bracket p { max-width: 34em; }
+  .nh-bracket { grid-template-columns: auto 1fr auto; gap: 24px 48px; } .nh-bracket__art svg { width: 200px; } .nh .nh-bracket p { max-width: 34em; }
   .nh-first { padding: 52px var(--g); grid-template-columns: 1fr auto; align-items: center; } .nh .nh-first h2 { font-size: 50px; } .nh .nh-first p { font-size: 20px; }
   .nh-sec { padding-top: 72px; }
   .nh .nh-games { grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }

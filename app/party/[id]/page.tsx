@@ -14,6 +14,7 @@ import { Board } from '../board';
 import { HostTools, InviteCard } from '../host-tools';
 import { MiniCard } from '../mini-card';
 import { arrived } from '../on-the-way';
+import { PartyBracket } from '../party-bracket';
 import { bingoRows, liveWords, people, periodWords, Row, scoreAge, squaresRows, squaresWord, startName, startWords, versus, winnerName } from '../party-words';
 import { useParty } from '../use-party';
 
@@ -68,6 +69,8 @@ export default function PartyPage({ params }: { params: { id: string } }) {
             {error && <p className="error party-error" role="alert">{fanError(error)}</p>}
             {party.me?.late && <NextGame party={party} />}
             {order.map((k) => parts[k])}
+            {/* The Playoff Bracket, narrowed to this party: only while the bracket and parties are both on. */}
+            <PartyBracket token={token} partyId={party.id} />
             <WhosIn party={party} />
             {party.host && <HostTools party={party} token={token} busy={busy} act={act} />}
           </>

@@ -51,6 +51,7 @@ import { getMyGames, getWeeklySurvivor, MyGames, WeeklySurvivor } from '../api';
 import { GameCardGrid } from '../game-card';
 import { MyGamesSections } from '../my-games-sections';
 import { MySurvivor } from '../survivor/my-survivor';
+import { MyPlayoffBracket, useMyPlayoffBracket } from '../bracket/bracket-promo';
 import { useShotRefresh } from '../shot/use-shot-refresh';
 import { SchoolFinder } from './school-finder';
 import { SampleCard } from './sample-card';
@@ -242,7 +243,7 @@ function SixWays({ bingo, open, now, signedIn }: { bingo: Load<BingoDay | null>;
   if (tiles.length === 0) return null;
   // With weekly Survivor on it is a tile, so it is not "next".
   const on = open.state === 'ok' ? open.value : null;
-  const next = comingLine(3, on?.survivor ? ['survivor', ...(on.clashWeek ? ['clash' as const] : [])] : []);
+  const next = comingLine(3, [...(on?.survivor ? ['survivor' as const] : []), ...(on?.survivor && on.clashWeek ? ['clash' as const] : []), ...(on?.playoffBracket ? ['brackets' as const] : [])]);
   return (
     <section className="pubhome-section six-ways" aria-labelledby="home-ways">
       <h2 id="home-ways" className="pubhome-section-title">{waysTitle(tiles.length)}</h2>
@@ -369,7 +370,7 @@ function Footer() {
 // MY GAMES, at the top of home for a signed-in fan (2026-12-29): live and coming-up games
 // they are in (or, when none, the last few finished), as game cards; three suggested
 // games when they are in none. One read (GET /events/mine).
-export function MyGamesBand({ token, now, survivorOn }: { token: string; now: Date; survivorOn: boolean }) {
+export function MyGamesBand({ token, now, survivorOn, bracketOn }: { token: string; now: Date; survivorOn: boolean; bracketOn: boolean }) {
   const [data, setData] = useState<MyGames | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -386,6 +387,8 @@ export function MyGamesBand({ token, now, survivorOn }: { token: string; now: Da
     return () => { live = false; };
   }, [token, survivorOn]);
   const mine = survivor?.run?.me ? survivor : null;
+  // The Playoff Bracket: only while one takes picks.
+  const { open: bracket, inAny: inBracket } = useMyPlayoffBracket(token, bracketOn);
   useShotRefresh(data?.shots ?? [], () => { getMyGames(token).then(setData).catch(() => { /* the last read stays up */ }); }, 60_000);
   if (failed) return null;
   return (
@@ -394,7 +397,7 @@ export function MyGamesBand({ token, now, survivorOn }: { token: string; now: Da
         <h2 id="home-mine" className="pubhome-section-title">My games</h2>
         <Link href="/games/mine" className="pubhome-section-link">All my games <span aria-hidden="true">→</span></Link>
       </div>
-      {!data ? <p className="pubhome-muted" aria-live="polite">Loading your games…</p> : <>{mine && <MySurvivor view={mine} />}<MyGamesSections data={data} now={now} max={4} compact inSurvivor={!!mine} /></>}
+      {!data ? <p className="pubhome-muted" aria-live="polite">Loading your games…</p> : <>{bracket && <MyPlayoffBracket b={bracket} />}{mine && <MySurvivor view={mine} />}<MyGamesSections data={data} now={now} max={4} compact inSurvivor={!!mine || inBracket} /></>}
     </section>
   );
 }
@@ -411,7 +414,7 @@ export function HomePage() {
   return (
     <div className="pubhome">
       <main className="pubhome-main">
-        {token && <MyGamesBand token={token} now={now} survivorOn={open.state === 'ok' && !!open.value?.survivor} />}
+        {token && <MyGamesBand token={token} now={now} survivorOn={open.state === 'ok' && !!open.value?.survivor} bracketOn={open.state === 'ok' && !!open.value?.playoffBracket} />}
         <Hero day={bingo.state === 'ok' ? bingo.value : null} now={now} signedIn={signedIn}
           newFanPoints={open.state === 'ok' ? open.value.newFanPoints ?? null : null} />
         <FeaturedShot promo={open.state === 'ok' ? open.value.callYourShot : null} />

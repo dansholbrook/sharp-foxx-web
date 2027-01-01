@@ -11,6 +11,7 @@
 //   Call Your Shot  Bureau Clash  (2026-12-31) the same read's `callYourShot`, sent while the
 //                  game is switched on, and `clashWeek`, sent while a week is live.
 //   Survivor       (2026-12-31) `survivor`, sent while SURVIVOR_WEEKLY_ENABLED is on.
+//   Playoff Bracket (2027-01-01) `playoffBracket`, sent only while a bracket takes picks.
 //
 // HOME AND PLAY COUNT THIS LIST, both of them, so their titles can't disagree.
 //
@@ -57,8 +58,8 @@ export const explainerPath = (slug: SixSlug) => `/play/game/${slug}`;
 const n = (x: number) => x.toLocaleString('en-US');
 
 // Three more games have a tile but no explainer page: their own screens say how they work.
-export type TileSlug = SixSlug | 'shot' | 'clash' | 'survivor';
-const TILE_ORDER: readonly TileSlug[] = ['bingo', 'shot', 'survivor', 'clash', 'who-wins', 'pickem', 'oracle', 'squares', 'nightly-draw'];
+export type TileSlug = SixSlug | 'shot' | 'clash' | 'survivor' | 'bracket';
+const TILE_ORDER: readonly TileSlug[] = ['bingo', 'shot', 'bracket', 'survivor', 'clash', 'who-wins', 'pickem', 'oracle', 'squares', 'nightly-draw'];
 
 export interface SixTile {
   slug: TileSlug;
@@ -143,6 +144,14 @@ export function sixTiles({ open, day, bingoKnown, now, signedIn }: {
       cta: s.state === 'open' ? 'Pick a team' : 'See who’s still in', state: s.state === 'between' ? 'closed' : 'open', opens: s.state === 'between' ? startsWords(s.nextStart) : null, href: '/survivor',
     });
   }
+  if (open?.playoffBracket) {
+    const b = open.playoffBracket;
+    tiles.push({
+      slug: 'bracket', name: b.kind === 'second' ? 'Bracket: Second Chance' : 'Playoff Bracket',
+      line: b.kind === 'second' ? `Pick the last ${b.games} playoff games.` : `Pick all ${b.games} playoff games, round by round.`,
+      cost: `Free · up to ${n(b.maxPoints)} pts`, cta: 'Make your picks', state: 'open', opens: null, href: '/bracket',
+    });
+  }
   if (open?.clashWeek) {
     tiles.push({
       slug: 'clash', name: 'Bureau Clash', line: 'Your points help your city beat its rival.', cost: 'Free to join',
@@ -178,6 +187,7 @@ export function waysTitle(count: number): string {
 export function SixArt({ slug }: { slug: TileSlug }) {
   if (slug === 'shot') return <ShotDialArt />;
   if (slug === 'clash' || slug === 'survivor') return <ComingArt k={slug} />;
+  if (slug === 'bracket') return <ComingArt k="brackets" />;
   if (slug === 'bingo') return <BingoGrid size="sm" />;
   return <GameArt game={SLUG_KEY[slug]} />;
 }

@@ -18,7 +18,7 @@ export default function SignedIn({ token, read: { home, bracket } }: { token: st
   const party = <Party on={home.party} signedIn />;
   return (
     <main className="nh-main">
-      <div className="pubhome nh-old"><MyGamesBand token={token} now={now} survivorOn={!!today?.survivor} /></div>
+      <div className="pubhome nh-old"><MyGamesBand token={token} now={now} survivorOn={!!today?.survivor} bracketOn={!!today?.playoffBracket} /></div>
       {/* Keeps the room until it's known, so what sits below doesn't jump. */}
       {open.state === 'loading' ? <div className="nh-hold" aria-hidden="true" /> : <Games title="Play now" tiles={gameTiles(today, now, true, 'today')} soon={null} />}
       {home.partyFirst && party}

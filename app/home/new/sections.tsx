@@ -66,14 +66,22 @@ export function Bingo({ bingo: { game, sample } }: { bingo: HomeData['bingo'] })
   );
 }
 
+// The Playoff Bracket Challenge, under bingo. A member may already have one in (My games, above,
+// says so), so their words fit both.
 export function Bracket({ bracket, signedIn }: { bracket: BracketNow | null; signedIn: boolean }) {
   if (!bracket) return null;
-  const line = { soon: 'Pick every winner, all the way to the Big Game. It opens once the playoff teams are set.', open: 'Pick every winner, all the way to the Big Game. Get your picks in before the first game.', closed: 'Picks are closed. See who’s leading.' }[bracket.state];
+  const open = bracket.state === 'open' ? bracket : null;
+  const line = open
+    ? `${open.second ? `Pick the last ${open.games} playoff games, from the Divisional round to the Big Game. New here? You can still play.` : `Pick all ${open.games} playoff games, from the Wild Card round to the Big Game.`}`
+    : { soon: 'Pick every winner, all the way to the Big Game. It opens once the playoff teams are set.', closed: 'Picks are closed. See who’s leading.', over: 'The playoffs are over. See how everyone did.' }[bracket.state as 'soon'];
+  const button = open ? (signedIn ? 'Go to my bracket' : 'Fill out my bracket') : { soon: 'See how it works', closed: 'See the standings', over: 'See the results' }[bracket.state as 'soon'];
   return (
     <section className="nh-band nh-bracket" aria-labelledby="nh-bracket">
-      <div><h2 id="nh-bracket">Playoff bracket</h2><p>{line}</p></div>
+      <span className="nh-bracket__art" aria-hidden="true"><ComingArt k="brackets" /></span>
+      <div><h2 id="nh-bracket">{open?.second ? 'Playoff bracket: Second Chance' : 'Playoff bracket'}</h2><p>{line}</p>
+        {open?.closesAt && <p><b>Picks close {etDateTime(open.closesAt, { weekday: 'long', month: 'short', day: 'numeric' })}, {clock(open.closesAt)}</b></p>}</div>
       {/* The bracket page is open to visitors, and only "open" ends in an account. */}
-      <Link className="nh-btn" href={bracket.state === 'open' ? goTo('/bracket', 'home-bracket', signedIn) : '/bracket'}>{{ soon: 'See how it works', open: 'Fill out my bracket', closed: 'See the bracket' }[bracket.state]}</Link>
+      <Link className="nh-btn" href={open ? goTo('/bracket', 'home-bracket', signedIn) : '/bracket'}>{button}</Link>
     </section>
   );
 }
