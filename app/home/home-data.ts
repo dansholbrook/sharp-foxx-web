@@ -58,6 +58,13 @@ const realSource: HomeSource = {
     const page = await getGames(token, ask);
     if (page.applied?.bingo !== 'open') return { kind: 'missing' };
     const items = page.items.filter((e) => e.bingo != null);
+    // A full page of basketball (a college Saturday) can end before the evening's NBA games: read
+    // those on their own. If that fails, the list still shows.
+    if (page.items.length >= ask.limit) {
+      const has = new Set(items.map((e) => e.id));
+      const nba = await getGames(token, { ...ask, league: 'nba' }).then((p) => p.items.filter((e) => e.bingo != null), () => []);
+      items.push(...nba.filter((e) => !has.has(e.id)));
+    }
     // NFL, only while the API says its cards are on: its own read, because a full Saturday of
     // basketball fills the page above before a late kickoff. If it fails, basketball still shows.
     if (!page.applied.bingoLeagues?.includes('nfl')) return { kind: 'ok', items };

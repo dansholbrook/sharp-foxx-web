@@ -104,9 +104,10 @@ export const First = ({ members }: { members: number | null }) => (
   </section>
 );
 
-// ---- the other games: open ones, then the ones whose next opening is known ----
+// ---- the other games: open ones, then the ones whose next opening is known. `closed`: how far ahead
+// that opening may be. A member sees what they can play today; a visitor sees the week's games. ----
 interface Tile { key: string; name: string; words: string; href: string; art: ReactNode }
-export function gameTiles(open: OpenToday | null, now: Date, signedIn: boolean, closedToo: boolean): Tile[] {
+export function gameTiles(open: OpenToday | null, now: Date, signedIn: boolean, closed: 'today' | 'week'): Tile[] {
   if (!open) return [];
   const go = (path: string) => goTo(path, 'home-games', signedIn);
   const on: Tile[] = []; const later: Tile[] = [];
@@ -120,8 +121,9 @@ export function gameTiles(open: OpenToday | null, now: Date, signedIn: boolean, 
   ] as const) {
     const g = open.games?.[key]; const art = <GameArt game={key} />;
     if (g ? g.state === 'open' : open[key]) on.push({ key, name, words, href: go(gamePath(key, open)), art });
-    else if (closedToo && g?.state === 'closed' && g.nextOpensAt && Date.parse(g.nextOpensAt) > now.getTime()) {
+    else if (g?.state === 'closed' && g.nextOpensAt && Date.parse(g.nextOpensAt) > now.getTime()) {
       const today = etDateKey(g.nextOpensAt) === etDateKey(now.toISOString());
+      if (closed === 'today' && !today) continue;
       later.push({ key, name, words: `Opens ${today ? 'today' : etDateTime(g.nextOpensAt, { weekday: 'short' })}, ${clock(g.nextOpensAt)}`, href: `/play/game/${slug}`, art });
     }
   }
@@ -178,7 +180,7 @@ export function SignedOut({ read: { home, open, bracket, at } }: { read: HomeRea
       <Top />
       {home.partyFirst ? <>{party}{bingo}{spot}</> : <>{bingo}{spot}{party}</>}
       <First members={home.members} />
-      <Games title="More free games" tiles={gameTiles(open, new Date(at), false, true)} soon={soonLine(bracket)} />
+      <Games title="More free games" tiles={gameTiles(open, new Date(at), false, 'week')} soon={soonLine(bracket)} />
       <Scores scores={home.scores} />
       <Bottom />
     </main>

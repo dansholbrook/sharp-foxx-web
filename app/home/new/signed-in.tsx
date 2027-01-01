@@ -20,7 +20,7 @@ export default function SignedIn({ token, read: { home, bracket } }: { token: st
     <main className="nh-main">
       <div className="pubhome nh-old"><MyGamesBand token={token} now={now} survivorOn={!!today?.survivor} /></div>
       {/* Keeps the room until it's known, so what sits below doesn't jump. */}
-      {open.state === 'loading' ? <div className="nh-hold" aria-hidden="true" /> : <Games title="Play now" tiles={gameTiles(today, now, true, false)} soon={null} />}
+      {open.state === 'loading' ? <div className="nh-hold" aria-hidden="true" /> : <Games title="Play now" tiles={gameTiles(today, now, true, 'today')} soon={null} />}
       {home.partyFirst && party}
       <div className="pubhome nh-old"><BingoGames load={bingo} now={now} signedIn max={2} /></div>
       <Bracket bracket={bracket} signedIn />
