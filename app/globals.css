@@ -27728,3 +27728,68 @@ a.hshot--late { align-content: center; min-height: 372px; }
 .shot-top__n b { font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.02em; color: var(--sf-blaze); }
 .shot-top__by { grid-column: 1 / -1; font-size: 14px; color: var(--sf-text-muted); overflow-wrap: anywhere; }
 .shot-page a.shot-top__go { margin-top: 28px; }
+
+/* Weekly Survivor (survivor/), 2026-12-31. */
+.surv .pubhome-main { max-width: 820px; }
+/* .pubhome's overflow-x: hidden makes it a scroll box, and .surv-bar then never sticks. */
+.pubhome.surv { overflow-x: clip; }
+.surv button { text-transform: none; letter-spacing: 0; }
+.surv button.pubhome-btn-ghost:hover:not(:disabled) { background: var(--sf-raised); border-color: var(--sf-text-muted); }
+.surv-back { padding-top: 16px; }
+.surv .play-head { padding-top: 12px; }
+.surv-stand { margin-top: 20px; padding: 24px; border-radius: var(--sf-radius-card); background: var(--sf-card); }
+.surv-stand h2 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; color: var(--sf-text); overflow-wrap: anywhere; }
+.surv-stand p { margin: 10px 0 0; font-size: 17px; line-height: 1.45; color: var(--sf-text-muted); }
+.surv-stand button { margin-top: 18px; min-height: 48px; }
+.surv-stand--out { background: var(--sf-text); }
+.surv-stand--out h2 { font-size: 40px; color: var(--sf-ground); }
+.surv-stand--out p { color: #3B475C; }
+.surv-stand--out p:last-of-type { font-weight: 700; color: var(--sf-ground); }
+.surv-stand--won { background: var(--sf-blaze); }
+.surv-stand--won h2, .surv-stand--won p { color: var(--sf-ground); }
+.surv-day { margin-top: 20px; }
+.surv-day h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--sf-text-muted); }
+.surv-day ul, .surv-rows { list-style: none; margin: 0; padding: 0; }
+.surv-day li { padding: 12px 0; border-bottom: 1px solid var(--sf-line); }
+.surv-time { display: block; margin-bottom: 8px; font-size: 14px; color: var(--sf-text-muted); }
+.surv-sides { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.surv-at { align-self: center; font-size: 14px; color: var(--sf-text-muted); }
+button.surv-team { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--sf-radius-control); background: var(--sf-card); color: var(--sf-text); font: inherit; text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
+button.surv-team:hover:not(:disabled):not([aria-pressed='true']) { border-color: var(--sf-blaze); background: var(--sf-raised); }
+button.surv-team:focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 2px; }
+button.surv-team[aria-pressed='true'], button.surv-team[aria-pressed='true']:hover:not(:disabled) { border-color: var(--sf-blaze); background: var(--sf-blaze); color: var(--sf-ground); opacity: 1; }
+button.surv-team:disabled:not([aria-pressed='true']) { opacity: 1; cursor: default; background: transparent; border-style: dashed; color: var(--sf-text-muted); }
+.surv-team__name { font-size: 16px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+.surv-team__name small { margin-right: 6px; font-size: 13px; font-weight: 600; opacity: 0.8; }
+.surv-team__note { font-size: 13px; font-weight: 600; }
+.surv-bar { position: sticky; bottom: 0; z-index: 5; margin: 16px calc(var(--sf-gutter) * -1) 0; padding: 14px var(--sf-gutter) calc(14px + env(safe-area-inset-bottom)); background: var(--sf-ground); border-top: 1px solid var(--border-strong); text-align: center; }
+.surv-bar .pubhome-btn-primary-lg { width: 100%; }
+.surv-bar p { margin: 8px 0 0; font-size: 14px; color: var(--sf-text-muted); }
+.surv-rows { margin-top: 12px; }
+.surv-rows li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 10px 0; border-bottom: 1px solid var(--sf-line); }
+.surv-rows li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.surv-rows b { font-size: 16px; font-weight: 700; color: var(--sf-text); }
+.surv-rows b + span { display: block; margin-top: 2px; font-size: 15px; line-height: 1.4; color: var(--sf-text-muted); }
+.surv-mark { flex: none; max-width: 45%; font-size: 15px; font-weight: 700; text-align: right; color: var(--sf-text-muted); }
+.surv-mark--won { color: var(--sf-text); }
+.surv-mark--lost { color: var(--sf-blaze); }
+.surv-count { margin: 10px 0 0; font-size: 18px; color: var(--sf-text-muted); }
+.surv-count b { font-size: 32px; font-weight: 900; letter-spacing: -0.02em; color: var(--sf-text); }
+.surv-fine { margin: 12px 0 0; font-size: 14px; color: var(--sf-text-muted); }
+.surv-more { margin-top: 14px; }
+.surv-rules h3 { margin: 22px 0 6px; font-size: 18px; font-weight: 700; color: var(--sf-text); }
+.surv-rules ul { margin: 0; padding-left: 20px; }
+.surv-rules li { margin-top: 8px; font-size: 16px; line-height: 1.5; color: var(--sf-text-muted); }
+.surv-leave { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.surv-leave p { flex: 1 0 100%; margin: 0; color: var(--sf-text-muted); }
+button.surv-link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--sf-text-muted); font: inherit; font-size: 15px; text-decoration: underline; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.surv-prev { margin: 20px 0 0; }
+.surv-prev a { display: inline-flex; align-items: center; min-height: 44px; }
+a.surv-mine { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; border: 1px solid var(--sf-line); border-radius: var(--sf-radius-card); background: var(--sf-card); color: var(--sf-text); text-decoration: none; }
+a.surv-mine:hover { background: var(--sf-raised); text-decoration: none; }
+a.surv-mine--due { border-color: var(--sf-blaze); }
+.mygames-group + .mygames-empty { margin-top: 28px; }
+.surv-mine b { display: block; font-size: 18px; font-weight: 800; }
+.surv-mine b + span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--sf-text-muted); }
+.surv-mine__go { color: var(--sf-blaze); font-size: 20px; }
+@media (max-width: 599px) { .surv-stand { padding: 20px 18px; } .surv-stand h2 { font-size: 24px; } .surv-stand--out h2 { font-size: 34px; } }

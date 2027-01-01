@@ -5532,6 +5532,40 @@ export const submitSurvivorPick = (
   input: SurvivorPickInput,
 ) => authPut<SurvivorPicks>(`/contests/${id}/picks`, token, input);
 
+// ---- WEEKLY SURVIVOR (2026-12-31) -- men's Division I college basketball, one pick a week ----
+// GET /contests/survivor/weekly (weekly-survivor.service.ts). Public: signed out, `me` is null.
+// 404 while SURVIVOR_WEEKLY_ENABLED is off. Picks go through submitSurvivorPick above.
+// Dates with no time ("2027-01-11") are ET Mondays; the rest are instants.
+export interface SurvivorNextStart { date: string; sure: boolean }   // sure false: the earliest it could be
+export interface SurvivorPromo {
+  state: 'open' | 'playing' | 'between'; points: number; week: number | null; entryClosesAt: string | null; stillIn: number | null; nextStart: SurvivorNextStart | null;
+}
+export type SurvivorOutcome = 'won' | 'lost' | 'safe' | 'pending';   // safe: the game wasn't played
+export interface WeeklyPick {
+  week: number; eventId: string; teamId: string; team: string; opponent: string | null; home: boolean; scheduledAt: string | null;
+  teamScore: number | null; opponentScore: number | null; outcome: SurvivorOutcome; locked: boolean;
+}
+export interface WeeklyMe {
+  state: 'in' | 'out' | 'won' | 'ended'; outWeek: number | null; outReason: 'lost' | 'missed' | null; survived: number; points: number | null;
+  pick: WeeklyPick | null; needsPick: boolean; excused: boolean; history: WeeklyPick[];
+}
+export interface WeeklySide { teamId: string | null; name: string; rank: number | null; score: number | null }
+export interface WeeklyGame { eventId: string; scheduledAt: string; open: boolean; status: EventListItem['status']; home: WeeklySide; away: WeeklySide }
+export interface WeeklyRun {
+  contestId: string; title: string; startsOn: string; week: number; weekKey: string | null; lastTip: string | null;
+  state: 'playing' | 'settling' | 'over'; noWinner: boolean; entryOpen: boolean; entryClosesAt: string | null; entrants: number; stillIn: number;
+  me: WeeklyMe | null; games: WeeklyGame[];
+  lastWeek: { week: number; through: number; out: number; noPick: number;
+    picks: { team: string; outcome: SurvivorOutcome; fans: number; teamScore: number | null; opponentScore: number | null; opponent: string | null }[] } | null;
+  fans: { name: string; me: boolean; picked: boolean; team: string | null }[];
+}
+export interface WeeklySurvivor {
+  rules: { points: number; firstWinWeek: number; minWeeksLeft: number; payAfterHours: number; firstStart: string; seasonEnd: string };
+  nextStart: SurvivorNextStart | null; previous: { contestId: string; startsOn: string } | null; run: WeeklyRun | null;
+}
+export const getWeeklySurvivor = (token: string | null, run?: string) =>
+  authGet<WeeklySurvivor>(`/contests/survivor/weekly${run ? `?run=${encodeURIComponent(run)}` : ''}`, token);
+
 // ============================================================================
 // BRACKET — the single-elimination TREE on a type='bracket' contest. The chassis
 // (enter/withdraw/finalize) is shared with pick'em and survivor; this is the
@@ -10282,6 +10316,8 @@ export interface OpenToday {
   clashWeek?: { weekNo: number; endsAt: string } | null;
   // Call Your Shot (API 2026-12-31): null while CALL_YOUR_SHOT_ENABLED is off, and every sign of the game goes with it.
   callYourShot?: ShotPromo | null;
+  // Weekly Survivor (API 2026-12-31): null while SURVIVOR_WEEKLY_ENABLED is off, and every sign of it goes with it.
+  survivor?: SurvivorPromo | null;
 }
 // 'hidden' is a fault (the game exists but can't work right now): show nothing for it.
 // nextOpensAt is null when the code doesn't know: say "Check back soon".
@@ -10367,6 +10403,13 @@ export async function getOpenToday(fresh = false): Promise<OpenTodayResult> {
         if (!c || !isNum(c.aDay) || !isNum(c.open) || !Array.isArray(c.shots)) return null;
         return { aDay: c.aDay, open: c.open, pending: c.pending === true, shots: c.shots.filter((x) => x && isNum(x.number) && isNum(x.points) && isNum(x.hits) && !Number.isNaN(Date.parse(x.at)) && Array.isArray(x.values) && x.values.length > 0 && x.values.every(isNum) && typeof x.words === 'string') };
       })(),
+      survivor: (() => {
+        const s = b.survivor as SurvivorPromo | null | undefined;
+        if (!s || !['open', 'playing', 'between'].includes(s.state) || !isNum(s.points) || !isIsoOrNull(s.entryClosesAt ?? null)) return null;
+        const n = s.nextStart;
+        return { state: s.state, points: s.points, week: numOrNull(s.week), stillIn: numOrNull(s.stillIn), entryClosesAt: s.entryClosesAt ?? null,
+          nextStart: n && /^\d{4}-\d\d-\d\d$/.test(n.date) ? { date: n.date, sure: n.sure === true } : null };
+      })(),
       squareBingo: (() => {
         const sb = b.squareBingo as { winPoints?: unknown; dailyPaidCards?: unknown } | null;
         return sb && isNum(sb.winPoints) && isNum(sb.dailyPaidCards) ? { winPoints: sb.winPoints, dailyPaidCards: sb.dailyPaidCards } : null;
@@ -10380,7 +10423,7 @@ export async function getOpenToday(fresh = false): Promise<OpenTodayResult> {
 // user id. One bar per game the API did not hide, in the Play page's order. `counts`
 // says whether the game is in "N of M played": only games open to the fan today are,
 // so a broken or never-opened game cannot stop them finishing. "Today" is the ET day.
-export type ChecklistKey = 'squareBingo' | 'callYourShot' | 'predictions' | 'squares' | 'pickem' | 'bingo' | 'oracle';
+export type ChecklistKey = 'squareBingo' | 'callYourShot' | 'predictions' | 'squares' | 'pickem' | 'bingo' | 'oracle' | 'survivor';
 export interface ChecklistGame {
   key: ChecklistKey;
   status: 'played' | 'open' | 'closed';
