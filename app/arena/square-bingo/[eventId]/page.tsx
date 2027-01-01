@@ -529,7 +529,7 @@ export default function SquareBingoPage() {
             {points && points.state !== 'not_eligible'
               ? 'Free play. Winning cards earn points (no cash value). '
               : 'Free play · points only · no cash value. '}
-            {resultsFinePrint(fourCorners, hasLive)} Tapping a square only shows it.
+            {resultsFinePrint(fourCorners, hasLive, live?.sport === 'football')} Tapping a square only shows it.
           </p>
         </>
       )}
