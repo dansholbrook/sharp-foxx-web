@@ -5574,6 +5574,54 @@ export interface WeeklySurvivor {
 export const getWeeklySurvivor = (token: string | null, run?: string) =>
   authGet<WeeklySurvivor>(`/contests/survivor/weekly${run ? `?run=${encodeURIComponent(run)}` : ''}`, token);
 
+// ---- PRIVATE GAME PARTIES (API 2027-01-01, parties.service.ts, behind GAME_PARTIES_ENABLED) ----
+// Every route but /status answers 404 while it is off, and to anyone who isn't in the party.
+// Guests are known by `no`, their number in the party: never an id.
+export type PartyLeague = 'nfl' | 'nba' | 'cbb';
+export type PartyWinnerKey = 'q1' | 'half' | 'q3' | 'final';
+export interface PartyGameFacts { league: PartyLeague; bigGame: boolean; away: string; home: string; neutral: boolean; scheduledAt: string; startTimeTba: boolean }
+export interface PartyGame extends PartyGameFacts {
+  eventId: string; status: 'scheduled' | 'live' | 'final' | 'postponed' | 'canceled';
+  score: { home: number; away: number } | null; period: string | null; scoreAt: string | null;   // scoreAt: when the score was last checked
+}
+export interface PartyGameChoice extends PartyGameFacts { eventId: string; bingo: boolean; winners: PartyWinnerKey[] }
+// unofficial: the square that would win if the quarter ended now. waiting: over, its score by quarter still to come.
+export interface PartyWinner {
+  key: PartyWinnerKey; label: string; state: 'upcoming' | 'unofficial' | 'waiting' | 'official'; score: { home: number; away: number } | null;
+  boards: { board: number; cell: number; member: number | null; why: 'removed' | 'nobody' | null }[];
+}
+export interface PartyGuest { no: number; name: string; host: boolean; late: boolean; squares: number; wins: number; card: 'none' | 'in' | 'checking' | 'done'; filled: number | null; bingo: boolean }
+// cells: 100, row by row; a guest's number, 0 for a removed guest, null for an open square. Rows are the home team.
+export interface PartyBoard { no: number; homeDigits: number[] | null; awayDigits: number[] | null; cells: (number | null)[]; dealt: number[]; open: number }
+export interface Party {
+  id: string; name: string; prize: string | null; state: 'open' | 'playing' | 'over' | 'off'; closed: boolean; bingo: boolean; squares: boolean;
+  game: PartyGame; squareLimit: number; winners: PartyWinner[]; boards: PartyBoard[]; guests: PartyGuest[];
+  bingoPlaces: { no: number; place: number }[]; squaresPlaces: { no: number; place: number }[];
+  me: { no: number; late: boolean; left: number; card: boolean } | null;
+  host: { path: string; url: string | null; offerBoard: boolean; full: boolean } | null;
+  now: string;
+}
+export interface PartyInvite { name: string; bingo: boolean; squares: boolean; closed: boolean; started: boolean; game: PartyGameFacts }
+export interface MyParty { id: string; name: string; host: boolean; closed: boolean; home: string; away: string; scheduledAt: string; startTimeTba: boolean; status: PartyGame['status'] }
+export interface NewParty { name: string; eventId: string; bingo: boolean; squares: boolean; winners: PartyWinnerKey[]; squareLimit: number; hostPlays: boolean; prize: string }
+export const getPartiesOn = () => authGet<{ enabled: boolean }>('/parties/status', null).then((r) => r.enabled).catch(() => false);
+export const getPartyGames = (token: string) => authGet<{ games: PartyGameChoice[] }>('/parties/games', token).then((r) => r.games);
+export const getMyParties = (token: string) => authGet<{ parties: MyParty[] }>('/parties/mine', token).then((r) => r.parties);
+export const getPartyInvite = (code: string) => authGet<PartyInvite>(`/parties/invite/${encodeURIComponent(code)}`, null);
+export const createParty = (token: string, body: NewParty) => authPost<{ id: string }>('/parties', token, body);
+export const joinParty = (token: string, code: string) => authPost<{ id: string }>(`/parties/join/${encodeURIComponent(code)}`, token, {});
+export const getParty = (token: string, id: string) => authGet<Party>(`/parties/${id}`, token);
+export const changeParty = (token: string, id: string, body: { name?: string; prize?: string; squareLimit?: number }) => authPatch<Party>(`/parties/${id}`, token, body);
+export const getPartyCard = (token: string, id: string) => authPost<Party>(`/parties/${id}/card`, token, {});
+export const claimPartySquare = (token: string, id: string, board: number, cell: number) => authPost<Party>(`/parties/${id}/squares`, token, { board, cell });
+export const quickPartySquares = (token: string, id: string) => authPost<Party>(`/parties/${id}/squares/quick`, token, {});
+export const releasePartySquare = (token: string, id: string, board: number, cell: number) => authDeleteJson<Party>(`/parties/${id}/squares/${board}/${cell}`, token);
+export const addPartyBoard = (token: string, id: string) => authPost<Party>(`/parties/${id}/boards`, token, {});
+export const resetPartyLink = (token: string, id: string) => authPost<Party>(`/parties/${id}/link`, token, {});
+export const removePartyGuest = (token: string, id: string, no: number) => authDeleteJson<Party>(`/parties/${id}/guests/${no}`, token);
+export const closeParty = (token: string, id: string) => authPost<Party>(`/parties/${id}/close`, token, {});
+export const getPartyQr = (token: string, id: string) => authGet<{ url: string; size: number; path: string }>(`/parties/${id}/qr`, token);
+
 // ============================================================================
 // BRACKET — the single-elimination TREE on a type='bracket' contest. The chassis
 // (enter/withdraw/finalize) is shared with pick'em and survivor; this is the
