@@ -216,7 +216,7 @@ function Leaderboard() {
               cut it for length. */}
           <p className="masthead-standfirst">
             {shownScope === 'event'
-              ? 'Net points won on this game. Still-live picks count as staked until they settle.'
+              ? 'Net points won on this game. Still-live picks count as points used until they settle.'
               : onWonBoard
                 ? "Points won from games — predictions, contests, parlays and the Arena. Check-ins, reads and follows don't count here. This counts what you've won, not what you've lost — it's your winnings, not your profit."
                 : 'Total points earned — from games, contests and everyday activity. It only ever climbs; a loss never drags you down.'}

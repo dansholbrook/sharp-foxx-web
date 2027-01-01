@@ -512,7 +512,7 @@ function ActivitySection({ token }: { token: string }) {
           <p className="results-empty__title">No activity yet</p>
           <p className="results-empty__hint">
             Every point you earn or spend lands here — check-ins, picks, contest
-            entries, Arena wins, payouts and refunds. Making a pick is the
+            entries, Arena wins, points won and refunds. Making a pick is the
             quickest way to start; the calls themselves are on{' '}
             <Link href="/picks">My picks</Link>.
           </p>

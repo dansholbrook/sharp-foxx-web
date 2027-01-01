@@ -6513,7 +6513,7 @@ export function oracleOutcomeCopy(
 ): { headline: string; sub: string } {
   if (outcome === 'void') {
     return {
-      headline: 'Pushed — streaks safe.',
+      headline: 'No result, streaks safe.',
       sub: 'The game was washed, so nothing counted against you. Your streaks carry.',
     };
   }

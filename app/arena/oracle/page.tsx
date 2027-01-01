@@ -661,7 +661,7 @@ export default function OraclePage() {
           </HowToPlay>
 
           <p className="oracle-fineprint">
-            Points only · no cash value · never redeemable. Oracle payouts land
+            Points only · no cash value · never redeemable. Oracle points land
             when the game grades, not when you pick.
           </p>
         </>

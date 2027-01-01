@@ -179,7 +179,7 @@ function EnterHero({
 
         {payouts.length > 0 && (
           <div className="contest-payouts">
-            <h3 className="contest-payouts__head">Payouts</h3>
+            <h3 className="contest-payouts__head">Points</h3>
             <ul className="contest-payouts__list">
               {payouts.map((p) => (
                 <li key={p.rank} className="contest-payouts__row">

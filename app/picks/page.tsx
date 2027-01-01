@@ -233,7 +233,7 @@ function MyContestsSection({ token }: { token: string }) {
                     {c.parlay.staked > 0 && (
                       <span className="parlay-tag__staked">
                         {' '}
-                        · {points(c.parlay.staked)} staked
+                        · {points(c.parlay.staked)} points used
                       </span>
                     )}
                   </span>
