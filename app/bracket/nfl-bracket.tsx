@@ -255,7 +255,7 @@ function Picker({ b, slots, picks, round, setRound, onChoose, total, setTotal }:
           </button>
         ))}
       </nav>
-      <h2 id="brk-round" className="pubhome-section-title">{info.name} <span className="brk-pts">each adds {info.points} to your score</span></h2>
+      <h2 id="brk-round" className="pubhome-section-title">{info.name} <span className="brk-pts">{round === 4 ? 'adds' : 'each adds'} {info.points} to your score</span></h2>
       {round === 1 && <p className="brk-note">Top seeds rest this round: {topSeeds.map((t) => `${t.name} (${t.region})`).join(' and ')}.</p>}
       {round === 2 && <p className="brk-note">{b.kind === 'second' ? 'These are the real Divisional games: the 8 teams still in.' : 'The top seed plays the lowest seed left, from your own picks.'}</p>}
       {regions.map((region) => (
