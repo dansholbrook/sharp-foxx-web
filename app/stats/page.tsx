@@ -22,8 +22,9 @@ import { notFound, useRouter } from 'next/navigation';
 import { useAuth } from '../auth-context';
 import { deleteComparison, etDateTime, getNflOverview, getNhlOverview, getStatsMine, getStatsOverview, NflOverview, NhlOverview, StatsMine, StatsOverview } from '../api';
 import { NflLeaderCards } from './football';
+import { KeptNote } from './stats-ui';
 import { fmtHockey, NhlLeaderCards } from './hockey';
-import { gamesWord, one, shortDate, siteWord, useStatsHub } from './stats-data';
+import { clearKept, gamesWord, markKept, one, readKept, shortDate, siteWord, useStatsHub, writeKept } from './stats-data';
 import { HotColdList, LastNightList, LeaderCards, MatchupList, Spotlight } from './stats-lists';
 
 function SearchBox() {
@@ -183,17 +184,26 @@ export default function StatsHome() {
     let live = true;
     setOv(undefined); setNfl(null); setNhl(null);
     // NFL (NFL_STATS_ENABLED): its leaders only -- no hot and cold, matchups or last night yet.
+    // Each overview: this browser's last good one at once (stats-data.ts readKept), then the
+    // fresh one; a failed read with one kept keeps it.
     if (sport.family === 'football') {
-      getNflOverview().then((o) => { if (live) { setNfl(o); setOv(null); setErr(null); } }).catch((e) => { if (live) { setOv(null); setErr(String(e?.message ?? e)); } });
-      return () => { live = false; };
+      const kept = readKept<NflOverview>('getNflOverview');
+      if (kept) { setNfl(kept.v); setOv(null); markKept('getNflOverview', kept.at); }
+      getNflOverview().then((o) => { if (live) { writeKept('getNflOverview', o); clearKept('getNflOverview'); setNfl(o); setOv(null); setErr(null); } }).catch((e) => { if (!live) return; if (kept) markKept('getNflOverview', kept.at, true); else { setOv(null); setErr(String(e?.message ?? e)); } });
+      return () => { live = false; clearKept('getNflOverview'); };
     }
     // NHL (NHL_STATS_ENABLED): its leaders only, the same way.
     if (sport.family === 'hockey') {
-      getNhlOverview().then((o) => { if (live) { setNhl(o); setOv(null); setErr(null); } }).catch((e) => { if (live) { setOv(null); setErr(String(e?.message ?? e)); } });
-      return () => { live = false; };
+      const kept = readKept<NhlOverview>('getNhlOverview');
+      if (kept) { setNhl(kept.v); setOv(null); markKept('getNhlOverview', kept.at); }
+      getNhlOverview().then((o) => { if (live) { writeKept('getNhlOverview', o); clearKept('getNhlOverview'); setNhl(o); setOv(null); setErr(null); } }).catch((e) => { if (!live) return; if (kept) markKept('getNhlOverview', kept.at, true); else { setOv(null); setErr(String(e?.message ?? e)); } });
+      return () => { live = false; clearKept('getNhlOverview'); };
     }
-    getStatsOverview(sport.slug).then((o) => { if (live) setOv(o); }).catch((e) => { if (live) { setOv(null); setErr(String(e?.message ?? e)); } });
-    return () => { live = false; };
+    const key = `getStatsOverview["${sport.slug}"]`;
+    const kept = readKept<StatsOverview>(key);
+    if (kept) { setOv(kept.v); markKept(key, kept.at); }
+    getStatsOverview(sport.slug).then((o) => { if (live) { writeKept(key, o); clearKept(key); setOv(o); } }).catch((e) => { if (!live) return; if (kept) markKept(key, kept.at, true); else { setOv(null); setErr(String(e?.message ?? e)); } });
+    return () => { live = false; clearKept(key); };
   }, [sport?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (hub === null) notFound();
@@ -216,6 +226,7 @@ export default function StatsHome() {
       {/* The sport shown below, then its night: the biggest performance up top, big numbers in
           the team's colors, and the leaders as cards (2026-12-30, second pass). */}
       {switcher}
+      <KeptNote />
       {ov === undefined && !nfl && !nhl && <p className="pubhome-muted">Loading {sport!.shortLabel}…</p>}
       {ov === null && !football && !hockey && <p className="error">{err}</p>}
       {(football && !nfl || hockey && !nhl) && err && <p className="error">{err}</p>}

@@ -63,7 +63,7 @@ import { AppNav } from './nav';
 import { isBrowsePage, isPublicPage } from './public-paths';
 import { isNavCurrent } from './roles';
 import { useSignupEnabled } from './signup-status';
-import { useStatsHub } from './stats/stats-data';
+import { useStatsMenu } from './stats/stats-data';
 import { EntryLink, SignInLink, SignUpLink } from './sign-in-link';
 import { WordmarkText } from './wordmark';
 import { useNightlyLeaders } from './leaders/leaders-data';
@@ -86,7 +86,8 @@ const ENTRY_ROUTES = new Set(['/login', '/join', '/apply']);
 // board (leaders/leaders-data.ts).
 const PUBLIC_NAV = [
   { href: '/play', label: 'Play' },
-  // Stats (2026-12-30), beside Play, only while the Stats section is on (stats/stats-data.ts).
+  // Stats (2026-12-30), beside Play, while the Stats section is on -- drawn with the rest of the
+  // menu, never waiting on the stats read (stats/stats-data.ts useStatsMenu).
   { href: '/stats', label: 'Stats', needs: 'stats' as const },
   { href: '/games', label: 'Scores' },
   { href: '/leaders', label: 'Leaders', needs: 'leaders' as const },
@@ -143,9 +144,9 @@ function PublicBar({ pathname, signupOpen }: { pathname: string; signupOpen: boo
   }, [menuOpen]);
 
   const leaders = useNightlyLeaders();
-  const statsHub = useStatsHub();
+  const statsOn = useStatsMenu();
   const links = (className: string) =>
-    PUBLIC_NAV.filter((l) => !('needs' in l) || (l.needs === 'stats' ? !!statsHub : !!leaders)).map((l) => (
+    PUBLIC_NAV.filter((l) => !('needs' in l) || (l.needs === 'stats' ? statsOn : !!leaders)).map((l) => (
       <Link
         key={l.href}
         href={l.href}

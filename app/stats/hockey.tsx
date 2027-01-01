@@ -18,8 +18,8 @@ import {
   etDateTime, getNhlInjuries, getNhlLeaders, getNhlPlayers, getNhlStandings, getNhlTeams,
   NhlBoard, NhlCol, NhlInjuries, NhlLeaders, NhlPlayers, NhlRecord, NhlSeasonType, NhlStandings, NhlTeams, StatsSportSummary,
 } from '../api';
-import { gamesWord, shortDate, teamTheme, themeVars } from './stats-data';
-import { StatsTrail, useSelectedTabInView } from './stats-ui';
+import { gamesWord, shortDate, teamTheme, themeVars, useKeptRead } from './stats-data';
+import { KeptNote, StatsTrail, useSelectedTabInView } from './stats-ui';
 
 type Tab = 'standings' | 'leaders' | 'players' | 'teams' | 'injuries';
 const TABS: { key: Tab; label: string; has: (s: StatsSportSummary) => boolean }[] = [
@@ -30,17 +30,8 @@ const TABS: { key: Tab; label: string; has: (s: StatsSportSummary) => boolean }[
   { key: 'injuries', label: 'Injuries', has: (s) => !!s.tabs.injuries },
 ];
 
-function useRead<T>(read: () => Promise<T>, deps: unknown[]): { data: T | undefined; err: string | null } {
-  const [data, setData] = useState<T | undefined>(undefined);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    setData(undefined); setErr(null);
-    read().then((d) => { if (live) setData(d); }).catch((e) => { if (live) setErr(String(e?.message ?? e)); });
-    return () => { live = false; };
-  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
-  return { data, err };
-}
+// Each read shows this browser's last good answer at once, then the fresh one (stats-data.ts).
+const useRead = useKeptRead;
 const Loading = ({ err }: { err: string | null }) => (err ? <p className="error">{err}</p> : <p className="pubhome-muted">Loading…</p>);
 
 export const nhlPlayerHref = (id: string) => `/stats/nhl/players/${id}`;
@@ -82,7 +73,7 @@ function BoardCard({ b }: { b: NhlBoard }) {
 }
 
 function LeadersTab({ st }: { st: NhlSeasonType }) {
-  const { data, err } = useRead<NhlLeaders>(() => getNhlLeaders(st), [st]);
+  const { data, err } = useRead<NhlLeaders>('getNhlLeaders', () => getNhlLeaders(st), [st]);
   if (!data) return <Loading err={err} />;
   return (
     <>
@@ -134,7 +125,7 @@ function PlayersTab({ st }: { st: NhlSeasonType }) {
   const [q, setQ] = useState('');
   const [offset, setOffset] = useState(0);
   const limit = 50;
-  const { data, err } = useRead<NhlPlayers>(() => getNhlPlayers({ seasonType: st, group, sort, dir, team: team || undefined, q: q.trim() || undefined, offset, limit }), [st, group, sort, dir, team, q, offset]);
+  const { data, err } = useRead<NhlPlayers>('getNhlPlayers', () => getNhlPlayers({ seasonType: st, group, sort, dir, team: team || undefined, q: q.trim() || undefined, offset, limit }), [st, group, sort, dir, team, q, offset]);
   const by = (c: NhlCol) => {
     if (c.key === (data?.sort ?? sort)) setDir((data?.dir ?? 'desc') === 'desc' ? 'asc' : 'desc');
     else { setSort(c.key); setDir(c.lowFirst ? 'asc' : 'desc'); }
@@ -200,7 +191,7 @@ function PlayersTab({ st }: { st: NhlSeasonType }) {
 
 // ---- teams ----------------------------------------------------------------------------
 function TeamsTab({ st }: { st: NhlSeasonType }) {
-  const { data, err } = useRead<NhlTeams>(() => getNhlTeams(st), [st]);
+  const { data, err } = useRead<NhlTeams>('getNhlTeams', () => getNhlTeams(st), [st]);
   const [sort, setSort] = useState<string>('name');
   const [dir, setDir] = useState<'asc' | 'desc'>('asc');
   if (!data) return <Loading err={err} />;
@@ -253,7 +244,7 @@ const CLINCH: Record<string, [string, string]> = {
   division: ['Y', 'Clinched the division'], playoffs: ['X', 'Clinched a playoff spot'], eliminated: ['E', 'Eliminated from the playoffs'],
 };
 function StandingsTab() {
-  const { data, err } = useRead<NhlStandings>(() => getNhlStandings(), []);
+  const { data, err } = useRead<NhlStandings>('getNhlStandings', () => getNhlStandings(), []);
   if (!data) return <Loading err={err} />;
   if (data.conferences.length === 0) return <p className="pubhome-muted">{data.note}</p>;
   return (
@@ -294,7 +285,7 @@ function StandingsTab() {
 // ---- injuries -------------------------------------------------------------------------
 function InjuriesTab() {
   const [team, setTeam] = useState('');
-  const { data, err } = useRead<NhlInjuries>(() => getNhlInjuries(), []);
+  const { data, err } = useRead<NhlInjuries>('getNhlInjuries', () => getNhlInjuries(), []);
   if (!data) return <Loading err={err} />;
   if (!data.available) return <p className="pubhome-muted">{data.note}</p>;
   const teams = data.teams.filter((t) => !team || t.team?.id === team);
@@ -362,6 +353,7 @@ export function HockeySport({ sport }: { sport: StatsSportSummary }) {
             <button type="button" role="tab" aria-selected={st === 'postseason'} className="stats-switch__tab" onClick={() => go(tab, 'postseason')}>Playoffs</button>
           </div>
         )}
+        <KeptNote />
         {tab === 'standings' && <StandingsTab />}
         {tab === 'leaders' && <LeadersTab key={st} st={st} />}
         {tab === 'players' && <PlayersTab key={st} st={st} />}

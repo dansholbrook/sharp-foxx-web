@@ -17,13 +17,26 @@ import {
   unfollowPlayer,
 } from '../api';
 import { bingoCardHref, playHref } from '../play/play-links';
-import { useStatsHub } from './stats-data';
+import { useKeptShowing, useStatsHub } from './stats-data';
 
 // THE SELECTED TAB IS ON SCREEN (375px walk, 2026-12-31). A sport's tab row scrolls sideways
 // with no scrollbar, and at 375px only the first three tabs fit: open ?tab=players (or tap a tab
 // near the end) and the highlighted tab sat off the right edge, so nothing said which section
 // this was. Scrolls the row -- never the page -- until the selected tab is in view. Put the ref
 // on the element with role="tablist"; `selected` is the selected tab's key.
+// While a page shows a kept answer (stats-data.ts useKeptRead: this browser's last good one,
+// drawn at once while the fresh one is read), says so and from when. Nothing otherwise.
+export function KeptNote() {
+  const k = useKeptShowing();
+  if (!k) return null;
+  const when = etDateTime(new Date(k.at).toISOString(), { zone: true });
+  return (
+    <p className="stats-dim stats-small" role="status">
+      {k.failed ? `Could not refresh just now. These are the numbers from ${when}.` : `Showing the numbers from ${when}. Updating…`}
+    </p>
+  );
+}
+
 export function useSelectedTabInView<T extends HTMLElement>(selected: string) {
   const ref = useRef<T>(null);
   useEffect(() => {

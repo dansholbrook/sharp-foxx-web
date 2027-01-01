@@ -21,8 +21,8 @@ import {
   etDateTime, getNflInjuries, getNflLeaders, getNflPlayers, getNflStandings, getNflTeams,
   NflBoard, NflCol, NflInjuries, NflLeaders, NflPlayers, NflSeasonType, NflStandings, NflTeams, StatsSportSummary,
 } from '../api';
-import { gamesWord, shortDate, teamTheme, themeVars } from './stats-data';
-import { StatsTrail, useSelectedTabInView } from './stats-ui';
+import { gamesWord, shortDate, teamTheme, themeVars, useKeptRead } from './stats-data';
+import { KeptNote, StatsTrail, useSelectedTabInView } from './stats-ui';
 
 type Tab = 'standings' | 'leaders' | 'players' | 'teams' | 'injuries';
 const TABS: { key: Tab; label: string; has: (s: StatsSportSummary) => boolean }[] = [
@@ -33,17 +33,8 @@ const TABS: { key: Tab; label: string; has: (s: StatsSportSummary) => boolean }[
   { key: 'injuries', label: 'Injuries', has: (s) => !!s.tabs.injuries },
 ];
 
-function useRead<T>(read: () => Promise<T>, deps: unknown[]): { data: T | undefined; err: string | null } {
-  const [data, setData] = useState<T | undefined>(undefined);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    setData(undefined); setErr(null);
-    read().then((d) => { if (live) setData(d); }).catch((e) => { if (live) setErr(String(e?.message ?? e)); });
-    return () => { live = false; };
-  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
-  return { data, err };
-}
+// Each read shows this browser's last good answer at once, then the fresh one (stats-data.ts).
+const useRead = useKeptRead;
 const Loading = ({ err }: { err: string | null }) => (err ? <p className="error">{err}</p> : <p className="pubhome-muted">Loading…</p>);
 
 export const nflPlayerHref = (id: string) => `/stats/nfl/players/${id}`;
@@ -78,7 +69,7 @@ function NflBoardCard({ b }: { b: NflBoard }) {
 }
 
 function LeadersTab({ st }: { st: NflSeasonType }) {
-  const { data, err } = useRead<NflLeaders>(() => getNflLeaders(st), [st]);
+  const { data, err } = useRead<NflLeaders>('getNflLeaders', () => getNflLeaders(st), [st]);
   if (!data) return <Loading err={err} />;
   return (
     <>
@@ -121,7 +112,7 @@ function PlayersTab({ st }: { st: NflSeasonType }) {
   const [q, setQ] = useState('');
   const [offset, setOffset] = useState(0);
   const limit = 50;
-  const { data, err } = useRead<NflPlayers>(() => getNflPlayers({ seasonType: st, group, sort, dir, team: team || undefined, q: q.trim() || undefined, offset, limit }), [st, group, sort, dir, team, q, offset]);
+  const { data, err } = useRead<NflPlayers>('getNflPlayers', () => getNflPlayers({ seasonType: st, group, sort, dir, team: team || undefined, q: q.trim() || undefined, offset, limit }), [st, group, sort, dir, team, q, offset]);
   const by = (k: string) => { if (k === (data?.sort ?? sort)) setDir(dir === 'desc' ? 'asc' : 'desc'); else { setSort(k); setDir('desc'); } setOffset(0); };
   const groups = data?.groups ?? [{ key: 'passing', label: 'Passing' }, { key: 'rushing', label: 'Rushing' }, { key: 'receiving', label: 'Receiving' }, { key: 'defense', label: 'Defense' }, { key: 'kicking', label: 'Kicking' }];
   return (
@@ -191,7 +182,7 @@ function ColumnKey({ cols, extra }: { cols: NflCol[]; extra: string }) {
 
 // ---- teams ----------------------------------------------------------------------------
 function TeamsTab({ st }: { st: NflSeasonType }) {
-  const { data, err } = useRead<NflTeams>(() => getNflTeams(st), [st]);
+  const { data, err } = useRead<NflTeams>('getNflTeams', () => getNflTeams(st), [st]);
   const [sort, setSort] = useState<string>('name');
   const [dir, setDir] = useState<'asc' | 'desc'>('asc');
   if (!data) return <Loading err={err} />;
@@ -239,7 +230,7 @@ function TeamsTab({ st }: { st: NflSeasonType }) {
 // ---- standings ------------------------------------------------------------------------
 const CLINCH: Record<string, string> = { bye: 'Clinched first-round bye', division: 'Clinched division', 'wild card': 'Clinched wild card', eliminated: 'Eliminated' };
 function StandingsTab() {
-  const { data, err } = useRead<NflStandings>(() => getNflStandings(), []);
+  const { data, err } = useRead<NflStandings>('getNflStandings', () => getNflStandings(), []);
   if (!data) return <Loading err={err} />;
   if (data.conferences.length === 0) return <p className="pubhome-muted">{data.note}</p>;
   return (
@@ -280,7 +271,7 @@ function StandingsTab() {
 // ---- injuries -------------------------------------------------------------------------
 function InjuriesTab() {
   const [team, setTeam] = useState('');
-  const { data, err } = useRead<NflInjuries>(() => getNflInjuries(), []);
+  const { data, err } = useRead<NflInjuries>('getNflInjuries', () => getNflInjuries(), []);
   if (!data) return <Loading err={err} />;
   if (!data.available) return <p className="pubhome-muted">{data.note}</p>;
   const teams = data.teams.filter((t) => !team || t.team?.id === team);
@@ -350,6 +341,7 @@ export function FootballSport({ sport }: { sport: StatsSportSummary }) {
             <button type="button" role="tab" aria-selected={st === 'postseason'} className="stats-switch__tab" onClick={() => go(tab, 'postseason')}>Playoffs</button>
           </div>
         )}
+        <KeptNote />
         {tab === 'standings' && <StandingsTab />}
         {tab === 'leaders' && <LeadersTab key={st} st={st} />}
         {tab === 'players' && <PlayersTab key={st} st={st} />}

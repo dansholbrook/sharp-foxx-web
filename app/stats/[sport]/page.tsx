@@ -16,8 +16,8 @@ import {
   getStatsFinder, getStatsHotCold, getStatsLeaders, getStatsMatchups, getStatsPlayers, getStatsTeams,
   getStatsRating, getStatsStandings, StatsAdvancedDef, StatsStandings, StatsStandingsCollegeRow, StatsFinder, StatsRating, StatsHotCold, StatsLeaders, StatsMatchups, StatsPlayers, StatsSportSummary, StatsTeams,
 } from '../../api';
-import { gamesWord, one, pct, shortDate, sportOf, useStatsHub, wl } from '../stats-data';
-import { PlayerPicker, StatsTrail, TeamPicker, useSelectedTabInView } from '../stats-ui';
+import { gamesWord, one, pct, shortDate, sportOf, useKeptRead, useStatsHub, wl } from '../stats-data';
+import { KeptNote, PlayerPicker, StatsTrail, TeamPicker, useSelectedTabInView } from '../stats-ui';
 import { HotColdList, LeaderBoardCard, MatchupList } from '../stats-lists';
 import { AdvancedKey, advCell, defOf } from '../advanced-ui';
 import { FootballSport } from '../football';
@@ -36,21 +36,12 @@ const TABS: { key: Tab; label: string; has: (s: StatsSportSummary) => boolean }[
   { key: 'compare', label: 'Compare', has: (s) => s.tabs.compare },
 ];
 
-function useRead<T>(read: () => Promise<T>, deps: unknown[]): { data: T | undefined; err: string | null } {
-  const [data, setData] = useState<T | undefined>(undefined);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    setData(undefined); setErr(null);
-    read().then((d) => { if (live) setData(d); }).catch((e) => { if (live) setErr(String(e?.message ?? e)); });
-    return () => { live = false; };
-  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
-  return { data, err };
-}
+// Each read shows this browser's last good answer at once, then the fresh one (stats-data.ts).
+const useRead = useKeptRead;
 const Loading = ({ err }: { err: string | null }) => (err ? <p className="error">{err}</p> : <p className="pubhome-muted">Loading…</p>);
 
 function LeadersTab({ sport }: { sport: string }) {
-  const { data, err } = useRead<StatsLeaders>(() => getStatsLeaders(sport), [sport]);
+  const { data, err } = useRead<StatsLeaders>('getStatsLeaders', () => getStatsLeaders(sport), [sport]);
   if (!data) return <Loading err={err} />;
   return (
     <>
@@ -62,7 +53,7 @@ function LeadersTab({ sport }: { sport: string }) {
 }
 
 function ScoresTab({ sport, eventLeague }: { sport: string; eventLeague: string }) {
-  const { data, err } = useRead<StatsMatchups>(() => getStatsMatchups(sport), [sport]);
+  const { data, err } = useRead<StatsMatchups>('getStatsMatchups', () => getStatsMatchups(sport), [sport]);
   if (!data) return <Loading err={err} />;
   return (
     <>
@@ -74,7 +65,7 @@ function ScoresTab({ sport, eventLeague }: { sport: string; eventLeague: string 
 }
 
 function TeamsTab({ sport, adv }: { sport: string; adv: StatsAdvancedDef[] | null }) {
-  const { data, err } = useRead<StatsTeams>(() => getStatsTeams(sport), [sport]);
+  const { data, err } = useRead<StatsTeams>('getStatsTeams', () => getStatsTeams(sport), [sport]);
   const [q, setQ] = useState('');
   if (!data) return <Loading err={err} />;
   const rows = data.teams.filter((t) => !q || t.name.toLowerCase().includes(q.toLowerCase()) || (t.conference?.name ?? '').toLowerCase().includes(q.toLowerCase()));
@@ -108,7 +99,7 @@ function TeamsTab({ sport, adv }: { sport: string; adv: StatsAdvancedDef[] | nul
 // provider's records (overall and conference), sorted by conference record then overall,
 // with one source line at the bottom.
 function StandingsTab({ sport }: { sport: string }) {
-  const { data, err } = useRead<StatsStandings>(() => getStatsStandings(sport), [sport]);
+  const { data, err } = useRead<StatsStandings>('getStatsStandings', () => getStatsStandings(sport), [sport]);
   const [q, setQ] = useState('');
   if (!data) return <Loading err={err} />;
   if (data.source === 'none' || data.groups.length === 0) return <p className="pubhome-muted">{data.note}</p>;
@@ -172,7 +163,7 @@ function StandingsTab({ sport }: { sport: string }) {
 // THE SHARPFOXX RATING (SHARPFOXX_RATING_ENABLED): the ranking, what it means in plain
 // words, how it is worked out, and how good it tested -- the honest numbers, on the page.
 function RatingTab({ sport }: { sport: string }) {
-  const { data, err } = useRead<StatsRating>(() => getStatsRating(sport), [sport]);
+  const { data, err } = useRead<StatsRating>('getStatsRating', () => getStatsRating(sport), [sport]);
   const [q, setQ] = useState('');
   if (!data) return <Loading err={err} />;
   const rows = data.teams.filter((t) => !q || t.name.toLowerCase().includes(q.toLowerCase()) || (t.conference?.name ?? '').toLowerCase().includes(q.toLowerCase()));
@@ -229,7 +220,7 @@ function PlayersTab({ sport, adv }: { sport: string; adv: StatsAdvancedDef[] | n
   const [q, setQ] = useState('');
   const [offset, setOffset] = useState(0);
   const limit = 50;
-  const { data, err } = useRead<StatsPlayers>(() => getStatsPlayers(sport, { sort, dir, team, conference, minGames: minGames || undefined, q: q.trim() || undefined, limit, offset }), [sport, sort, dir, team, conference, minGames, q, offset]);
+  const { data, err } = useRead<StatsPlayers>('getStatsPlayers', () => getStatsPlayers(sport, { sort, dir, team, conference, minGames: minGames || undefined, q: q.trim() || undefined, limit, offset }), [sport, sort, dir, team, conference, minGames, q, offset]);
   const by = (k: string) => { if (k === sort) setDir(dir === 'desc' ? 'asc' : 'desc'); else { setSort(k); setDir('desc'); } setOffset(0); };
   return (
     <>
@@ -299,7 +290,7 @@ function PlayersTab({ sport, adv }: { sport: string; adv: StatsAdvancedDef[] | n
 }
 
 function HotColdTab({ sport }: { sport: string }) {
-  const { data, err } = useRead<StatsHotCold>(() => getStatsHotCold(sport), [sport]);
+  const { data, err } = useRead<StatsHotCold>('getStatsHotCold', () => getStatsHotCold(sport), [sport]);
   if (!data) return <Loading err={err} />;
   return (
     <>
@@ -320,7 +311,7 @@ function FinderTab({ sport }: { sport: string }) {
   const [season, setSeason] = useState<'current' | 'all'>('current');
   const [offset, setOffset] = useState(0);
   const feat = stat === 'double-double' || stat === 'triple-double';
-  const { data, err } = useRead<StatsFinder>(() => getStatsFinder(sport, { stat, min: feat ? undefined : min, season, limit: 50, offset }), [sport, stat, min, season, offset]);
+  const { data, err } = useRead<StatsFinder>('getStatsFinder', () => getStatsFinder(sport, { stat, min: feat ? undefined : min, season, limit: 50, offset }), [sport, stat, min, season, offset]);
   return (
     <>
       <div className="stats-chips">
@@ -430,6 +421,7 @@ function SportPage() {
         ))}
       </div>
       <div className="stats-tabpanel" role="tabpanel">
+        <KeptNote />
         {tab === 'leaders' && <LeadersTab sport={sport.slug} />}
         {tab === 'scores' && <ScoresTab sport={sport.slug} eventLeague={EVENT_LEAGUE[sport.slug] ?? 'all'} />}
         {tab === 'teams' && <TeamsTab sport={sport.slug} adv={hub?.advanced ?? null} />}
