@@ -22,6 +22,8 @@ const BROWSE: RegExp[] = [
   /^\/schools\/[^/]+$/,
   /^\/rankings$/,
   /^\/terms$/,
+  /^\/(help-build|work-with-us)$/, // the home page's two forms, 2027-01-01, behind NEW_HOME_ENABLED
+  /^\/schools$/,         // Find your school (schools/page.tsx), 2027-01-01
   /^\/play$/,            // Play (play/play-page.tsx), open to visitors since 2026-12-27
   /^\/play\/game\/[^/]+$/, // one game explained (play/game/[slug]), 2026-12-30: where a closed tile goes
   /^\/shot(\/[^/]+)?$/,            // Call Your Shot (shot/page.tsx), its links and /shot/today, 2026-12-31, behind CALL_YOUR_SHOT_ENABLED
@@ -69,6 +71,7 @@ const NEW_LOOK: RegExp[] = [
   /^\/apply$/,
   /^\/g\/[^/]+$/,
   /^\/terms$/,
+  /^\/(help-build|work-with-us|schools)$/,
   /^\/play(\/who-wins|\/squares(\/game\/[^/]+)?)?$/,
   /^\/play\/game\/[^/]+$/,
   /^\/feed$/,

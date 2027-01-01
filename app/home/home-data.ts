@@ -58,6 +58,13 @@ const realSource: HomeSource = {
     const page = await getGames(token, ask);
     if (page.applied?.bingo !== 'open') return { kind: 'missing' };
     const items = page.items.filter((e) => e.bingo != null);
+    // A full page of basketball (a college Saturday) can end before the evening's NBA games: read
+    // those on their own. If that fails, the list still shows.
+    if (page.items.length >= ask.limit) {
+      const has = new Set(items.map((e) => e.id));
+      const nba = await getGames(token, { ...ask, league: 'nba' }).then((p) => p.items.filter((e) => e.bingo != null), () => []);
+      items.push(...nba.filter((e) => !has.has(e.id)));
+    }
     // NFL, only while the API says its cards are on: its own read, because a full Saturday of
     // basketball fills the page above before a late kickoff. If it fails, basketball still shows.
     if (!page.applied.bingoLeagues?.includes('nfl')) return { kind: 'ok', items };
@@ -132,6 +139,20 @@ export function pickBingoDay(items: EventListItem[], now: Date): BingoDay | null
     if (nba.length) return { day, league: 'nba', games: nba, nfl };
   }
   return nflDay ? { day: nflDay, league: 'nfl', games: nflGames, nfl: null } : null;
+}
+
+// The new home page's order (home/new, 2027-01-01): a pro game today or tomorrow leads, and college
+// games show only when there is none. The same rule as the API's sample card (home.service.ts).
+export function pickProFirst(items: EventListItem[], now: Date): BingoDay | null {
+  const today = etDateKey(now.toISOString()); const tomorrow = etDateKey(new Date(now.getTime() + 86_400_000).toISOString());
+  const dayOf = (e: EventListItem) => { const k = etDateKey(e.scheduledAt); return k < today ? today : k; };
+  const pros = items.filter((e) => cardOpenNow(e, now) && (e.bingo?.league === 'nba' || e.bingo?.league === 'nfl') && dayOf(e) <= tomorrow)
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt) || a.id.localeCompare(b.id));
+  if (!pros.length) return pickBingoDay(items, now);
+  const day = dayOf(pros[0]);
+  const of = (l: SquareBingoLeague) => pros.filter((e) => dayOf(e) === day && e.bingo?.league === l);
+  const nba = of('nba'); const nfl = of('nfl');
+  return nba.length ? { day, league: 'nba', games: nba, nfl: nfl.length ? { day, games: nfl } : null } : { day, league: 'nfl', games: nfl, nfl: null };
 }
 
 // "today" when the next bingo game starts before 5 PM ET, "tonight" from 5 PM, and

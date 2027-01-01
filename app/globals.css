@@ -28102,3 +28102,28 @@ button.party-big[aria-pressed='true'], button.party-big[aria-pressed='true']:hov
 }
 .party-wide { letter-spacing: 0; text-transform: none; }
 .party-in h1 { color: inherit; }
+
+/* ---- THE HOME PAGE'S TWO SHORT FORMS (/help-build, /work-with-us), /schools and /messages ---- */
+.nmsg-page .pubhome-main { max-width: 720px; }
+.nmsg, .nmsg-done { display: grid; gap: 20px; margin-top: 24px; }
+.nmsg .field { display: grid; gap: 6px; margin: 0; }
+.nmsg :is(label, legend) { color: var(--sf-text); font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.nmsg :is(input:not([type='radio']), textarea, select) { width: 100%; box-sizing: border-box; min-height: 48px; margin: 0; padding: 11px 14px; border: 1px solid #4A5E8A; border-radius: var(--sf-radius-control); background: var(--sf-card); color: var(--sf-text); font: 400 16px/1.45 var(--sf-font); }
+.nmsg :is(input, textarea, select):focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 1px; }
+.nmsg [aria-invalid='true']:not([type='radio']) { border-color: #FF8A5C; }
+.nmsg .nmsg-wrong { margin: 0; color: #FF9A73; font-size: 15px; }
+.nmsg .nmsg-roles { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.nmsg .nmsg-roles legend { margin-bottom: 8px; padding: 0; }
+.nmsg .nmsg-roles label { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1px solid var(--sf-line); border-radius: var(--sf-radius-control); background: var(--sf-card); font-weight: 400; cursor: pointer; }
+.nmsg .nmsg-roles label:has(:checked) { border-color: var(--sf-blaze); }
+.nmsg .nmsg-roles input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--sf-blaze); }
+.nmsg button { justify-self: start; letter-spacing: 0; text-transform: none; }
+.nmsg-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.nmsg-done h2 { margin: 0; font-size: 24px; font-weight: 800; } .nmsg-done p { margin: 0; color: var(--sf-text-muted); } .nmsg-done a { justify-self: start; }
+@media (max-width: 767px) { .nmsg button { justify-self: stretch; width: 100%; } }
+.msgs-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+.msgs-tabs button { margin: 0; min-height: 44px; }
+.msgs-tabs button[aria-pressed='false'] { background: transparent; color: var(--text); }
+.msgs .is-read { opacity: .65; }
+.msgs-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.nmsg-page .pubhome-finder { margin: 8px 0 20px; }

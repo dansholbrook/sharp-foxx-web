@@ -17,6 +17,10 @@ import { loginHrefHere } from '../safe-next';
 const TYPE: Record<TrackingType, string> = { founder: 'Founder', rep: 'Rep', school: 'School', sponsor: 'Sponsor', campaign: 'Campaign', game: 'Game', party: 'Party' };
 // Pages a visitor can open without an account.
 const PAGES = [['/join', 'Sign up'], ['/', 'Home'], ['/play', 'Play'], ['/games', 'Games'], ['/shot', 'Call Your Shot'], ['/survivor', 'Survivor']] as const;
+const BUTTON: Record<string, string> = {
+  'home-top': 'Join free, at the top', 'home-bingo': 'Get my free card', 'home-bracket': 'Playoff bracket', 'home-party': 'Host a party',
+  'home-first': 'Join free, first 15,000', 'home-games': 'More free games', 'home-menu': 'Sign up, in the menu',
+};
 const n = (x: number) => x.toLocaleString('en-US');
 const back = (k: number, of: number) => (of === 0 ? 'Too soon' : `${n(k)} of ${n(of)}`);
 
@@ -62,6 +66,15 @@ export default function TrackingPage() {
             <li><p className="trk-name"><b>Unknown</b> <span className="muted">no code, or joined before codes</span></p><Numbers c={report.unknown} /></li>
             <li className="trk-total"><p className="trk-name"><b>Total</b></p><Numbers c={report.total} /></li>
           </ul>
+          {!!report.byButton?.length && (
+            <>
+              <h2>Home page buttons</h2>
+              <ul className="trk-rows">
+                {report.byButton.map((b) => <li key={b.button}><p className="trk-name"><b>{BUTTON[b.button] ?? b.button}</b></p><Numbers c={b} /></li>)}
+              </ul>
+              <p className="muted">The button a new member used to sign up, whatever link first brought them.</p>
+            </>
+          )}
           {parties && <Parties report={parties} />}
           <div className="trk-head">
             <h2>By code</h2>

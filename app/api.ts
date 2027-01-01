@@ -1221,6 +1221,8 @@ export interface SignupInput {
   referralCode?: string;
   // The first tracked code this browser used (track.ts).
   sourceCode?: string;
+  // The home page button that led here (home/new/links.ts). The API drops one it doesn't know.
+  signupButton?: string;
   // The 18+ gate at the door: the AgeGateField's answer. REQUIRED -- the
   // backend refuses an absent or unchecked answer (fieldErrors.ageGate) and a
   // stale wording version (code AGE_ATTESTATION_REQUIRED, with the current terms).
@@ -11077,6 +11079,7 @@ export interface TrackedLink { code: string; path: string; url: string | null }
 export interface TrackingCodeRow extends TrackedLink, TrackingCounts { name: string; type: TrackingType; landingPath: string; createdAt: string; off: boolean }
 export interface TrackingReport {
   members: number; goals: { goal: number; left: number }[]; total: TrackingCounts; unknown: TrackingCounts;
+  byButton?: (TrackingCounts & { button: string })[];      // home page buttons that led to a sign-up
   byType: (TrackingCounts & { type: TrackingType; codes: number })[]; byCode: TrackingCodeRow[]; codes: number;
 }
 export interface TrackingArtwork { code: string; url: string; displayUrl: string; filename: string; svg: string }
@@ -11084,3 +11087,37 @@ export const getTrackingReport = (token: string, type?: TrackingType) => authGet
 export const createTrackingCode = (token: string, input: { name: string; type: TrackingType; landingPath: string }) => authPost<TrackedLink>('/track/admin/codes', token, input);
 export const turnOffTrackingCode = (token: string, code: string) => authPost<{ off: true }>(`/track/admin/codes/${code}/off`, token, {});
 export const getTrackingArtwork = (token: string, code: string) => authGet<TrackingArtwork>(`/track/admin/codes/${encodeURIComponent(code)}/artwork`, token);
+
+// ============================================================================
+// THE NEW HOME PAGE (API home.service.ts, behind NEW_HOME_ENABLED) and its two forms
+// (site-messages.service.ts). Read by our server (home/new/read.ts), not by the browser.
+// ============================================================================
+export interface HomeGame { id: string; away: string; home: string; neutral: boolean; scheduledAt: string; startTimeTba: boolean }
+export interface HomeScore extends HomeGame { status: 'scheduled' | 'live' | 'final'; awayScore: number | null; homeScore: number | null }
+export interface HomeData {
+  enabled: true; signup: boolean; party: boolean; partyFirst: boolean; members: number | null;
+  bingo: { game: (HomeGame & { league: string; day: 'today' | 'tomorrow' | 'later' }) | null; sample: { cells: { text: string; lit: boolean }[]; away: number } };
+  scores: HomeScore[];
+}
+export const API_BASE = BASE;
+
+export type WorkRole = 'correspondent' | 'sales' | 'school' | 'video' | 'tech' | 'other';
+interface MessageGuard { device?: string; website: string; tookMs: number }
+export type SiteMessageInput = MessageGuard & ({ kind: 'feedback'; name: string; likes: string; changes: string } | { kind: 'work'; name: string; email: string; state: string; role: WorkRole | '' });
+// A 400 throws ApplyValidationError with a message per field, like the apply form.
+export async function sendSiteMessage(input: SiteMessageInput): Promise<void> {
+  const res = await fetch(`${BASE}/site-messages`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+  if (res.ok) return;
+  if (res.status === 400) {
+    const body = await res.clone().json().catch(() => null);
+    if (body && (body.fieldErrors || body.formErrors)) throw new ApplyValidationError(body.fieldErrors ?? {}, body.formErrors ?? []);
+  }
+  throw await toError(res);
+}
+export interface SiteMessage {
+  id: string; kind: 'feedback' | 'work'; name: string | null; email: string | null; state: string | null; role: WorkRole | null;
+  likes: string | null; changes: string | null; createdAt: string; read: boolean;
+}
+export const getSiteMessages = (token: string, q: { kind?: string; suspect?: boolean; before?: string }) =>
+  authGet<{ items: SiteMessage[]; more: boolean; unread: number; suspect: number }>(`/site-messages${qs({ kind: q.kind, suspect: q.suspect ? 'true' : undefined, before: q.before })}`, token);
+export const markSiteMessage = (token: string, id: string, read: boolean) => authPost<{ read: boolean }>(`/site-messages/${id}/read`, token, { read });

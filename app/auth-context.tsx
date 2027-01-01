@@ -100,7 +100,7 @@ function isTokenExpired(token: string): boolean {
 // at the foot of this file swaps the entire subtree for this component while
 // `restoring` -- so there is no header above it to inherit. A bare wordmark is
 // also the honest bar here: the nav needs a session it does not have yet.
-function SessionRestoring() {
+export function SessionRestoring() {
   return (
     <>
       <div className="header-row">
@@ -276,7 +276,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={value}>
-      {restoring && !isJoinLandingPath(pathname) ? <SessionRestoring /> : children}
+      {/* Home draws its own wait (home/new/home-gate.tsx): the new page is read before any code arrives. */}
+      {restoring && !isJoinLandingPath(pathname) && pathname !== '/' ? <SessionRestoring /> : children}
     </AuthContext.Provider>
   );
 }

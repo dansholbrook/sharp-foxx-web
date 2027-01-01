@@ -1,0 +1,124 @@
+/* THE NEW HOME PAGE (home/new). Everything is under .nh and only / loads this file. Navy and Blaze
+   from the --sf-* tokens (globals.css). Written for a 390px phone first. Three weights only, 400,
+   600 and 800: each one is a font file the phone has to fetch. */
+.nh { --g: 20px; font-family: var(--sf-font); color: var(--sf-text); font-size: 17px; line-height: 1.5; background: var(--sf-ground); overflow-x: clip; }
+.nh[data-had]:not([data-known]) { visibility: hidden; min-height: 100vh; }
+.nh .nh-main { max-width: none; width: auto; margin: 0; padding: 0; }
+.nh .nh-main :is(h1, h2) { font-family: inherit; color: inherit; margin: 0; font-weight: 800; letter-spacing: -.022em; line-height: 1.1; text-wrap: balance; }
+.nh .nh-main h2 { font-size: 27px; }
+.nh .nh-main :where(:is(p, ul, figure):not(.nh-old *)) { margin: 0; padding: 0; }
+.nh .nh-main :where(ul:not(.nh-old *)) { list-style: none; }
+.nh .nh-main a { text-decoration: none; }
+.nh a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.nh .nh-btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 52px; padding: 0 28px; border-radius: 10px; background: var(--sf-blaze); color: var(--sf-ground); font-weight: 800; font-size: 18px; }
+.nh .nh-btn:hover { background: var(--sf-blaze-hover); }
+.nh .nh-btn--dark { background: var(--sf-ground); color: #fff; }
+.nh .nh-btn--dark:hover { background: var(--sf-raised); }
+.nh .nh-ghost { display: inline-flex; align-items: center; min-height: 48px; margin-top: 14px; padding: 0 20px; border: 1px solid #4A5E8A; border-radius: 10px; color: #fff; font-weight: 600; }
+.nh .nh-ghost:hover { border-color: #fff; }
+.nh-tag { display: inline-block; margin-right: 10px; padding: 2px 9px; border-radius: 6px; background: #24345A; color: #fff; font-size: 13px; font-weight: 600; }
+
+/* One button at the top of this page: the bar says Log in, never Sign up. */
+.sf-page:has(.nh) .site-bar__join { display: none; }
+.sf-page:has(.nh) .site-bar__login { display: inline-flex; color: #fff; font-weight: 600; }
+
+.nh-hero { position: relative; padding: 20px var(--g) 18px; }
+.nh-hero > div { position: relative; }
+.nh-arcs { display: none; }
+.nh .nh-hero h1 { font-size: clamp(26px, 8.1vw, 40px); line-height: 1.06; letter-spacing: -.04em; text-wrap: initial; }
+.nh-hero h1 span { display: block; color: var(--sf-text-muted); }
+.nh .nh-hero p { margin: 8px 0 14px; line-height: 1.35; }
+.nh-hero small { display: block; margin-top: 8px; color: var(--sf-text-muted); font-size: 14px; line-height: 1.3; text-align: center; }
+
+.nh-band { padding: 40px var(--g); display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.nh .nh-band p { color: #C3CCDB; }
+.nh-bingo { background: var(--sf-card); padding-top: 20px; gap: 12px; }
+.nh .nh-game { margin-top: 4px; line-height: 1.3; }
+.nh-game b { display: block; color: #fff; font-weight: 600; }
+.nh-game span { color: var(--sf-text-muted); font-size: 15px; }
+.nh .nh-card { margin: 0 -8px; padding: 6px 8px 10px; border-radius: 14px; background: #fff; color: var(--sf-ground); }
+.nh-card figcaption { padding: 2px 4px; text-align: center; font-size: 14px; font-weight: 600; }
+.nh .nh-card table { display: table; width: 100%; margin: 0; table-layout: fixed; border-collapse: separate; border-spacing: 4px; }
+.nh .nh-card th { width: 20%; padding: 0; border: 0; background: none; color: var(--sf-ground); font: 800 19px/1.2 var(--sf-font); text-align: center; letter-spacing: 0; text-transform: none; }
+.nh-card td { height: 62px; padding: 3px; border: 2px solid #E8EDF4; border-radius: 8px; background: #E8EDF4; color: var(--sf-ground); font-size: 11.5px; font-weight: 600; line-height: 1.16; text-align: center; vertical-align: middle; white-space: normal; text-transform: none; letter-spacing: 0; overflow-wrap: break-word; }
+.nh-card td.is-lit { background: var(--sf-blaze); border-color: var(--sf-blaze); }
+.nh-card td.is-away { background: #fff; border: 2px dashed var(--sf-blaze); }
+.nh .nh-card p { padding: 4px 4px 0; text-align: center; color: #3D4961; font-size: 14px; line-height: 1.35; }
+.nh-tail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 4px; }
+.nh .nh-bracket p { margin-top: 8px; }
+.nh-tv { position: relative; }
+.nh-tv img { display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 6px solid #05090F; border-radius: 10px; box-shadow: 0 0 0 1px #3A4C74; background: var(--sf-ground); }
+.nh-tv i { display: block; width: 40%; height: 5px; margin: 7px auto 0; border-radius: 3px; background: #3A4C74; }
+.nh-tv figcaption { margin-top: 6px; text-align: center; font-size: 13px; color: var(--sf-text-muted); }
+.nh .nh-party > div p { margin: 10px 0 20px; }
+
+.nh-first { padding: 32px var(--g); display: grid; gap: 18px; background: var(--sf-blaze); color: var(--sf-ground); }
+.nh .nh-first h2 { font-size: 33px; line-height: 1.04; }
+.nh .nh-first p { margin-top: 8px; font-weight: 600; line-height: 1.4; }
+
+.nh-sec { padding: 36px var(--g) 0; }
+.nh .nh-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.nh-games a { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; padding: 10px 12px 12px; border-radius: 12px; background: var(--sf-card); color: #fff; }
+.nh-games a:hover { background: var(--sf-raised); }
+.nh-art { display: grid; place-items: center; height: 54px; margin-bottom: 6px; }
+.nh-art svg { width: 84px; height: 50px; }
+.nh-games b { font-size: 16px; font-weight: 800; line-height: 1.25; }
+.nh-games a > span:last-child { color: #B4BFD1; font-size: 14px; line-height: 1.3; }
+.nh .nh-soon { margin-top: 14px; color: #C3CCDB; font-size: 16px; }
+.nh .nh-soon--alone { padding: 24px var(--g) 0; margin: 0; }
+.nh-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.nh .nh-row a { display: inline-flex; align-items: center; gap: .3em; min-height: 44px; color: var(--sf-blaze); font-weight: 600; font-size: 16px; white-space: nowrap; }
+.nh .nh-scores { margin-top: 2px; }
+.nh-scores a { display: flex; align-items: center; gap: 14px; padding: 9px 0; border-top: 1px solid var(--sf-line); color: #fff; }
+.nh-teams { flex: 1; min-width: 0; font-weight: 600; font-size: 16px; line-height: 1.4; }
+.nh-teams > span { display: flex; justify-content: space-between; gap: 12px; }
+.nh-teams b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.nh-when { flex: none; width: 92px; text-align: right; color: var(--sf-text-muted); font-size: 15px; }
+.nh-when.is-live { color: var(--sf-live); font-weight: 600; }
+
+.nh-three { margin-top: 36px; padding: 4px var(--g); background: var(--sf-card); }
+.nh-three > div { padding: 22px 0; }
+.nh-three > div + div { border-top: 1px solid #24345A; }
+.nh .nh-three h2 { font-size: 21px; }
+.nh .nh-three p { margin-top: 6px; color: #C3CCDB; line-height: 1.4; }
+.nh-foot { padding: 24px var(--g) 32px; }
+.nh .nh-foot nav { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 4px 0 6px; }
+.nh .nh-foot nav a { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-weight: 600; font-size: 16px; }
+.nh .nh-foot p { color: #8E9BB4; font-size: 13px; }
+
+/* Signed in: two sections borrowed from the page before (.pubhome), at this page's edges. */
+.nh-old.pubhome { min-height: 0; padding: 28px var(--g) 0; }
+.nh-old.pubhome .pubhome-section { margin: 0; }
+.nh .nh-old .pubhome-section-title { font-size: 27px; font-weight: 800; letter-spacing: -.022em; text-transform: none; color: #fff; }
+.nh .nh-old .pubhome-muted { margin-bottom: 14px; }
+.nh-hold { min-height: 60vh; }
+
+@media (min-width: 900px) {
+  .nh { --g: max(48px, calc((100vw - 1180px) / 2)); font-size: 18px; }
+  .nh .nh-main h2, .nh .nh-old .pubhome-section-title { font-size: 38px; }
+  .nh .nh-btn { display: inline-flex; min-width: 190px; }
+  .nh-hero { padding: 76px var(--g) 80px; }
+  .nh-arcs { display: block; position: absolute; top: 0; right: 0; width: 34vw; height: 100%; }
+  .nh .nh-hero h1 { font-size: clamp(56px, 5.5vw, 80px); line-height: 1; }
+  .nh .nh-hero p { margin: 22px 0 30px; font-size: 22px; }
+  .nh-hero .nh-btn { min-height: 60px; font-size: 20px; }
+  .nh-hero small { margin-top: 12px; text-align: left; font-size: 16px; }
+  .nh-band { padding: 76px var(--g); gap: 24px 64px; align-items: center; }
+  .nh-bingo { grid-template: 'h c' 1fr 't c' 1fr / minmax(0, 5fr) minmax(0, 7fr); }
+  .nh-head { grid-area: h; align-self: end; } .nh-tail { grid-area: t; align-self: start; justify-items: start; }
+  .nh .nh-card { grid-area: c; margin: 0; padding: 14px; }
+  .nh-game b { font-size: 21px; } .nh .nh-game { margin-top: 14px; } .nh-game span { font-size: 17px; }
+  .nh-card figcaption { font-size: 16px; } .nh .nh-card th { font-size: 26px; } .nh .nh-card p { font-size: 16px; }
+  .nh-card td { height: 78px; padding: 6px; font-size: 15px; }
+  .nh-party { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } .nh-tv img { border-width: 11px; border-radius: 14px; }
+  .nh .nh-party > div p { margin: 16px 0 28px; }
+  .nh-bracket { grid-template-columns: 1fr auto; } .nh .nh-bracket p { max-width: 34em; }
+  .nh-first { padding: 52px var(--g); grid-template-columns: 1fr auto; align-items: center; } .nh .nh-first h2 { font-size: 50px; } .nh .nh-first p { font-size: 20px; }
+  .nh-sec { padding-top: 72px; }
+  .nh .nh-games { grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
+  .nh-games a { padding: 18px 20px 20px; } .nh-art { height: 76px; margin-bottom: 10px; } .nh-art svg { width: 120px; height: 72px; } .nh-games b { font-size: 19px; } .nh-games a > span:last-child { font-size: 16px; }
+  .nh .nh-scores { display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; margin-top: 14px; }
+  .nh-three { margin-top: 76px; padding: 52px var(--g); display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
+  .nh-three > div { padding: 0; } .nh-three > div + div { border: 0; } .nh .nh-three h2 { font-size: 25px; }
+  .nh-foot { padding: 28px var(--g) 44px; } .nh-old.pubhome { padding-top: 52px; }
+}
