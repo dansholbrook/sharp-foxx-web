@@ -30,6 +30,7 @@ import type { BingoDay } from '../home/home-data';
 import { BingoGrid, GameArt, opensWords } from './play-cards';
 import { ComingArt } from './coming-next';
 import { ShotDialArt } from './shot-card';
+import { SHOT_TILE } from '../shot/featured-words';
 import { startsWords } from '../survivor/survivor-words';
 import { bingoCardHref, gamePath, GameKey, playHref } from './play-links';
 
@@ -134,7 +135,7 @@ export function sixTiles({ open, day, bingoKnown, now, signedIn }: {
   if (open?.callYourShot) {
     const on = open.callYourShot.open > 0 || !!open.callYourShot.pending;
     tiles.push({
-      slug: 'shot', name: 'Call Your Shot', line: 'Pick a player and a number he’ll reach.', cost: `Free · ${open.callYourShot.aDay} shots a day`,
+      slug: 'shot', name: 'Call Your Shot', line: SHOT_TILE, cost: `Free · ${open.callYourShot.aDay} shots a day`,
       cta: 'Call a shot', state: on ? 'open' : 'closed', opens: on ? null : 'Opens when the next games are scheduled.', href: '/shot',
     });
   }

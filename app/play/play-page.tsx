@@ -172,7 +172,7 @@ function BingoCard({ day, now, href, points }: {
       <div className="pbingo-copy">
         <h2 id="play-bingo" className="pbingo-name">Bingo</h2>
         <p className="pbingo-how">
-          A card for {possessive(word)} {words} games. Hit five in a row and you&rsquo;ve got bingo.
+          A card for one of {possessive(word)} {words} games. Each square is something that could happen in it. Hit five in a row and you&rsquo;ve got bingo.
         </p>
         <p className="pbingo-cost">{cost} <span className="pgame-closes">Cards close at {closes}.</span></p>
         {list(day.games, day.league === 'nfl' ? 'football' : 'basketball')}

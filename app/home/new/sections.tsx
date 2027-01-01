@@ -12,6 +12,7 @@ import { ComingArt } from '../../play/coming-next';
 import { GameArt } from '../../play/game-art';
 import { bingoCardPath, gamePath } from '../../play/play-links';
 import { ShotDialArt } from '../../play/shot-card';
+import { SHOT_TILE } from '../../shot/featured-words';
 import { goTo } from './links';
 import partyTv from './party-tv.webp';
 import type { BracketNow, HomeRead } from './read';
@@ -72,8 +73,8 @@ export function Bracket({ bracket, signedIn }: { bracket: BracketNow | null; sig
   if (!bracket) return null;
   const open = bracket.state === 'open' ? bracket : null;
   const line = open
-    ? `${open.second ? `Pick the last ${open.games} playoff games, from the Divisional round to the Big Game. New here? You can still play.` : `Pick all ${open.games} playoff games, from the Wild Card round to the Big Game.`}`
-    : { soon: 'Pick every winner, all the way to the Big Game. It opens once the playoff teams are set.', closed: 'Picks are closed. See who’s leading.', over: 'The playoffs are over. See how everyone did.' }[bracket.state as 'soon'];
+    ? `${open.second ? `Pick the winners of the last ${open.games} pro football playoff games, from the Divisional round to the Big Game. New here? You can still play.` : `Pick the winners of all ${open.games} pro football playoff games, from the Wild Card round to the Big Game.`}`
+    : { soon: 'Pick every winner in the pro football playoffs, all the way to the Big Game. It opens once the playoff teams are set.', closed: 'Picks are closed. See who’s leading.', over: 'The playoffs are over. See how everyone did.' }[bracket.state as 'soon'];
   const button = open ? (signedIn ? 'Go to my bracket' : 'Fill out my bracket') : { soon: 'See how it works', closed: 'See the standings', over: 'See the results' }[bracket.state as 'soon'];
   return (
     <section className="nh-band nh-bracket" aria-labelledby="nh-bracket">
@@ -113,26 +114,26 @@ export const First = ({ members }: { members: number | null }) => (
 );
 
 // ---- the other games: open ones, then the ones whose next opening is known. `closed`: how far ahead
-// that opening may be. A member sees what they can play today; a visitor sees the week's games. ----
+// that opening may be. Each says what you do, closed or open, for someone who has never been here. A member sees what they can play today; a visitor sees the week's games. ----
 interface Tile { key: string; name: string; words: string; href: string; art: ReactNode }
 export function gameTiles(open: OpenToday | null, now: Date, signedIn: boolean, closed: 'today' | 'week'): Tile[] {
   if (!open) return [];
   const go = (path: string) => goTo(path, 'home-games', signedIn);
   const on: Tile[] = []; const later: Tile[] = [];
   const shot = open.callYourShot;
-  if (shot && (shot.open > 0 || shot.pending)) on.push({ key: 'shot', name: 'Call Your Shot', words: 'Call a player’s big night', href: '/shot', art: <ShotDialArt /> });
-  if (open.survivor?.state === 'open') on.push({ key: 'survivor', name: 'Survivor', words: 'One team a week', href: '/survivor', art: <ComingArt k="survivor" /> });
-  if (open.clashWeek) on.push({ key: 'clash', name: 'Bureau Clash', words: 'Play for your city', href: go('/arena/clash'), art: <ComingArt k="clash" /> });
+  if (shot && (shot.open > 0 || shot.pending)) on.push({ key: 'shot', name: 'Call Your Shot', words: SHOT_TILE, href: '/shot', art: <ShotDialArt /> });
+  if (open.survivor?.state === 'open') on.push({ key: 'survivor', name: 'Survivor', words: 'Pick a college team to win each week. Lose and you’re out.', href: '/survivor', art: <ComingArt k="survivor" /> });
+  if (open.clashWeek) on.push({ key: 'clash', name: 'Bureau Clash', words: 'Join your city. Points you earn help it beat the others.', href: go('/arena/clash'), art: <ComingArt k="clash" /> });
   for (const [key, name, words, slug] of [
-    ['predictions', 'Who Wins?', 'Pick a winner', 'who-wins'], ['pickem', 'Pick’em', 'Pick every game', 'pickem'], ['oracle', 'Beat the Oracle', 'Agree or disagree', 'oracle'],
-    ['squares', 'Score Squares', 'Match the final score', 'squares'], ['bingo', 'Nightly Draw', 'Watch the numbers come up', 'nightly-draw'],
+    ['predictions', 'Who Wins?', 'Pick a winner.', 'who-wins'], ['pickem', 'Pick’em', 'Pick who wins each game. Most right wins.', 'pickem'], ['oracle', 'Beat the Oracle', 'Our Oracle picks a winner. Is it right?', 'oracle'],
+    ['squares', 'Score Squares', 'Claim a square. It wins if it matches the final score’s last digits.', 'squares'], ['bingo', 'Nightly Draw', 'Bingo with numbers. Your first card is free.', 'nightly-draw'],
   ] as const) {
     const g = open.games?.[key]; const art = <GameArt game={key} />;
     if (g ? g.state === 'open' : open[key]) on.push({ key, name, words, href: go(gamePath(key, open)), art });
     else if (g?.state === 'closed' && g.nextOpensAt && Date.parse(g.nextOpensAt) > now.getTime()) {
       const today = etDateKey(g.nextOpensAt) === etDateKey(now.toISOString());
       if (closed === 'today' && !today) continue;
-      later.push({ key, name, words: `Opens ${today ? 'today' : etDateTime(g.nextOpensAt, { weekday: 'short' })}, ${clock(g.nextOpensAt)}`, href: `/play/game/${slug}`, art });
+      later.push({ key, name, words: `${words} Opens ${today ? 'today' : etDateTime(g.nextOpensAt, { weekday: 'short' })}, ${clock(g.nextOpensAt)}`, href: `/play/game/${slug}`, art });
     }
   }
   return [...on, ...later];

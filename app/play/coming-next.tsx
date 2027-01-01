@@ -10,7 +10,7 @@ export const COMING: { key: ComingKey; name: string; how: string }[] = [
   { key: 'survivor', name: 'Survivor', how: 'Pick one team to win each week, and you can’t use a team twice. One wrong pick and you’re out.' },
   { key: 'brackets', name: 'Brackets', how: 'Fill out the whole bracket before tip-off. Each round you get right is worth double the one before.' },
   { key: 'trail', name: 'Foxx Trail', how: 'A road trip through small-college towns. Pick each day’s featured game to move the bus and collect pennants.' },
-  { key: 'clash', name: 'Bureau Clash', how: 'Join your city’s bureau. Every point you earn that week helps your bureau beat its rival.' },
+  { key: 'clash', name: 'Bureau Clash', how: 'Join your city’s team, called a bureau. Points you earn that week help it beat the other cities.' },
   { key: 'call', name: 'Call', how: 'A local correspondent asks five questions about one game. Lock your answers before tip-off.' },
   { key: 'scout', name: 'Scout Book', how: 'Draft five small-college prospects. They earn you points every week as they play.' },
 ];

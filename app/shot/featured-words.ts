@@ -7,6 +7,8 @@ import { etDateKey, etDateTime, etWeekday, FeaturedShot } from '../api';
 
 // The line under the name everywhere the game is introduced: home, Play, Stats and its own page.
 export const SHOT_HOW = 'Pick a player and a number. The harder it is, the more points you win.';
+// The same, short, for a small tile (both home pages).
+export const SHOT_TILE = 'Pick a player and a number. Hit it and win points.';
 
 const DAY = 86_400_000;
 const TONIGHT_FROM = 17;                  // a start at 5 PM ET or later is tonight; before that, today

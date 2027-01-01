@@ -17,8 +17,8 @@ import { ComingArt } from '../play/coming-next';
 export const bracketCloseWords = (iso: string | null) =>
   iso ? `Picks close ${etDateTime(iso, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', zone: true })}.` : '';
 export const bracketLine = (p: PlayoffBracketPromo) => (p.kind === 'second'
-  ? `Second Chance: pick the last ${p.games} playoff games, from the Divisional round to the Big Game.`
-  : `Pick all ${p.games} playoff games, from the Wild Card round to the Big Game.`);
+  ? `Second Chance: pick the winners of the last ${p.games} pro football playoff games, from the Divisional round to the Big Game.`
+  : `Pick the winners of all ${p.games} pro football playoff games, from the Wild Card round to the Big Game.`);
 
 export function PlayoffBracketCard({ promo }: { promo: PlayoffBracketPromo }) {
   return (

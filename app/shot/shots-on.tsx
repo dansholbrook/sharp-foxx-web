@@ -44,7 +44,7 @@ export function CallShotBanner() {
   return (
     <Link href="/shot" className="stats-puzzle-cta">
       <div><b>Call Your Shot</b><br /><span>{SHOT_HOW}</span></div>
-      <em>Call a shot ›</em>
+      <em>Play Call Your Shot ›</em>
     </Link>
   );
 }

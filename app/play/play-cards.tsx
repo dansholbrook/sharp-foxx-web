@@ -104,9 +104,9 @@ export function gameCard(key: GameKey, open: OpenToday, now: Date): GameCardMode
     }
     case 'squares': {
       const sq = g.squares;
-      if (sq.anyGame) how = 'Claim a square on any game today or tomorrow. Each square is a pair of final-score digits.';
-      else if ((sq.openBoards ?? 0) > 1) how = `Claim squares on any of ${sq.openBoards} games. Each square is a pair of final-score digits.`;
-      else if (sq.game) how = `Claim a square on ${sq.game.away} at ${sq.game.home}, ${dayWord(sq.game.scheduledAt, now)}.`;
+      if (sq.anyGame) how = 'Claim a square on any game today or tomorrow. It wins if its two numbers match the last digits of the final score.';
+      else if ((sq.openBoards ?? 0) > 1) how = `Claim squares on any of ${sq.openBoards} games. A square wins if its two numbers match the last digits of the final score.`;
+      else if (sq.game) how = `Claim a square on ${sq.game.away} at ${sq.game.home}, ${dayWord(sq.game.scheduledAt, now)}. It wins if its two numbers match the last digits of the final score.`;
       cost = `${pts(sq.squareCost)} points a square. ${sq.finalPayout != null
         ? `The square that matches the final score wins ${pts(sq.finalPayout)}.`
         : 'The square that matches the final score wins points.'}`;
@@ -142,10 +142,10 @@ export function gameCard(key: GameKey, open: OpenToday, now: Date): GameCardMode
 // How to play, one line each, true of every day the game runs.
 const HOW_PLAIN: Record<GameKey, string> = {
   predictions: 'Pick who wins a game before it starts.',
-  squares: 'Claim squares on one game. Each square is a pair of final-score digits.',
+  squares: 'Claim squares on one game. A square wins if its two numbers match the last digits of the final score.',
   pickem: 'Pick the winner of every game on the night’s slate.',
-  bingo: 'Take a card, then watch tonight’s numbers drawn.',
-  oracle: 'The Oracle picks one game. Agree or disagree before it starts.',
+  bingo: 'Bingo with numbers. Take a card, then see if tonight’s numbers fill a line.',
+  oracle: 'The Oracle, SharpFoxx’s own picker, says who will win one game. Agree or disagree before it starts.',
 };
 
 export function gameCards(open: OpenToday, now: Date): GameCardModel[] {
