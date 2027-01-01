@@ -5572,10 +5572,12 @@ export interface WeeklySurvivor {
 export const getWeeklySurvivor = (token: string | null, run?: string) =>
   authGet<WeeklySurvivor>(`/contests/survivor/weekly${run ? `?run=${encodeURIComponent(run)}` : ''}`, token);
 
-// ---- NFL PLAYOFF BRACKET (2027-01-01) -- free, one bracket per fan, 13 games ----
+// ---- PLAYOFF BRACKET CHALLENGE (2027-01-01) -- the NFL playoffs, free, one bracket per fan ----
 // GET /brackets/nfl (nfl-bracket.service.ts). Public: signed out, `me` is null. 404 while
-// NFL_BRACKET_ENABLED is off. A 'bracket' contest whose config.format is 'nfl'; picks are
-// saved whole (13 games + the Big Game total) and the first save enters the fan.
+// NFL_BRACKET_ENABLED is off. Two brackets a season on one page: `bracket` (13 games, config
+// format 'nfl') and `secondChance` (the 7 games from the Divisional round, format 'nfl8', made
+// by the job once the Wild Card round is over; null before). Picks are saved whole (all the
+// bracket's games + the Big Game total) and the first save enters the fan.
 // Slots: AFC Wild Card 1-3, NFC Wild Card 4-6, AFC Divisional 7-8, NFC Divisional 9-10,
 // AFC Championship 11, NFC Championship 12, Big Game 13.
 export type NflPickResult = 'right' | 'wrong' | 'out' | 'waiting';
@@ -5589,12 +5591,16 @@ export interface NflBracketMe {
   bigGameTotal: number | null; savedAt: string | null; score: number | null; maxPoints: number | null;   // score/maxPoints: null until picks close
 }
 export interface NflBracket {
-  id: string; title: string; status: 'draft' | 'open' | 'locked' | 'final'; season: number; seasonLabel: string; closed: boolean; closesAt: string | null;
+  id: string; kind: 'main' | 'second'; title: string; status: 'draft' | 'open' | 'locked' | 'final'; season: number; seasonLabel: string; closed: boolean; closesAt: string | null;
   rounds: { round: number; name: string; points: number }[]; maxPoints: number; placeBonus: number[]; payAfterHours: number;
   teams: NflBracketTeam[]; slots: { slot: number; round: number; region: 'AFC' | 'NFC' | null; label: string }[]; games: NflBracketGame[];
   entries: number; me: NflBracketMe | null; groups: { id: string; name: string }[];
 }
-export interface NflBracketView { bracket: NflBracket | null; message?: string }
+export interface NflBracketView { bracket: NflBracket | null; secondChance: NflBracket | null; message?: string }
+// On Play and in open-today, only while a bracket takes picks (the bracket, or Second Chance).
+export interface PlayoffBracketPromo {
+  contestId: string; kind: 'main' | 'second'; title: string; closesAt: string | null; entries: number; games: number; maxPoints: number;
+}
 export interface NflBracketRow {
   place: number; entryId: string; displayName: string; score: number; maxPoints: number; champion: string | null;
   bigGameTotal: number | null; bonus: number | null; isMe: boolean; canStillWin: boolean;
@@ -5626,6 +5632,7 @@ export interface NflBracketAdmin {
     seedsProposedFrom: { standingsAsOf: string | null; problems: string[] } | null;
   }) | null;
   standings: { teamId: string; name: string; conference: string; rank: number | null; record: string }[];
+  secondChance: { id: string; status: NflBracket['status']; entries: number; closesAt: string | null } | null;
   opened?: boolean; notOpenedBecause?: string | null;
 }
 export const getNflBracketAdmin = (token: string) => authGet<NflBracketAdmin>('/brackets/nfl/admin', token);
@@ -10389,6 +10396,8 @@ export interface OpenToday {
   callYourShot?: ShotPromo | null;
   // Weekly Survivor (API 2026-12-31): null while SURVIVOR_WEEKLY_ENABLED is off, and every sign of it goes with it.
   survivor?: SurvivorPromo | null;
+  // The Playoff Bracket Challenge (2027-01-01): ONLY while a bracket takes picks. Absent otherwise.
+  playoffBracket?: PlayoffBracketPromo | null;
 }
 // 'hidden' is a fault (the game exists but can't work right now): show nothing for it.
 // nextOpensAt is null when the code doesn't know: say "Check back soon".
@@ -10481,6 +10490,12 @@ export async function getOpenToday(fresh = false): Promise<OpenTodayResult> {
         return { state: s.state, points: s.points, week: numOrNull(s.week), stillIn: numOrNull(s.stillIn), entryClosesAt: s.entryClosesAt ?? null,
           nextStart: n && /^\d{4}-\d\d-\d\d$/.test(n.date) ? { date: n.date, sure: n.sure === true } : null };
       })(),
+      playoffBracket: (() => {
+        const p = b.playoffBracket as PlayoffBracketPromo | null | undefined;
+        if (!p || typeof p.contestId !== 'string' || (p.kind !== 'main' && p.kind !== 'second') || typeof p.title !== 'string'
+          || !isNum(p.entries) || !isNum(p.games) || !isNum(p.maxPoints) || !isIsoOrNull(p.closesAt ?? null)) return null;
+        return { contestId: p.contestId, kind: p.kind, title: p.title, closesAt: p.closesAt ?? null, entries: p.entries, games: p.games, maxPoints: p.maxPoints };
+      })(),
       squareBingo: (() => {
         const sb = b.squareBingo as { winPoints?: unknown; dailyPaidCards?: unknown } | null;
         return sb && isNum(sb.winPoints) && isNum(sb.dailyPaidCards) ? { winPoints: sb.winPoints, dailyPaidCards: sb.dailyPaidCards } : null;
@@ -10494,7 +10509,7 @@ export async function getOpenToday(fresh = false): Promise<OpenTodayResult> {
 // user id. One bar per game the API did not hide, in the Play page's order. `counts`
 // says whether the game is in "N of M played": only games open to the fan today are,
 // so a broken or never-opened game cannot stop them finishing. "Today" is the ET day.
-export type ChecklistKey = 'squareBingo' | 'callYourShot' | 'predictions' | 'squares' | 'pickem' | 'bingo' | 'oracle' | 'survivor';
+export type ChecklistKey = 'squareBingo' | 'callYourShot' | 'predictions' | 'squares' | 'pickem' | 'bingo' | 'oracle' | 'survivor' | 'playoffBracket';
 export interface ChecklistGame {
   key: ChecklistKey;
   status: 'played' | 'open' | 'closed';

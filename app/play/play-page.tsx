@@ -49,6 +49,7 @@ import { BingoGrid, GameGrid } from './play-cards';
 import { TodayChecklist, useTodayChecklist } from './today-checklist';
 import { ShotCard } from './shot-card';
 import { SurvivorCard } from '../survivor/survivor-card';
+import { PlayoffBracketCard } from '../bracket/bracket-promo';
 import { sixTiles } from './six-games';
 import { COMING, ComingArt, ComingNextGrid } from './coming-next';
 import { etDateTime, getMyShots, MyShots } from '../api';
@@ -275,6 +276,7 @@ export function PlayPage() {
               <GameGrid open={flags} now={now} href={href} headingLevel={3}
                 openExtra={[
                   ...(flags.callYourShot ? [<ShotCard key="shot" promo={flags.callYourShot} mine={myShots} />] : []),
+                  ...(flags.playoffBracket ? [<PlayoffBracketCard key="bracket" promo={flags.playoffBracket} />] : []),
                   ...(flags.survivor ? [<SurvivorCard key="survivor" promo={flags.survivor} />] : []),
                   ...(flags.clashWeek ? [<ClashCard key="clash" endsAt={flags.clashWeek.endsAt} href={href} />] : []),
                 ]} />
@@ -285,7 +287,7 @@ export function PlayPage() {
         {/* COMING NEXT: built, not yet running by themselves. No button, no date. */}
         <section className="pubhome-section play-coming" aria-labelledby="play-coming">
           <h2 id="play-coming" className="pubhome-section-title">Coming next</h2>
-          <ComingNextGrid exclude={[...(flags?.clashWeek ? ['clash' as const] : []), ...(flags?.survivor ? ['survivor' as const] : [])]} />
+          <ComingNextGrid exclude={[...(flags?.clashWeek ? ['clash' as const] : []), ...(flags?.survivor ? ['survivor' as const] : []), ...(flags?.playoffBracket ? ['brackets' as const] : [])]} />
         </section>
         {(!flags || bingo.state !== 'ok') && (loading || bingo.state === 'error' || bingo.state === 'missing' || open.state === 'error' || open.state === 'missing') && (
           <CantShow loading={loading} />

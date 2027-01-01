@@ -63,9 +63,9 @@ export default function NflBracketAdminPage() {
   if (!allowed) return <AccessDenied />;
   return (
     <main>
-      <h1>NFL Playoff Bracket</h1>
+      <h1>Playoff Bracket Challenge</h1>
       <p className="muted">The 14 seeds come from our standings. Check them here before the bracket opens. Picks close at the first Wild Card kickoff in our schedule.</p>
-      {error && <div className="error">{error.startsWith('404') ? 'The NFL bracket is off (NFL_BRACKET_ENABLED).' : error}</div>}
+      {error && <div className="error">{error.startsWith('404') ? 'The Playoff Bracket is off (NFL_BRACKET_ENABLED).' : error}</div>}
       {note && <p role="status"><b>{note}</b></p>}
       {!s && !error && <p className="muted">Loading…</p>}
       {s && (
@@ -77,6 +77,12 @@ export default function NflBracketAdminPage() {
               closes {at(b.closesAt)}{b.closesAtByAdmin ? ' (set here)' : ''} · Wild Card games found {b.firstRoundGamesFound}/6
             </p>
           ) : <p className="muted">No bracket yet for this season.{s.proposal && !s.proposal.complete ? ' The regular season is not over in our standings.' : ''}</p>}
+          <p className="muted">
+            <b>Second Chance</b> (the last 7 games, nothing to do here): {s.secondChance
+              ? <>{s.secondChance.status} · {s.secondChance.entries} brackets · closes {at(s.secondChance.closesAt)}.</>
+              : 'opens by itself once the last Wild Card game is final and the Divisional games are in our schedule.'}
+            {' '}A winner you set below counts in both brackets.
+          </p>
           {b && <p className="muted">Scoring: {b.rounds.map((r) => `${r.name} ${r.points}`).join(' · ')} (perfect {b.maxPoints}) · top places {b.placeBonus.join(' / ') || 'none'} · paid {b.payAfterHours}h after the Big Game</p>}
 
           {(b?.problems.length ?? 0) + (s.proposal?.problems.length ?? 0) > 0 && (

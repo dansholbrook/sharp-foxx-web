@@ -228,8 +228,8 @@ const NAV_ITEMS: NavItem[] = [
   // nav.tsx puts its count on Console; /dashboard repeats it.
   { href: '/ratings-review', label: 'Ratings review', roles: ['admin'], group: 'console' },
   { href: '/share-admin', label: 'Fan creations', roles: ['admin'], group: 'console' },
-  // The NFL Playoff Bracket's seed check and canceled-game calls (NFL_BRACKET_ENABLED; off, it says so).
-  { href: '/bracket/admin', label: 'NFL bracket', roles: ['admin', 'regional_manager'], group: 'console' },
+  // The Playoff Bracket Challenge's seed check and canceled-game calls (NFL_BRACKET_ENABLED; off, it says so).
+  { href: '/bracket/admin', label: 'Playoff bracket', roles: ['admin', 'regional_manager'], group: 'console' },
   // The hourly Sidearm settle job: games awaiting a result, refusals, and its health.
   { href: '/results-review', label: 'Results review', roles: ['admin'], group: 'console' },
   { href: '/dashboard', label: 'Reports', roles: ['admin'], group: 'console' },

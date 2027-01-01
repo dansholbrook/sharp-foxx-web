@@ -29,7 +29,7 @@ import { ChecklistGame, ChecklistKey, getTodayChecklist, OpenToday, TodayCheckli
 import { KEY_SLUG, NAMES, opensWords } from './play-cards';
 import { bingoCardPath, gamePath } from './play-links';
 
-const NAME: Record<ChecklistKey, string> = { squareBingo: 'Bingo', callYourShot: 'Call Your Shot', survivor: 'Survivor', ...NAMES };
+const NAME: Record<ChecklistKey, string> = { squareBingo: 'Bingo', callYourShot: 'Call Your Shot', survivor: 'Survivor', playoffBracket: 'Playoff Bracket', ...NAMES };
 const WORD = { played: 'Played', open: 'Open', closed: 'Closed' } as const;
 
 // THE ONE READ, as a hook, so a screen that also lists games to play ("Keep playing",
@@ -59,7 +59,7 @@ export function playedToday(list: Checklist | null | undefined): Set<string> {
   return new Set((list?.games ?? []).filter((g) => g.status === 'played').map((g) => g.key));
 }
 
-const SLUG: Record<Exclude<ChecklistKey, 'callYourShot' | 'survivor'>, string> = { squareBingo: 'bingo', ...KEY_SLUG };
+const SLUG: Record<Exclude<ChecklistKey, 'callYourShot' | 'survivor' | 'playoffBracket'>, string> = { squareBingo: 'bingo', ...KEY_SLUG };
 const enc = encodeURIComponent;
 
 // Where one tile goes. `open`: GET /arena/open-today when the page has it (Pick'em's open
@@ -68,6 +68,8 @@ export function checklistHref(g: ChecklistGame, open: OpenToday | null, bingoNex
   // One screen, open or not: the dial, with the fan's own shots.
   if (g.key === 'callYourShot') return '/shot';
   if (g.key === 'survivor') return '/survivor';
+  // Shown only while a bracket takes picks; one page for both brackets.
+  if (g.key === 'playoffBracket') return '/bracket';
   if (g.status === 'closed') return `/play/game/${SLUG[g.key]}`;
   if (g.status === 'played') {
     switch (g.key) {
@@ -104,7 +106,8 @@ export function TodayChecklist({ list, open = null, bingoNext = null }: {
               <span className="pcheck-name">{NAME[g.key]}</span>
               <span className="pcheck-word">
                 {/* Survivor is one pick a week, often made on another day. */}
-                {g.key === 'survivor' ? (g.status === 'played' ? 'Picked this week' : 'Pick a team') : WORD[g.status]}
+                {g.key === 'survivor' ? (g.status === 'played' ? 'Picked this week' : 'Pick a team')
+                  : g.key === 'playoffBracket' ? (g.status === 'played' ? 'Bracket is in' : 'Make your picks') : WORD[g.status]}
                 {g.left !== undefined && g.status !== 'closed' && (
                   <span className="pcheck-next"> · {g.left} {g.left === 1 ? 'shot' : 'shots'} left</span>
                 )}

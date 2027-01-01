@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getMyGames, getOpenToday, getWeeklySurvivor, MyGames, WeeklySurvivor } from '../../api';
 import { MySurvivor } from '../../survivor/my-survivor';
+import { MyPlayoffBracket, useMyPlayoffBracket } from '../../bracket/bracket-promo';
 import { useAuth } from '../../auth-context';
 import { fanError } from '../../fan-error';
 import { loginHrefHere } from '../../safe-next';
@@ -31,11 +32,15 @@ export default function MyGamesPage() {
   }, [token, router]);
 
   // Weekly Survivor: asked for only when open-today says it is on. A failed read shows nothing.
+  // The Playoff Bracket the same way: only while open-today says one takes picks.
   const [survivor, setSurvivor] = useState<WeeklySurvivor | null>(null);
+  const [bracketOn, setBracketOn] = useState(false);
+  const { open: bracket, inAny: inBracket } = useMyPlayoffBracket(token, bracketOn);
   useEffect(() => {
     if (!token) return;
     let live = true;
     getOpenToday()
+      .then((r) => { if (live && r.kind === 'ok') setBracketOn(!!r.open.playoffBracket); return r; })
       .then((r) => (r.kind === 'ok' && r.open.survivor ? getWeeklySurvivor(token) : null))
       .then((s) => { if (live) setSurvivor(s); })
       .catch(() => { /* the other games still show */ });
@@ -55,8 +60,9 @@ export default function MyGamesPage() {
         <section className="pubhome-section">
           {!data && !error && <p className="pubhome-muted" aria-live="polite">Loading your games…</p>}
           {error && <p className="error" role="alert">{fanError(error)}</p>}
+          {bracket && <MyPlayoffBracket b={bracket} />}
           {survivor?.run?.me && <MySurvivor view={survivor} />}
-          {data && <MyGamesSections data={data} now={now} inSurvivor={!!survivor?.run?.me} />}
+          {data && <MyGamesSections data={data} now={now} inSurvivor={!!survivor?.run?.me || inBracket} />}
         </section>
       </main>
     </div>

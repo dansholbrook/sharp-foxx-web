@@ -26,7 +26,7 @@ const BROWSE: RegExp[] = [
   /^\/play\/game\/[^/]+$/, // one game explained (play/game/[slug]), 2026-12-30: where a closed tile goes
   /^\/shot(\/[^/]+)?$/,            // Call Your Shot (shot/page.tsx), its links and /shot/today, 2026-12-31, behind CALL_YOUR_SHOT_ENABLED
   /^\/survivor$/,        // weekly Survivor (survivor/page.tsx), 2026-12-31, behind SURVIVOR_WEEKLY_ENABLED
-  /^\/bracket$/,         // the NFL Playoff Bracket (bracket/page.tsx), 2027-01-01, behind NFL_BRACKET_ENABLED
+  /^\/bracket$/,         // the Playoff Bracket Challenge and Second Chance (bracket/page.tsx), 2027-01-01, behind NFL_BRACKET_ENABLED
   /^\/leaders$/,         // Nightly Leaders (leaders/page.tsx), 2026-12-29
   /^\/search$/,          // the header search's full results (search/page.tsx), 2026-12-30
   /^\/stats(\/[^/]+)?$/, // the Stats section (stats/), 2026-12-30, behind STATS_HUB_ENABLED
