@@ -794,9 +794,8 @@ export default function ProfilePage() {
               parlays this line can look thin beside a large "lifetime won". */}
           {record && record.totalResolved > 0 && (
             <p className="muted profile-note">
-              Won-lost-refunded counts your predictions. Arena calls, contests
-              and parlays pay into your totals above but aren&apos;t scored here
-              yet.
+              Won-lost-refunded counts your predictions. Arena calls and contests
+              pay into your totals above but aren&apos;t scored here yet.
             </p>
           )}
 
