@@ -139,6 +139,7 @@ function JoinForm() {
     };
     if (effectiveCode) input.referralCode = effectiveCode;
     input.sourceCode = sourceCode();
+    input.signupButton = params.get('from') ?? undefined;   // a home page button (home/new/links.ts)
 
     setSubmitting(true);
     try {

@@ -230,6 +230,8 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/share-admin', label: 'Fan creations', roles: ['admin'], group: 'console' },
   // Tracked links and QR codes, and what each brought (TRACKING_ENABLED).
   { href: '/tracking', label: 'Sign-up links', roles: ['admin'], group: 'console' },
+  // What people sent from the home page's two forms.
+  { href: '/messages', label: 'Messages', roles: ['admin'], group: 'console' },
   // The hourly Sidearm settle job: games awaiting a result, refusals, and its health.
   { href: '/results-review', label: 'Results review', roles: ['admin'], group: 'console' },
   { href: '/dashboard', label: 'Reports', roles: ['admin'], group: 'console' },
@@ -301,6 +303,7 @@ const PAGE_ACCESS: Array<{ match: (path: string) => boolean; roles: Role[] }> = 
   { match: (p) => p === '/dashboard', roles: ['admin'] },
   { match: (p) => p === '/ratings-review', roles: ['admin'] },
   { match: (p) => p === '/share-admin', roles: ['admin'] },
+  { match: (p) => p === '/messages', roles: ['admin'] },
   { match: (p) => p === '/tracking' || p.startsWith('/print/code/'), roles: ['admin'] },
   { match: (p) => p === '/results-review', roles: ['admin'] },
   { match: (p) => p === '/field-reps', roles: ['admin', 'regional_manager'] },

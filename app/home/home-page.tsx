@@ -75,7 +75,8 @@ function logDev(what: string, err: unknown) {
   if (process.env.NODE_ENV !== 'production') console.error(`home: ${what}`, err);
 }
 
-function useHomeData(now: Date, token: string | null) {
+// pick: which day's bingo games to show. The new home page brings its own rule (pickProFirst).
+export function useHomeData(now: Date, token: string | null, pick = pickBingoDay) {
   const [bingo, setBingo] = useState<Load<BingoDay | null>>({ state: 'loading' });
   const [open, setOpen] = useState<Load<OpenToday>>({ state: 'loading' });
   const [today, setToday] = useState<Load<EventListItem[]>>({ state: 'loading' });
@@ -83,7 +84,7 @@ function useHomeData(now: Date, token: string | null) {
     let live = true;
     homeSource().then((src) => {
       src.bingoGames(now, token)
-        .then((r) => { if (live) setBingo(r.kind === 'missing' ? { state: 'missing' } : { state: 'ok', value: pickBingoDay(r.items, now) }); })
+        .then((r) => { if (live) setBingo(r.kind === 'missing' ? { state: 'missing' } : { state: 'ok', value: pick(r.items, now) }); })
         .catch((err) => { logDev('bingo games failed to load', err); if (live) setBingo({ state: 'error' }); });
       src.openToday()
         .then((r) => { if (live) setOpen(r.kind === 'missing' ? { state: 'missing' } : { state: 'ok', value: r.open }); })
@@ -93,7 +94,7 @@ function useHomeData(now: Date, token: string | null) {
         .catch((err) => { logDev('today\'s games failed to load', err); if (live) setToday({ state: 'error' }); });
     });
     return () => { live = false; };
-  }, [now, token]);
+  }, [now, token, pick]);
   // The featured shot wasn't ready (the API just restarted): ask again, four times at most, and take
   // only the shot from the answer, so nothing else on the page moves.
   const pending = open.state === 'ok' && !!open.value.callYourShot?.pending;
@@ -163,11 +164,11 @@ function Hero({ day, now, signedIn, newFanPoints }: { day: BingoDay | null; now:
 }
 
 // ---- bingo games ------------------------------------------------------------------
-function BingoGrid({ games, sport, now, signedIn }: { games: EventListItem[]; sport: 'basketball' | 'football'; now: Date; signedIn: boolean }) {
+function BingoGrid({ games, sport, now, signedIn, max = BINGO_CARDS }: { games: EventListItem[]; sport: 'basketball' | 'football'; now: Date; signedIn: boolean; max?: number }) {
   return (
     <>
       <ul className="pubhome-bingo-grid">
-        {games.slice(0, BINGO_CARDS).map((e) => {
+        {games.slice(0, max).map((e) => {
           const name = `${teamLabel(e.awayInstitution, e.awayTeam) || 'Away team'} ${e.neutralSite ? 'vs' : 'at'} ${teamLabel(e.homeInstitution, e.homeTeam) || 'Home team'}`;
           return (
             <li key={e.id} className="pubhome-bingo-game">
@@ -182,16 +183,17 @@ function BingoGrid({ games, sport, now, signedIn }: { games: EventListItem[]; sp
           );
         })}
       </ul>
-      {games.length > BINGO_CARDS && (
+      {games.length > max && (
         <Link href={`/games?sport=${sport}`} className="pubhome-more-link">
-          {games.length - BINGO_CARDS} more bingo game{games.length - BINGO_CARDS === 1 ? '' : 's'} in all {sport} games <span aria-hidden="true">→</span>
+          {games.length - max} more bingo game{games.length - max === 1 ? '' : 's'} in all {sport} games <span aria-hidden="true">→</span>
         </Link>
       )}
     </>
   );
 }
 
-function BingoGames({ load, now, signedIn }: { load: Load<BingoDay | null>; now: Date; signedIn: boolean }) {
+// max: how many games a list shows before its "more" link.
+export function BingoGames({ load, now, signedIn, max }: { load: Load<BingoDay | null>; now: Date; signedIn: boolean; max?: number }) {
   if (load.state === 'missing') return null;
   const day = load.state === 'ok' ? load.value : null;
   const first = day?.games[0] ?? null;
@@ -212,12 +214,12 @@ function BingoGames({ load, now, signedIn }: { load: Load<BingoDay | null>; now:
       )}
       {day && (
         <>
-          <BingoGrid games={day.games} sport={nflOnly ? 'football' : 'basketball'} now={now} signedIn={signedIn} />
+          <BingoGrid games={day.games} sport={nflOnly ? 'football' : 'basketball'} now={now} signedIn={signedIn} max={max} />
           {/* NFL, under the basketball list and never in place of any of it. */}
           {day.nfl && (
             <>
               <h3 className="pubhome-bingo-sub">{day.nfl.day === day.day ? 'NFL' : `NFL, ${dayWord(day.nfl.games[0], day.nfl.day, now).toLowerCase()}`}</h3>
-              <BingoGrid games={day.nfl.games} sport="football" now={now} signedIn={signedIn} />
+              <BingoGrid games={day.nfl.games} sport="football" now={now} signedIn={signedIn} max={max} />
             </>
           )}
         </>
@@ -367,7 +369,7 @@ function Footer() {
 // MY GAMES, at the top of home for a signed-in fan (2026-12-29): live and coming-up games
 // they are in (or, when none, the last few finished), as game cards; three suggested
 // games when they are in none. One read (GET /events/mine).
-function MyGamesBand({ token, now, survivorOn }: { token: string; now: Date; survivorOn: boolean }) {
+export function MyGamesBand({ token, now, survivorOn }: { token: string; now: Date; survivorOn: boolean }) {
   const [data, setData] = useState<MyGames | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {

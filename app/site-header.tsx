@@ -104,7 +104,7 @@ function LogIn({ pathname, className }: { pathname: string; className: string })
 
 function SignUp({ pathname, className }: { pathname: string; className: string }) {
   return pathname === '/'
-    ? <Link href="/join" className={className}>Sign up</Link>
+    ? <Link href="/join?from=home-menu" className={className}>Sign up</Link>
     : <SignUpLink className={className}>Sign up</SignUpLink>;
 }
 
@@ -118,7 +118,7 @@ export function NotFoundHeader() {
   return <PublicBar pathname={pathname} signupOpen={signupOpen} />;
 }
 
-function PublicBar({ pathname, signupOpen }: { pathname: string; signupOpen: boolean }) {
+export function PublicBar({ pathname, signupOpen }: { pathname: string; signupOpen: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -207,9 +207,12 @@ function PublicBar({ pathname, signupOpen }: { pathname: string; signupOpen: boo
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { token } = useAuth();
+  const { token, restoring } = useAuth();
   // null (unknown) hides the Join link exactly as false does -- see signup-status.ts.
   const signupOpen = useSignupEnabled() === true;
+
+  // Home draws its own bar until the session is known (home/new/home-gate.tsx).
+  if (pathname === '/' && restoring) return null;
 
   // The QR landing page: the wordmark and nothing else. A fan who scanned a sign
   // has one thing to do there, and a Sign-in link would compete with it.
