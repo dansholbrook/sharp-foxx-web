@@ -106,8 +106,9 @@ export function Dial({ event, who, mine, onMine }: { event: string; who: string;
             {note && <p className="shot-note" role="alert">{note}</p>}
             {!d.event.open ? <p className="shot-note">This game has started, so shots are closed.</p>
               : !token ? <Link className="shot-call" href={joinHref(`${shotHref(event, who, d.stat.key)}&n=${stop.x}`)}>Sign up free to call it</Link>
-                : <button type="button" className="shot-call" disabled={busy || stop.points === null || mine?.left === 0} onClick={call}>{busy ? 'Calling it…' : mine?.left === 0 ? 'No shots left today' : `Call ${stop.x} or more`}</button>}
-            <p className="shot-fine">{leftWords(mine, 3)}. A miss costs nothing.</p>
+                : mine?.left === 0 ? <><p className="shot-spent">No shots left today. {mine.aDay} more at midnight ET.</p><Link className="shot-call" href="/shot">See today’s shots</Link></>
+                  : <button type="button" className="shot-call" disabled={busy || stop.points === null} onClick={call}>{busy ? 'Calling it…' : `Call ${stop.x} or more`}</button>}
+            {mine?.left !== 0 && <p className="shot-fine">{leftWords(mine, 3)}. A miss costs nothing.</p>}
           </div>
         </>
       )}

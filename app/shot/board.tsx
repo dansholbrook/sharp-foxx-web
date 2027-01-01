@@ -6,27 +6,34 @@ import { useState } from 'react';
 import { etDateTime, etTime, MyShots, HeadToHead, ShotBoard, ShotName, ShotRecord } from '../api';
 import { Record } from './[code]/shot-view';
 import { MineRow } from './mine-row';
+import { UsedUp, usedToday } from './used-up';
 import { teamTheme, themeVars } from '../stats/stats-data';
 
 const FIRST = 4;
 export const shotHref = (event: string, who: string, stat?: string) => `/shot?event=${event}&who=${who}${stat ? `&stat=${stat}` : ''}`;
 export const leftWords = (m: MyShots | null, aDay: number) => (m ? (m.left === 0 ? 'No shots left today' : `${m.left} of ${m.aDay} shots left today`) : `${aDay} free shots a day`);
 
-export function Board({ board, failed, onRetry, mine, record, today }: { board: ShotBoard | null; failed: boolean; onRetry: () => void; mine: MyShots | null; record: (ShotRecord & { rivals: HeadToHead[] }) | null; today: boolean }) {
+export function Board({ board, failed, onRetry, mine, record, today, token }: { board: ShotBoard | null; failed: boolean; onRetry: () => void; mine: MyShots | null; record: (ShotRecord & { rivals: HeadToHead[] }) | null; today: boolean; token: string | null }) {
+  const out = !!token && mine?.left === 0; const spent = out ? new Set(usedToday(mine!).map((s) => s.id)) : null;
+  const rest = mine?.shots.filter((s) => !spent?.has(s.id)) ?? [];
   const days = board ? [...new Set(board.games.map((g) => g.day))] : [];
   return (
     <main className="shot-page">
       <header className="shot-head">
         <h1>Call Your Shot</h1>
-        <p>Pick a player. Pick a number. The rarer it is, the more it pays. A miss costs nothing.</p>
-        {board && <p className="shot-left">{leftWords(mine, board.aDay)}</p>}
+        {out ? <UsedUp mine={mine!} token={token!} /> : (
+          <>
+            <p>Pick a player. Pick a number. The rarer it is, the more it pays. A miss costs nothing.</p>
+            {board && <p className="shot-left">{leftWords(mine, board.aDay)}</p>}
+          </>
+        )}
         {today && <p><Link href="/shot/today" className="shot-today">Today’s longest shots <span aria-hidden="true">→</span></Link></p>}
       </header>
 
-      {mine && mine.shots.length > 0 && (
+      {rest.length > 0 && (
         <section className="shot-mine" aria-label="Your shots">
-          <h2>Your shots</h2>
-          <ul>{mine.shots.map((s) => <MineRow key={s.id} s={s} />)}</ul>
+          <h2>{out ? 'Your other shots' : 'Your shots'}</h2>
+          <ul>{rest.map((s) => <MineRow key={s.id} s={s} />)}</ul>
         </section>
       )}
 
