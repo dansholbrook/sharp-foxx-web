@@ -26214,6 +26214,7 @@ main .pubhome-card-grid { display: table; overflow: visible; white-space: normal
    are lists (never a table, so the phone rule `main table` cannot reach them). A row:
    place, value, then the player over "team at Opponent · 32 min". Long names wrap. ---- */
 .lead-sub { margin: 12px 0 0; color: var(--sf-text-muted); font-size: 17px; line-height: 1.5; max-width: 640px; }
+.lead .share-make { margin-top: 16px; }
 .lead-loading { margin-top: var(--sf-gap); }
 .lead-tabs { display: flex; gap: 8px; margin-top: 28px; }
 .lead-tab {

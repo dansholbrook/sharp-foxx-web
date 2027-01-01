@@ -113,7 +113,8 @@ export function nightWords(l: LeagueLeaders, today: string): string {
 export function lastNightWords(l: LeagueLeaders): string | null {
   if (!l.lastNight) return null;
   const from = l.week ? `The last game was ${nightDate(l.night)}.` : `These are from ${nightDate(l.night)}.`;
-  return l.lastNight === 'none' ? `No ${LEAGUE_NAME[l.league]} games last night. ${from}` : `Last night’s ${LEAGUE_NAME[l.league]} games aren’t in yet. ${from}`;
+  const name = l.league === 'cbb' ? 'college basketball' : LEAGUE_NAME[l.league];   // mid-sentence
+  return l.lastNight === 'none' ? `No ${name} games last night. ${from}` : `Last night’s ${name} games aren’t in yet. ${from}`;
 }
 
 // "at Seton Hall" / "vs Marquette"; a neutral site is "vs".
