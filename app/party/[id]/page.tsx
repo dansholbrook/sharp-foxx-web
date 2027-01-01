@@ -120,7 +120,7 @@ function Bingo({ party, busy, onCard }: { party: Party; busy: boolean; onCard: (
             <Link href={`/arena/square-bingo/${game.eventId}`} className="pubhome-btn-primary-lg">See my card</Link></div></div>
       )}
       {me?.card && mine?.lit == null && <div className="party-go"><p>Your card is in.</p><Link href={`/arena/square-bingo/${game.eventId}`} className="pubhome-btn-primary-lg">See my card</Link></div>}
-      {me && !me.card && state === 'open' && <div className="party-go"><p>{game.undecided ? 'You’ll get your card as soon as both teams are known. It will show up here. There’s nothing to do.' : game.startTimeTba ? `You’ll get your card as soon as the ${startName(game)} time is set. It will show up here. There’s nothing to do.` : 'You don’t have a card yet.'}</p>
+      {me && !me.card && state === 'open' && <div className="party-go"><p>{game.undecided ? 'You’ll get your card as soon as both teams are known. We’ll tell you in the bell at the top.' : game.startTimeTba ? `You’ll get your card as soon as the ${startName(game)} time is set. We’ll tell you in the bell at the top.` : 'You don’t have a card yet.'}</p>
         {!game.startTimeTba && <button type="button" className="pubhome-btn-primary-lg" disabled={busy} onClick={onCard}>{busy ? 'Dealing…' : 'Get my card'}</button>}</div>}
       {bingoLive ? <p className="surv-fine">{liveWords(bingoLive)} A card can also lose a square if yards are lost.</p>
         : <p className="surv-fine">The final box score decides. Most squares wins; five in a row beats any count. Guests who are level share the place.</p>}
