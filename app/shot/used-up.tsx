@@ -57,7 +57,7 @@ function DoNow({ token }: { token: string }) {
 
   if (!bingo && whoWins === undefined) return <div className="shot-next" aria-hidden="true" />;   // holds its place
   const [title, line, href, button] = bingo
-    ? ['Play bingo now', `${teamLabel(bingo.awayInstitution, bingo.awayTeam) || 'Away team'} ${bingo.neutralSite ? 'vs' : 'at'} ${teamLabel(bingo.homeInstitution, bingo.homeTeam) || 'Home team'}. ${bingoWhen(bingo, now)}.`, bingoCardHref(bingo.id, true), 'Get my free card']
+    ? ['Play bingo now', `${bingo.gameLabel ? `${bingo.gameLabel.word}: ` : ''}${teamLabel(bingo.awayInstitution, bingo.awayTeam) || 'Away team'} ${bingo.neutralSite ? 'vs' : 'at'} ${teamLabel(bingo.homeInstitution, bingo.homeTeam) || 'Home team'}. ${bingoWhen(bingo, now)}.`, bingoCardHref(bingo.id, true), 'Get my free card']
     : whoWins
       ? ['Play Who Wins? now', 'Pick who wins a game before it starts. A pick costs points.', '/play/who-wins', 'Make a pick']
       : ['Play something else', 'See which games are open.', '/play', 'See every game'];

@@ -79,6 +79,7 @@ import {
 } from '../../../api';
 import { beforeCardLine, cardPointsLine } from '../../../square-bingo-points';
 import { MakePictureButton } from '../../../s/share-studio-on';
+import { DayGames, labelled, OtherCardOffer } from '../../../game-label';
 import { cornerWords, fourCornersLine, liveBandText } from '../../../square-bingo-four-corners';
 import { howToWinLine, liveSquares, resultsFinePrint } from '../../../square-bingo-how-to-win';
 import { exactSummary, SquareCard, SquareCardPhase, SquareDetail, SquareList, SquarePatterns, SquareWins } from './square-card';
@@ -345,13 +346,18 @@ export default function SquareBingoPage() {
           {event && <span className="sqb-head__state">{headState(event)}</span>}
         </div>
         {event && (
-          <p className="sqb-head__matchup" aria-label={`${away} at ${home}`}>
+          <p className="sqb-head__matchup" aria-label={labelled(event.gameLabel, `${away} at ${home}`)}>
+            {(card?.gameLabel ?? event.gameLabel) && <span className="gword">{(card?.gameLabel ?? event.gameLabel)!.word}</span>}
             <span className="sqb-head__team">{away}</span>
             <span className="sqb-head__at">at</span>
             <span className="sqb-head__team">{home}</span>
           </p>
         )}
       </header>
+
+      {event && <DayGames label={event.gameLabel} here={event} hrefFor={(x) => `/arena/square-bingo/${encodeURIComponent(x)}`} />}
+      {/* The women's game over (the final, or the school's live stats saying so): the other card, here. */}
+      {event && <OtherCardOffer label={event.gameLabel} over={event.status === 'final' || live?.status === 'game-over'} signedIn />}
 
       {loading && <div className="card muted">Opening your card…</div>}
       {error && <div className="error">{fanError(error)}</div>}
@@ -435,7 +441,7 @@ export default function SquareBingoPage() {
             </p>
           )}
           {phase === 'live' && live && (() => {
-            const b = liveBand(live);
+            const b = liveBand(live, card.league);
             return (
               <div className={`sqb-band sqb-band--livefeed sqb-band--livefeed-${b.tone}`} role="status" aria-live="polite">
                 <p className="sqb-livefeed__title">{b.title}</p>

@@ -143,7 +143,7 @@ function Hero({ day, now, signedIn, newFanPoints }: { day: BingoDay | null; now:
   const label = held ? 'See my card' : 'Get my free card';
   // Signed in, name the game the button is for, so it never reads as the one they already hold.
   const forGame = signedIn && first
-    ? `${held ? 'Your card for' : 'For'} ${teamLabel(first.awayInstitution, first.awayTeam) || 'Away team'} ${first.neutralSite ? 'vs' : 'at'} ${teamLabel(first.homeInstitution, first.homeTeam) || 'Home team'}, ${bingoWhen(first, now)}.`
+    ? `${held ? 'Your card for' : 'For'} ${first.gameLabel ? `${first.gameLabel.word}: ` : ''}${teamLabel(first.awayInstitution, first.awayTeam) || 'Away team'} ${first.neutralSite ? 'vs' : 'at'} ${teamLabel(first.homeInstitution, first.homeTeam) || 'Home team'}, ${bingoWhen(first, now)}.`
     : null;
   return (
     <section className="pubhome-hero pubhome-hero--bingo" aria-labelledby="home-hero-title">
@@ -171,7 +171,7 @@ function BingoGrid({ games, sport, now, signedIn, max = BINGO_CARDS }: { games: 
     <>
       <ul className="pubhome-bingo-grid">
         {games.slice(0, max).map((e) => {
-          const name = `${teamLabel(e.awayInstitution, e.awayTeam) || 'Away team'} ${e.neutralSite ? 'vs' : 'at'} ${teamLabel(e.homeInstitution, e.homeTeam) || 'Home team'}`;
+          const name = `${e.gameLabel ? `${e.gameLabel.word}: ` : ''}${teamLabel(e.awayInstitution, e.awayTeam) || 'Away team'} ${e.neutralSite ? 'vs' : 'at'} ${teamLabel(e.homeInstitution, e.homeTeam) || 'Home team'}`;
           return (
             <li key={e.id} className="pubhome-bingo-game">
               <div className="pubhome-bingo-text">

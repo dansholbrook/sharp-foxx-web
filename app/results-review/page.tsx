@@ -46,7 +46,11 @@ import {
 const day = (iso: string | null) => (iso ? etDateTime(iso, { weekday: 'short', month: 'short', day: 'numeric' }) || iso : '');
 const moment = (iso: string) =>
   etDateTime(iso, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) || iso;
+// A women's game plays quarters.
+const quarter = (p: number) => (p <= 4 ? `Q${p}` : `OT${p - 4}`);
 const half = (p: number) => (p === 1 ? '1st half' : p === 2 ? '2nd half' : `OT${p - 2}`);
+
+const named = (i: SettleItem) => (i.gameWord ? `${i.gameWord}: ${i.title}` : i.title);
 
 function waiting(iso: string): string {
   const hours = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
@@ -107,7 +111,7 @@ export default function ResultsReviewPage() {
     if (!i.eventId || !i.patchBody) return;
     const b = i.patchBody;
     const ok = window.confirm(
-      `Enter the final for ${i.title}: ${b.awayScore}-${b.homeScore} (away-home)?\n\n`
+      `Enter the final for ${named(i)}: ${b.awayScore}-${b.homeScore} (away-home)?\n\n`
       + 'This is the same as PATCH /events/:id/result. Picks, contests and Square Bingo cards on this game are graded from it.',
     );
     // On success the reload drops the row (the game is final); on a 409 the message says why.
@@ -175,13 +179,13 @@ export default function ResultsReviewPage() {
               <p className="muted">Only one school reports these games, so the job does not enter them. Check the box score, then enter it.</p>
               {awaiting.map((i) => (
                 <article key={i.id} className="results-review__game">
-                  <h3 className="results-review__title">{i.title}<span className="ratings-review__sub">{day(i.scheduledAt)} · waiting {waiting(i.firstSeenAt)}</span></h3>
+                  <h3 className="results-review__title">{named(i)}<span className="ratings-review__sub">{day(i.scheduledAt)} · waiting {waiting(i.firstSeenAt)}</span></h3>
                   {i.patchBody && (
                     <p className="results-review__final">
                       Final {i.patchBody.awayScore}-{i.patchBody.homeScore} (away-home)
                       {i.patchBody.periodScores.length > 0 && (
                         <span className="ratings-review__sub">
-                          {i.patchBody.periodScores.map((p) => `${half(p.period)} ${p.away}-${p.home}`).join(' · ')}
+                          {i.patchBody.periodScores.map((p) => `${(i.gameWord === "Women's" ? quarter : half)(p.period)} ${p.away}-${p.home}`).join(' · ')}
                         </span>
                       )}
                     </p>
@@ -276,7 +280,7 @@ function ItemTable({ rows, busy, onMark }: { rows: SettleItem[]; busy: boolean; 
           {rows.map((i) => (
             <tr key={i.id}>
               <td>
-                {i.title}
+                {named(i)}
                 <span className="ratings-review__sub">
                   {i.kind === 'cannot_settle'
                     ? `${i.eventIds.length} game${i.eventIds.length === 1 ? '' : 's'}`
@@ -290,7 +294,7 @@ function ItemTable({ rows, busy, onMark }: { rows: SettleItem[]; busy: boolean; 
                   type="button"
                   className="link-btn"
                   disabled={busy}
-                  aria-label={`${i.reviewedAt ? 'Put back' : 'Mark reviewed'}: ${i.title}`}
+                  aria-label={`${i.reviewedAt ? 'Put back' : 'Mark reviewed'}: ${named(i)}`}
                   onClick={() => onMark(i)}
                 >
                   {i.reviewedAt ? 'Put back' : 'Mark reviewed'}

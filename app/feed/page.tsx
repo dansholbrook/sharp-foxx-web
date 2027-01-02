@@ -190,7 +190,7 @@ function GameCard({
               team colour -- a sport gradient is already dark enough to carry
               white text, so adding the band there would dim a card for nothing. */}
           {treatment && <span className="thumb-band" aria-hidden="true" />}
-          <span className="thumb-tag">{event.sport ?? 'event'}</span>
+          <span className="thumb-tag">{event.gameLabel ? `${event.gameLabel.word} ` : ''}{event.sport ?? 'event'}</span>
           {isLive ? (
             <LiveBadge className="thumb-live" />
           ) : (

@@ -1,5 +1,6 @@
 'use client';
 
+import { GameWord, labelled } from '../game-label';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { loginHrefHere } from '../safe-next';
@@ -238,6 +239,7 @@ function GameCard({
         {article && <ArticleMark status={article} />}
       </span>
       <span className="mygames-card__matchup">
+        <GameWord label={game.gameLabel} />{game.gameLabel ? ' ' : ''}
         {matchup(game) ?? game.event.sport}
       </span>
       <span className="mygames-card__meta">
@@ -510,7 +512,7 @@ export default function MyGamesPage() {
   // Cells close over the freshest status + the best-effort sponsor/article maps.
   const columns: Column<MyAssignment>[] = [
     { key: 'when', header: 'Date / time', cell: (g) => startLabel(g.event.scheduledAt, g.event.startTimeTba, formatWhen) },
-    { key: 'matchup', header: 'Matchup', cell: (g) => matchup(g) ?? g.event.sport },
+    { key: 'matchup', header: 'Matchup', cell: (g) => labelled(g.gameLabel, matchup(g) ?? g.event.sport) },
     { key: 'venue', header: 'Venue', cell: (g) => g.event.venue ?? '—' },
     { key: 'sport', header: 'Sport', cell: (g) => g.event.sport },
     {

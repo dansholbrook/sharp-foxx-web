@@ -119,6 +119,8 @@ function Rankings() {
 
   const association = params.get('association') || DEFAULT_ASSOCIATION;
 
+  const womens = params.get('team') === 'womens';
+
   const [view, setView] = useState<MasseyRankingsView | null>(null);
   const [rows, setRows] = useState<MasseyRanking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,7 +138,7 @@ function Rankings() {
     setNotFound(false);
     (async () => {
       try {
-        const first = await getMasseyRankings(token, { association, limit: PAGE_SIZE, offset: 0 });
+        const first = await getMasseyRankings(token, { womens, association, limit: PAGE_SIZE, offset: 0 });
         if (cancelled) return;
         setView(first);
         setRows(first.rankings);
@@ -152,14 +154,14 @@ function Rankings() {
     return () => {
       cancelled = true;
     };
-  }, [token, allowed, association, reload]);
+  }, [token, allowed, association, womens, reload]);
 
   async function showMore() {
     if (!view) return;
     setLoadingMore(true);
     setError(null);
     try {
-      const next = await getMasseyRankings(token, {
+      const next = await getMasseyRankings(token, { womens,
         season: view.season,
         association,
         limit: PAGE_SIZE,
@@ -184,10 +186,14 @@ function Rankings() {
     return [...all.filter((a) => !CANADIAN.has(a.name)), ...all.filter((a) => CANADIAN.has(a.name))];
   }, [view]);
 
+  function go(name: string, w: boolean) {
+    const qs = new URLSearchParams();
+    if (w) qs.set('team', 'womens');
+    if (name !== DEFAULT_ASSOCIATION) qs.set('association', name);
+    router.replace(`/rankings${qs.size ? `?${qs}` : ''}`);
+  }
   function pick(name: string) {
-    if (name === association) return;
-    const qs = name === DEFAULT_ASSOCIATION ? '' : `?association=${encodeURIComponent(name)}`;
-    router.replace(`/rankings${qs}`);
+    if (name !== association) go(name, womens);
   }
 
   if (!allowed) return <AccessDenied />;
@@ -205,7 +211,7 @@ function Rankings() {
     <main className="feed-home rankings-page">
       <div className="masthead masthead--compact masthead-head">
         <div>
-          <span className="masthead-kicker">Men&apos;s college basketball</span>
+          <span className="masthead-kicker">{womens ? 'Women' : 'Men'}&apos;s college basketball</span>
           <h1 className="masthead-title">Rankings</h1>
           {/* Attribution is required by Massey's permission to display, so it
               lives here, at the top, not in a footer. */}
@@ -219,6 +225,17 @@ function Rankings() {
           )}
         </div>
       </div>
+
+      {view?.womens && (
+        <div className="points-tabs rankings-tabs" role="tablist" aria-label="Women’s or men’s">
+          {[false, true].map((w) => (
+            <button key={String(w)} type="button" role="tab" aria-selected={w === womens}
+              className={`points-tab${w === womens ? ' points-tab--on' : ''}`} onClick={() => { if (w !== womens) go(association, w); }}>
+              {w ? 'Women’s' : 'Men’s'}
+            </button>
+          ))}
+        </div>
+      )}
 
       {tabs.length > 0 && (
         <div className="points-tabs rankings-tabs" role="tablist" aria-label="Association">

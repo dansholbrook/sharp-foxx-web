@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { bingoCardHref, bingoCardPath } from './play/play-links';
 import { CardsClosedAtTip } from './play/next-open-bingo';
+import { GameWord } from './game-label';
 import { cardPointsTag } from './square-bingo-points';
 import {
   etDateTime,
@@ -61,7 +62,7 @@ export function SquareBingoCardRow({ c }: { c: SquareBingoCardListItem }) {
   return (
     <li>
       <Link href={squareBingoCardHref(c.eventId)} className={`sqb-mine${won ? ' sqb-mine--won' : ''}`}>
-        <span className="sqb-mine__teams">{c.away} at {c.home}</span>
+        <span className="sqb-mine__teams"><GameWord label={c.gameLabel} />{c.gameLabel ? ' ' : ''}{c.away} at {c.home}</span>
         <span className="sqb-mine__when">{cardWhen(c)}</span>
         <span className="sqb-mine__outcome">{text}</span>
         {tag && <span className="sqb-mine__points">{tag}</span>}
@@ -148,7 +149,7 @@ export function MyCardsSection({ token, limit, whenEmpty = false }: { token: str
 export function SquareBingoEntry({ token, event }: { token: string | null; event: EventDetail }) {
   const [held, setHeld] = useState<{ text: string; won: boolean } | 'none' | null>(null);
   const { id, status, scheduledAt } = event;
-  const playable = event.sport === 'basketball' && event.homeGender !== 'womens' && event.awayGender !== 'womens';
+  const playable = event.sport === 'basketball' && (!!event.gameLabel || (event.homeGender !== 'womens' && event.awayGender !== 'womens'));
 
   useEffect(() => {
     if (!token || !playable) return;

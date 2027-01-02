@@ -109,7 +109,7 @@ export function GameCard({ game, now, href, playedOnly = false }: { game: CardGa
     <Link href={href ?? `/games/${encodeURIComponent(game.id)}`} className={`gcard${st.live ? ' gcard--live' : ''}`}>
       <span className="gcard-top">
         <span className={`gcard-when${st.live ? ' gcard-when--live' : ''}`}>{st.text}</span>
-        <span className="gcard-sport">{SPORT[game.sport] ?? 'Game'}</span>
+        <span className="gcard-sport">{game.gameLabel ? `${game.gameLabel.word} ` : ''}{SPORT[game.sport] ?? 'Game'}</span>
       </span>
       <span className={`gcard-team${awayWon ? ' gcard-team--won' : ''}`}>
         <span className="gcard-name">{awayName(game)}</span>

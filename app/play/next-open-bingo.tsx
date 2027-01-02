@@ -44,7 +44,7 @@ export function CardsClosedAtTip({ token, eventId }: { token: string | null; eve
       <span className="sqb-entry__sub">Cards closed at tip-off.</span>
       {next && (
         <span className="sqb-closed__next">
-          Cards are open for {teamLabel(next.awayInstitution, next.awayTeam) || 'Away team'} {next.neutralSite ? 'vs' : 'at'}{' '}
+          Cards are open for {next.gameLabel ? `${next.gameLabel.word}: ` : ''}{teamLabel(next.awayInstitution, next.awayTeam) || 'Away team'} {next.neutralSite ? 'vs' : 'at'}{' '}
           {teamLabel(next.homeInstitution, next.homeTeam) || 'Home team'}, {bingoWhen(next, now)}.{' '}
           <Link href={bingoCardHref(next.id, !!token)} className="pubhome-btn-primary sqb-entry__cta">Get my free card</Link>
         </span>

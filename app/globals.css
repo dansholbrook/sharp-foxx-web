@@ -27964,8 +27964,7 @@ button.brk-board__who span.brk-board__won { font-weight: 800; color: var(--sf-te
 .trk-do button { min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-transform: none; letter-spacing: 0; text-decoration: underline; cursor: pointer; }
 @media (max-width: 599px) { .trk-nums { grid-template-columns: repeat(6, 1fr); } .trk-nums > div { grid-column: span 2; } .trk-nums > div:nth-child(n + 4) { grid-column: span 3; } }
 
-/* ============================================================================
-   PRIVATE GAME PARTIES (2027-01-01): /p/<code>, /party, /party/<id>, its big
+/* =====================================================================   PRIVATE GAME PARTIES (2027-01-01): /p/<code>, /party, /party/<id>, its big
    screen (.ptv) and its printed sign (.psign). Behind GAME_PARTIES_ENABLED.
    ========================================================================== */
 .party-band { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px; border: 1px solid var(--sf-line); border-radius: var(--sf-radius-card); background: var(--sf-surface); }
@@ -28425,3 +28424,25 @@ a.chal-card:focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 
 .beta-links select { max-width: 100%; }
 .beta-chosen { color: var(--accent, #b45309); font-weight: 600; }
 @media (max-width: 599px) { .beta-find { display: flex; flex-direction: column; align-items: stretch; } .beta-find input { min-width: 0; } }
+=======
+/* ---- "Women's" / "Men's" and the day's two games (game-label.tsx, 2027-01-01) ------------------ */
+.gword { display: inline-block; flex: 0 0 auto; padding: 1px 7px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text); font-size: 0.78rem; font-weight: 700; line-height: 1.4; }
+.daygames { display: flex; gap: 8px; margin: 0 0 12px; }
+.daygames--one { align-items: center; color: var(--muted); font-size: 0.86rem; }
+.daygames__game { flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--panel); color: var(--text); text-decoration: none; font-size: 0.92rem; line-height: 1.25; }
+.daygames__game--here { border: 2px solid var(--accent); padding: 7px 9px; }
+.daygames__tag { color: var(--muted); font-size: 0.76rem; }
+a.daygames__game .daygames__tag { text-decoration: underline; text-underline-offset: 2px; }
+.daynext { margin: 0 0 14px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); text-align: center; }
+.daynext__lead { margin: 0 0 10px; color: var(--text); font-weight: 600; }
+.daynext__btn { display: inline-flex; }
+.htc-which { margin: 6px 0 4px; }
+.htc-which__word { margin: 0; color: var(--text); font-size: 34px; font-weight: 800; line-height: 1.1; }
+.htc-which__when { margin: 2px 0 6px; color: var(--muted); font-size: 18px; }
+.htc-which__other { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.htc-pick { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.htc-pick legend { margin-bottom: 8px; color: var(--text); font-size: 17px; font-weight: 700; }
+.htc-pick__one { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 1px solid var(--border-strong); border-radius: 10px; color: var(--text); font-size: 18px; font-weight: 700; letter-spacing: 0; text-transform: none; cursor: pointer; margin: 0; }
+.htc-pick__one input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; }
+.htc-pick__one--on { border: 2px solid var(--accent); }
+.htc-error a { color: inherit; text-decoration: underline; }
