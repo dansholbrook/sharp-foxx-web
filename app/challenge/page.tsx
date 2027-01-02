@@ -9,7 +9,7 @@ import { ChallengeMine, ChallengeRun, ChallengeTodayGame, etTime, getChallenge }
 import { useAuth } from '../auth-context';
 import { joinHref } from '../safe-next';
 import { ChallengeShell, Loading, useChallengeRead, whenWords } from './shell';
-import { addDays, dates, GAME, gameHref, monthDay, points, resultWords, weekday, whyWords, WIN_WORDS } from './words';
+import { addDays, dates, GAME, gameHref, monthDay, points, ONLY_HERE, resultWords, TITLE, weekday, whyWords, WIN_WORDS } from './words';
 
 export default function ChallengePage() {
   const { token } = useAuth();
@@ -17,10 +17,10 @@ export default function ChallengePage() {
   if (off) notFound();
   const me = data?.me ?? null;
   return (
-    <ChallengeShell title="My Challenge" when={data ? whenWords(data.run, data.next) : undefined}>
+    <ChallengeShell title={token ? 'My Challenge' : TITLE} when={data ? whenWords(data.run, data.next) : undefined}>
       {!data && <Loading failed={failed} again={again} />}
       {data && !token && <Visitor />}
-      {data && token && !data.run && <section className="surv-stand"><h2>Not started yet</h2><p>There’s nothing to sign up for. Play the free games once it starts and your points add up here.</p></section>}
+      {data && token && !data.run && <section className="surv-stand"><h2>Not started yet</h2><p>There’s nothing to sign up for. Play the free games once it starts and your Challenge points add up here. {ONLY_HERE}</p></section>}
       {data?.run && me && (
         <>
           <Total me={me} run={data.run} />
@@ -37,8 +37,13 @@ export default function ChallengePage() {
 function Visitor() {
   return (
     <section className="surv-stand">
-      <h2>Play free games, get points</h2>
-      <p>Play up to 3 different free games a day, for four weeks. Each one is a point, and you get more when you win.</p>
+      <h2>How it works</h2>
+      <ol className="chal-steps">
+        <li><span><b>Play</b> up to 3 different free games a day. Each one is 1 Challenge point.</span></li>
+        <li><span><b>Win</b> and you get 1 more, or 2 for a long shot in Call Your Shot.</span></li>
+        <li><span><b>Keep going</b> for four weeks. Your best 3 weeks make your score.</span></li>
+      </ol>
+      <p>{ONLY_HERE}</p>
       <p className="chal-join"><Link href={joinHref('/challenge')} className="pubhome-btn-primary-lg">Join free</Link></p>
     </section>
   );
@@ -48,11 +53,12 @@ function Total({ me, run }: { me: ChallengeMine; run: ChallengeRun }) {
   const place = me.place === null ? null : me.level > 1 ? `Tied for ${ordinal(me.place)}` : `${ordinal(me.place)} place`;
   return (
     <section className="chal-total" aria-label="My total">
-      <p className="chal-total__n"><b>{me.score}</b> {me.score === 1 ? 'point' : 'points'}</p>
+      <p className="chal-total__n"><b>{me.score}</b> Challenge {me.score === 1 ? 'point' : 'points'}</p>
       <p className="chal-total__more">
         {place && <><Link href="/challenge/standings" className="pubhome-inline-link">{place}</Link><br /></>}
         {me.wins} {me.wins === 1 ? 'win' : 'wins'}, {me.daysPlayed} {me.daysPlayed === 1 ? 'day' : 'days'} played
       </p>
+      <p className="surv-fine">{ONLY_HERE}</p>
       {me.whyNot ? <p className="surv-fine">{whyWords(me.whyNot)}</p>
         : place === null && me.score > 0 && run.state !== 'final' ? <p className="surv-fine">Your place shows within about 10 minutes.</p> : null}
     </section>

@@ -73,7 +73,7 @@ export default function ChallengeAdminPage() {
       {seen.length > 0 && <details><summary>Looked at ({seen.length})</summary>{seen.map((f) => <Flag key={f.accounts.map((a) => a.id).join()} f={f} busy={busy} act={act} />)}</details>}
 
       <h2>Can play, can’t win</h2>
-      <p className="muted">Staff and athlete accounts are left out on their own, and so are demo and test accounts. Mark founders, households, coaches and anyone else here.</p>
+      <p className="muted">Staff and athlete accounts are left out on their own, and so are demo and test accounts. Mark founders, households, coaches, second accounts and anyone outside the US here.</p>
       <NewMark busy={busy} onAdd={(email, reason) => act((t) => markChallengeAccount(t, { email, reason }))} />
       <ul className="trk-rows">
         {s.marked.map((m) => (
@@ -122,7 +122,7 @@ function Flag({ f, busy, act }: { f: ChallengeAdmin['flags'][number]; busy: bool
   );
 }
 function Account({ a, busy, act }: { a: ChallengeAccount; busy: boolean; act: (fn: (t: string) => Promise<unknown>) => Promise<boolean> }) {
-  const [reason, setReason] = useState<ChallengeMark>('household');
+  const [reason, setReason] = useState<ChallengeMark>('second_account');
   return (
     <li className="chal-admin__row">
       <p><b>{a.name}</b> <span className="muted">{a.email}</span><br /><span className="muted">{a.score === null ? 'Not playing' : `${a.score} points`}{a.place && `, place ${a.place}`}. Joined {day(a.joined)}{a.why && `. Can’t win: ${a.why === 'test' ? 'Test account' : MARK[a.why]}`}</span></p>

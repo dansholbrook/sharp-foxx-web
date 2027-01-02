@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { useCallback } from 'react';
 import { getChallenge } from '../../api';
 import { ChallengeShell, useChallengeRead, whenWords } from '../shell';
-import { CHECK_DAYS, PRIZES } from '../words';
+import { CHECK_DAYS, ONLY_HERE, PRIZES } from '../words';
 
 export default function ChallengeRulesPage() {
   const { data, off } = useChallengeRead(useCallback(() => getChallenge(null), []));
@@ -14,17 +14,18 @@ export default function ChallengeRulesPage() {
   return (
     <ChallengeShell title="Rules" when={data ? whenWords(data.run, data.next) : undefined}>
       <div className="surv-rules chal-rules">
-        <h2>Points for playing</h2>
+        <h2>Challenge points for playing</h2>
         <ul>
           <li>It’s free, and there’s no sign-up. Play while it’s on and you’re in.</li>
-          <li>Get 1 point for each different game you play in a day, up to 3. The first 3 you play are the ones that count.</li>
+          <li>Get 1 Challenge point for each different game you play in a day, up to 3. The first 3 you play are the ones that count.</li>
           <li>Four games count: Bingo, Pick’em, Beat the Oracle and Call Your Shot. Bingo is one game, whatever the sport.</li>
+          <li>{ONLY_HERE} They aren’t the points you spend on SharpFoxx.</li>
           <li>If only 2 of them are open that day, the most is 2.</li>
           <li>Only your first try at each game counts that day.</li>
           <li>Nightly Draw and games that cost points don’t count.</li>
           <li>A contest that runs longer than a day is 1 point on the day you enter, with no points for winning.</li>
         </ul>
-        <h2>Points for winning</h2>
+        <h2>Challenge points for winning</h2>
         <ul>
           <li><b>Bingo:</b> a winning pattern on your first card of the day, 1 point.</li>
           <li><b>Pick’em:</b> at least 4 of your first 5 picks right, 1 point. Picks you save together go in the order they’re listed.</li>
@@ -47,13 +48,14 @@ export default function ChallengeRulesPage() {
         </ul>
         <h2>Who can win</h2>
         <ul>
-          <li>Anyone 18 or older can play.</li>
+          <li>Only US residents 18 or older can win.</li>
+          <li>It’s one entry per person. A second account means no prize.</li>
           <li>SharpFoxx staff, founders, the people who live with them, players and coaches can play and earn the badge, but can’t win.</li>
         </ul>
         <h2>The badge</h2>
         <p>Play 5 days a week in at least 3 weeks and you get the Founding Fan Challenge badge beside your name.</p>
         <h2>Prizes</h2>
-        <p>{PRIZES} Points have no cash value.</p>
+        <p>{PRIZES} Challenge points have no cash value.</p>
       </div>
     </ChallengeShell>
   );

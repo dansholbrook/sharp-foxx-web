@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import type { ChallengeRun } from '../api';
+import { useAuth } from '../auth-context';
 import { fanError } from '../fan-error';
 import { ChallengeDevice } from './challenge-card';
 import { addDays, CHECK_DAYS, dates, monthDay, PRIZES, TITLE } from './words';
@@ -20,17 +21,17 @@ export function whenWords(run: ChallengeRun | null, next: ChallengeRun | null): 
 }
 
 export function ChallengeShell({ title, when, children }: { title: string; when?: string; children: ReactNode }) {
-  const pathname = usePathname();
+  const pathname = usePathname(); const { token } = useAuth();
   return (
     <div className="pubhome play surv chal">
       <main className="pubhome-main">
         <header className="play-head">
-          <p className="chal-over">{TITLE}</p>
+          {title !== TITLE && <p className="chal-over">{TITLE}</p>}
           <h1 className="play-title">{title}</h1>
           {when && <p className="pubhome-hero-sub">{when}</p>}
         </header>
         <nav className="chal-tabs" aria-label={TITLE}>
-          {TABS.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>{label}</Link>)}
+          {TABS.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>{href === '/challenge' && !token ? 'How it works' : label}</Link>)}
         </nav>
         {children}
         {pathname !== '/challenge/rules' && <p className="surv-fine chal-prizes">{PRIZES}</p>}

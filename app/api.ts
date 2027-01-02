@@ -11228,7 +11228,7 @@ export const getMyInvite = (token: string): Promise<MyInvite | null> =>
 export interface ChallengePromo { state: 'before' | 'on'; startsOn: string; endsOn: string; week: number | null }
 export interface ChallengeRun { id: string; startsOn: string; endsOn: string; state: 'before' | 'on' | 'checking' | 'final'; week: number | null; refreshedAt: string | null }
 export type ChallengeGameKey = 'bingo' | 'pickem' | 'oracle' | 'shot';
-export type ChallengeMark = 'staff' | 'founder' | 'household' | 'player' | 'coach';
+export type ChallengeMark = 'staff' | 'founder' | 'household' | 'player' | 'coach' | 'second_account' | 'not_us_resident';
 export interface ChallengeTodayGame {
   game: ChallengeGameKey; status: 'played' | 'open' | 'later' | 'closed' | 'full'; opensAt: string | null;
   counted: boolean; play: number; win: 'pending' | 'won' | 'lost' | 'off' | 'none' | null; worth: number | null; won: number;

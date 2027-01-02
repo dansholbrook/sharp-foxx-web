@@ -10,12 +10,12 @@ import { deviceId } from '../device-id';
 import { monthDay, TITLE } from './words';
 
 export function ChallengeCard({ promo }: { promo: ChallengePromo }) {
-  const on = promo.state === 'on';
+  const { token } = useAuth(); const on = promo.state === 'on';
   return (
     <>
       <Link href={on ? '/challenge' : '/challenge/rules'} className="chal-card">
-        <span><b>{TITLE}</b><span>{on ? `Week ${promo.week} of 4. Play up to 3 free games a day for points.` : `Starts Monday, ${monthDay(promo.startsOn)}. Four weeks of free games.`}</span></span>
-        <span className="chal-card__go">{on ? 'My Challenge' : 'See the rules'} <span aria-hidden="true">→</span></span>
+        <span><b>{TITLE}</b><span>{on ? `Week ${promo.week} of 4. Play up to 3 free games a day for Challenge points.` : `Starts Monday, ${monthDay(promo.startsOn)}. Four weeks of free games.`}</span></span>
+        <span className="chal-card__go">{!on ? 'See the rules' : token ? 'My Challenge' : 'How it works'} <span aria-hidden="true">→</span></span>
       </Link>
       <ChallengeDevice />
     </>
