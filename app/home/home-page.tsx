@@ -45,12 +45,13 @@
 import { StatsNewsList } from '../stats/news-list';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BingoFeedItem, EventListItem, etTime, OpenToday, SQUARE_BINGO_PATTERN_LABELS, startLabel, teamLabel } from '../api';
+import { BingoFeedItem, EventListItem, etTime, OpenToday, SQUARE_BINGO_PATTERN_LABELS, startLabel, teamLabel, ChallengePromo } from '../api';
 import { useAuth } from '../auth-context';
 import { getMyGames, getWeeklySurvivor, MyGames, WeeklySurvivor } from '../api';
 import { GameCardGrid } from '../game-card';
 import { MyGamesSections } from '../my-games-sections';
 import { MySurvivor } from '../survivor/my-survivor';
+import { ChallengeCard } from '../challenge/challenge-card';
 import { MyPlayoffBracket, useMyPlayoffBracket } from '../bracket/bracket-promo';
 import { useShotRefresh } from '../shot/use-shot-refresh';
 import { SchoolFinder } from './school-finder';
@@ -370,7 +371,7 @@ function Footer() {
 // MY GAMES, at the top of home for a signed-in fan (2026-12-29): live and coming-up games
 // they are in (or, when none, the last few finished), as game cards; three suggested
 // games when they are in none. One read (GET /events/mine).
-export function MyGamesBand({ token, now, survivorOn, bracketOn }: { token: string; now: Date; survivorOn: boolean; bracketOn: boolean }) {
+export function MyGamesBand({ token, now, survivorOn, bracketOn, challenge }: { token: string; now: Date; survivorOn: boolean; bracketOn: boolean; challenge?: ChallengePromo | null }) {
   const [data, setData] = useState<MyGames | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -397,6 +398,7 @@ export function MyGamesBand({ token, now, survivorOn, bracketOn }: { token: stri
         <h2 id="home-mine" className="pubhome-section-title">My games</h2>
         <Link href="/games/mine" className="pubhome-section-link">All my games <span aria-hidden="true">→</span></Link>
       </div>
+      {challenge && <ChallengeCard promo={challenge} />}
       {!data ? <p className="pubhome-muted" aria-live="polite">Loading your games…</p> : <>{bracket && <MyPlayoffBracket b={bracket} />}{mine && <MySurvivor view={mine} />}<MyGamesSections data={data} now={now} max={4} compact inSurvivor={!!mine || inBracket} /></>}
     </section>
   );
@@ -414,7 +416,7 @@ export function HomePage() {
   return (
     <div className="pubhome">
       <main className="pubhome-main">
-        {token && <MyGamesBand token={token} now={now} survivorOn={open.state === 'ok' && !!open.value?.survivor} bracketOn={open.state === 'ok' && !!open.value?.playoffBracket} />}
+        {token && <MyGamesBand token={token} now={now} survivorOn={open.state === 'ok' && !!open.value?.survivor} bracketOn={open.state === 'ok' && !!open.value?.playoffBracket} challenge={open.state === 'ok' ? open.value?.challenge : null} />}
         <Hero day={bingo.state === 'ok' ? bingo.value : null} now={now} signedIn={signedIn}
           newFanPoints={open.state === 'ok' ? open.value.newFanPoints ?? null : null} />
         <FeaturedShot promo={open.state === 'ok' ? open.value.callYourShot : null} />

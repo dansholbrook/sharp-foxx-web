@@ -60,7 +60,9 @@ import {
   getSquareBingoPoints,
   getSquareBingoResolution,
   getSquareBingoLive,
+  squareBingoPatternsKnown,
   squareBingoPoints,
+  squareBingoWins,
   squareBingoFourCorners,
   hasKickedOff,
   issueSquareBingoCard,
@@ -83,6 +85,7 @@ import { fanError } from '../../../fan-error';
 import { liveBand } from '../../../square-bingo-live';
 import { Dealt } from './dealt';
 import { NextCard } from './next-card';
+import { InviteOffer } from '../../../invite';
 
 // The library version whose words say what they grade ("7 or fewer", "(a tie counts)").
 // A card dealt under an earlier version keeps its old words ("fewer than 7") for good:
@@ -502,6 +505,9 @@ export default function SquareBingoPage() {
             </div>
           )}
           {phase === 'final' && resolution && <SquareWins card={card} resolution={resolution} />}
+          {(points?.state === 'paid' || (phase === 'final' && resolution && squareBingoPatternsKnown(card) && squareBingoWins(card, resolution).length > 0)) && (
+            <InviteOffer token={token} after="bingo" />
+          )}
           {phase === 'final' && resolution && (
             <p className="sqb-band sqb-band--final">
               {resolution.hits} hit · {resolution.misses} missed

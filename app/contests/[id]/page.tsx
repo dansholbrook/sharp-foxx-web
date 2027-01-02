@@ -57,6 +57,7 @@ import {
   startLabel,
 } from '../../api';
 import { fanError } from '../../fan-error';
+import { BadgeMarks } from '../../badges';
 
 // Poll cadence while a contest is LIVE — the scorecard's scores and the board's
 // standings both move courtside, so a gentle refresh keeps them honest without a
@@ -1026,6 +1027,7 @@ function LeaderboardRow({
         <button type="button" className="fancard-open" aria-haspopup="dialog" onClick={onOpen}>
           {row.display_name ?? 'You'}
         </button>
+        <BadgeMarks badges={row.badges} />
         {me && <span className="points-lb__you">You</span>}
       </span>
       <span className="points-lb__score">

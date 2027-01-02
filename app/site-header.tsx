@@ -246,7 +246,7 @@ export function SiteHeader() {
               Apply to join
             </Link></NotForParty>
           </div>
-        ) : (
+        ) : !(pathname === '/join' && token) && (   // a member there is told so (join/page.tsx)
           <EntryLink to="login" className="link-btn">
             Sign in
           </EntryLink>

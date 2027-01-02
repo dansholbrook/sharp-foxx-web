@@ -10,6 +10,7 @@
 //
 // JOINING IS THE FIRST PICK: a fan who is not in yet chooses a team, and one button joins
 // and picks. Signed out, the same button goes to sign-up and comes back here.
+import { BadgeMarks } from '../badges';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -258,7 +259,7 @@ function StillIn({ run }: { run: WeeklyRun }) {
       <ul className="surv-rows">
         {rows.map((f, i) => (
           <li key={i}>
-            <span><b>{f.name}{f.me ? ' (you)' : ''}</b></span>
+            <span><b>{f.name}{f.me ? ' (you)' : ''}<BadgeMarks badges={f.badges} /></b></span>
             {!over && <span className="surv-mark">{f.team ?? (f.picked ? 'Pick is in' : 'No pick yet')}</span>}
           </li>
         ))}

@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { etDateTime, getNflBracket, getNflBracketStandings, type NflBracket, type NflBracketStandings } from '../api';
 import { placeWord } from '../bracket/award-words';
 import { lookAgainMs, standingsTime } from '../bracket/standings-time';
+import { BadgeMarks } from '../badges';
 
 const REFRESH_MS = 60_000;
 export const num = (n: number) => n.toLocaleString('en-US');
@@ -78,7 +79,7 @@ function One({ b, s }: { b: NflBracket; s: NflBracketStandings }) {
       ) : s.updatedAt === null ? <p>{standingsTime(s)}</p> : s.rows.length === 0 ? <p>Nobody here made one.</p> : (
         <>
           <ul className="surv-rows">{s.rows.map((r) => (
-            <li key={r.entryId}><span><b><span className="party-place">{placeWord(r)}</span>{r.displayName}{r.isMe && ' (you)'}</b><span>Big Game: {champ(r.champion)}{r.won ? ` · won ${num(r.won)} points` : ''}</span></span>
+            <li key={r.entryId}><span><b><span className="party-place">{placeWord(r)}</span>{r.displayName}{r.isMe && ' (you)'}<BadgeMarks badges={r.badges} /></b><span>Big Game: {champ(r.champion)}{r.won ? ` · won ${num(r.won)} points` : ''}</span></span>
               <span className="surv-mark"><small>Score </small>{num(r.score)}</span></li>))}</ul>
           <p className="surv-fine">{bracketsWord(s.entries)} in this party. <Link href="/bracket">Everyone&rsquo;s standings</Link>{standingsTime(s) && <><br />{standingsTime(s)}</>}</p>
         </>

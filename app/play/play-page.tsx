@@ -50,6 +50,7 @@ import { TodayChecklist, useTodayChecklist } from './today-checklist';
 import { ShotCard } from './shot-card';
 import { PartyBand } from '../party/party-band';
 import { SurvivorCard } from '../survivor/survivor-card';
+import { ChallengeCard } from '../challenge/challenge-card';
 import { PlayoffBracketCard } from '../bracket/bracket-promo';
 import { sixTiles } from './six-games';
 import { COMING, ComingArt, ComingNextGrid } from './coming-next';
@@ -266,6 +267,7 @@ export function PlayPage() {
             Start with bingo. It&rsquo;s free. New fans get 1,000 points for the games that cost points. Points have no cash value. 18 or older.
           </p>
         </header>
+        {flags?.challenge && <ChallengeCard promo={flags.challenge} />}
         <TodayChecklist list={checklist} open={flags} bingoNext={nextBingoGame(day)?.id ?? null} />
         {/* PLAY NOW (2026-12-30): the six games that run themselves, open ones first.
             Bingo's big card leads while it has games; with none it follows the others. */}

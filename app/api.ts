@@ -1221,6 +1221,8 @@ export interface SignupInput {
   referralCode?: string;
   // The first tracked code this browser used (track.ts).
   sourceCode?: string;
+  // The member's invite link this browser opened (track.ts).
+  inviteCode?: string;
   // The home page button that led here (home/new/links.ts). The API drops one it doesn't know.
   signupButton?: string;
   // The 18+ gate at the door: the AgeGateField's answer. REQUIRED -- the
@@ -4208,6 +4210,7 @@ export interface MyPicksReport {
 
 // GET /leaderboards/points. `pending` is event-scope only ("N picks still live").
 export interface LeaderboardEntry {
+  badges?: string[];   // drawn by badges.tsx
   userId: string;
   displayName: string | null;
   score: number;
@@ -4247,6 +4250,7 @@ export interface PointsLeaderboard {
 //   • No pick log. This read is counts, never rows; the pick-by-pick history is
 //     caller-only and lives on /picks.
 export interface FanPointsSummary {
+  badges?: string[];   // drawn by badges.tsx
   userId: string;
   displayName: string;
   // Same basis as the global board (lifetime_earned), so the two never disagree.
@@ -4849,6 +4853,7 @@ export interface ContestDetail extends Contest {
 // is `numeric` -> a string; rank() shares a number across ties; seq is the
 // stable row_number used for the top-50 cut.
 export interface ContestLeaderboardRow {
+  badges?: string[];   // drawn by badges.tsx
   user_id: string;
   display_name: string | null;
   score: string;
@@ -5578,7 +5583,7 @@ export interface WeeklyRun {
   me: WeeklyMe | null; games: WeeklyGame[];
   lastWeek: { week: number; through: number; out: number; noPick: number;
     picks: { team: string; outcome: SurvivorOutcome; fans: number; teamScore: number | null; opponentScore: number | null; opponent: string | null }[] } | null;
-  fans: { name: string; me: boolean; picked: boolean; team: string | null }[];
+  fans: { name: string; me: boolean; picked: boolean; team: string | null; badges?: string[] }[];
 }
 export interface WeeklySurvivor {
   rules: { points: number; firstWinWeek: number; minWeeksLeft: number; payAfterHours: number; firstStart: string; seasonEnd: string };
@@ -5625,7 +5630,7 @@ export interface PlayoffBracketPromo {
   contestId: string; kind: 'main' | 'second'; title: string; closesAt: string | null; entries: number; games: number; awards: NflBracketAwards;
 }
 export interface NflBracketRow {
-  place: number; tied: boolean; entryId: string; displayName: string; score: number; maxPoints: number; champion: string | null;
+  place: number; tied: boolean; entryId: string; displayName: string; badges?: string[]; score: number; maxPoints: number; champion: string | null;
   bigGameTotal: number | null; won: number | null; isMe: boolean; canStillWin: boolean;
 }
 export interface NflBracketStandings {
@@ -5683,7 +5688,7 @@ export interface PartyWinner {
   key: PartyWinnerKey; label: string; state: 'upcoming' | 'unofficial' | 'waiting' | 'official'; score: { home: number; away: number } | null;
   boards: { board: number; cell: number; member: number | null; why: 'removed' | 'nobody' | null }[];
 }
-export interface PartyGuest { no: number; name: string; host: boolean; late: boolean; squares: number; wins: number; card: 'none' | 'in' | 'checking' | 'done'; filled: number | null; bingo: boolean; lit: number | null }   // filled, bingo and lit are so far while bingoLive is set
+export interface PartyGuest { no: number; name: string; badges?: string[]; host: boolean; late: boolean; squares: number; wins: number; card: 'none' | 'in' | 'checking' | 'done'; filled: number | null; bingo: boolean; lit: number | null }   // filled, bingo and lit are so far while bingoLive is set
 // cells: 100, row by row; a guest's number, 0 for a removed guest, null for an open square. Rows are the home team.
 export interface PartyBoard { no: number; homeDigits: number[] | null; awayDigits: number[] | null; cells: (number | null)[]; dealt: number[]; open: number }
 export interface Party {
@@ -5828,6 +5833,7 @@ export interface BracketSlotView {
 // board opens a FanCard to resolve the rest. Typed optional so that adding the
 // join on the backend lights up the names here with no frontend change.
 export interface BracketStandingsRow {
+  badges?: string[];   // drawn by badges.tsx
   entryId: string;
   userId: string;
   score: string;
@@ -6616,6 +6622,7 @@ export interface OracleLeaderboards {
       rank: number;
       userId: string;
       displayName: string;
+      badges?: string[];
       points: number;
       picks: number;
     }>;
@@ -6626,6 +6633,7 @@ export interface OracleLeaderboards {
       rank: number;
       userId: string;
       displayName: string;
+      badges?: string[];
       fadeWins: number;
       hasBadge: boolean;
     }>;
@@ -7010,6 +7018,7 @@ export interface TrailLeaderboards {
       rank: number;
       userId: string;
       displayName: string;
+      badges?: string[];
       pennants: number;
       plays: number;
     }>;
@@ -7023,6 +7032,7 @@ export interface TrailLeaderboards {
       rank: number;
       userId: string;
       displayName: string;
+      badges?: string[];
       position: number;
       pennants: number;
     }>;
@@ -9590,6 +9600,7 @@ export interface ClashContribution {
 }
 
 export interface ClashContributor {
+  badges?: string[];   // drawn by badges.tsx
   userId: string;
   displayName: string;
   points: string;
@@ -10301,6 +10312,7 @@ export interface JoinStartInput {
   marketingConsent: boolean;
   deviceId?: string;
   sourceCode?: string;
+  inviteCode?: string;
 }
 export type JoinStartResult =
   | (LoginResponse & { status: 'joined'; needsCode: false; emailVerified: false; eventId: string; codeSent: boolean })
@@ -10496,6 +10508,8 @@ export interface OpenToday {
   survivor?: SurvivorPromo | null;
   // The Playoff Bracket Challenge (2027-01-01): ONLY while a bracket takes picks. Absent otherwise.
   playoffBracket?: PlayoffBracketPromo | null;
+  // The Founding Fan Challenge (API 2027-01-01): null while its switch is off, or nothing is on or coming.
+  challenge?: ChallengePromo | null;
 }
 // 'hidden' is a fault (the game exists but can't work right now): show nothing for it.
 // nextOpensAt is null when the code doesn't know: say "Check back soon".
@@ -10595,6 +10609,10 @@ export async function getOpenToday(fresh = false): Promise<OpenTodayResult> {
           || !isNum(p.entries) || !isNum(p.games) || !isIsoOrNull(p.closesAt ?? null)) return null;
         return { contestId: p.contestId, kind: p.kind, title: p.title, closesAt: p.closesAt ?? null, entries: p.entries, games: p.games,
           awards: { places: (Array.isArray(a?.places) ? a.places : []).filter(isNum), topPercent: amount(a?.topPercent), topPoints: amount(a?.topPoints), bestPoints: amount(a?.bestPoints), payScore: a?.payScore === true } };
+      })(),
+      challenge: (() => {
+        const c = b.challenge as ChallengePromo | null | undefined;
+        return c && (c.state === 'before' || c.state === 'on') && typeof c.startsOn === 'string' && typeof c.endsOn === 'string' ? { state: c.state, startsOn: c.startsOn, endsOn: c.endsOn, week: numOrNull(c.week) } : null;
       })(),
       squareBingo: (() => {
         const sb = b.squareBingo as { winPoints?: unknown; dailyPaidCards?: unknown } | null;
@@ -11137,7 +11155,7 @@ export interface FeaturedShot {
 export interface ShotPromo { aDay: number; open: number; shots: FeaturedShot[]; pending?: boolean }
 // The day's public board (shot-page.service.ts `today`): only lists with three fans or more.
 export interface TodayShot {
-  code: string; by: string; name: string; words: string; opponent: string; home: boolean; at: string; points: number; state: ShotState; value: number | null; phase?: ShotPhase; unofficial?: number | null; noWays: number;
+  code: string; by: string; badges?: string[]; name: string; words: string; opponent: string; home: boolean; at: string; points: number; state: ShotState; value: number | null; phase?: ShotPhase; unofficial?: number | null; noWays: number;
   colors: { primary: string | null; secondary: string | null };
 }
 export interface ShotsToday { day: string; lists: { key: 'called' | 'hits' | 'doubted'; rows: TodayShot[] }[] }
@@ -11157,10 +11175,10 @@ export const callShot = (token: string, shot: { eventId: string; who: string; st
 // ---- Tracked links (API 2027-01-01, behind TRACKING_ENABLED) ---------------------------
 // Mirrors tracking.service.ts. Off: every route is a 404, except a visit and "seen", which
 // answer and count nothing.
-export const TRACKING_TYPES = ['founder', 'rep', 'school', 'sponsor', 'campaign', 'game', 'party'] as const;
+export const TRACKING_TYPES = ['founder', 'rep', 'school', 'sponsor', 'campaign', 'game', 'party', 'invite'] as const;
 export type TrackingType = (typeof TRACKING_TYPES)[number];
 // Runs on the web server, for /t/<code>. null: no such code, switched off, or the API is down.
-export async function resolveTrackedCode(code: string): Promise<{ code: string; path: string; counts: boolean } | null> {
+export async function resolveTrackedCode(code: string): Promise<{ code: string; path: string; counts: boolean; invite?: true } | null> {
   try {
     const res = await fetch(`${BASE}/track/codes/${encodeURIComponent(code)}`, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
     return res.ok ? await res.json() : null;
@@ -11221,3 +11239,52 @@ export interface SiteMessage {
 export const getSiteMessages = (token: string, q: { kind?: string; suspect?: boolean; before?: string }) =>
   authGet<{ items: SiteMessage[]; more: boolean; unread: number; suspect: number }>(`/site-messages${qs({ kind: q.kind, suspect: q.suspect ? 'true' : undefined, before: q.before })}`, token);
 export const markSiteMessage = (token: string, id: string, read: boolean) => authPost<{ read: boolean }>(`/site-messages/${id}/read`, token, { read });
+
+// ---- Badges, and invite a friend (API 2027-01-01, behind FOUNDING_FANS_ENABLED) ---------
+// Mirrors badges.module.ts and founding.service.ts. `friends` is a number, never who.
+export const getMyBadges = (token: string) => authGet<{ badges: string[] }>('/me/badges', token).then((r) => r.badges);
+export interface MyInvite { path: string; url: string | null; qr: { size: number; path: string } | null; friends: number }
+// null while it is off (404).
+export const getMyInvite = (token: string): Promise<MyInvite | null> =>
+  authGet<{ invite: MyInvite | null }>('/founding/me', token).then((r) => r.invite, (e) => { if (String((e as Error)?.message).startsWith('404')) return null; throw e; });
+
+// ---- The Founding Fan Challenge (API challenge.service.ts, behind FOUNDING_FAN_CHALLENGE_ENABLED; off: 404) ----
+export interface ChallengePromo { state: 'before' | 'on'; startsOn: string; endsOn: string; week: number | null }
+export interface ChallengeRun { id: string; startsOn: string; endsOn: string; state: 'before' | 'on' | 'checking' | 'final'; week: number | null; refreshedAt: string | null }
+export type ChallengeGameKey = 'bingo' | 'pickem' | 'oracle' | 'shot';
+export type ChallengeMark = 'staff' | 'founder' | 'household' | 'player' | 'coach' | 'second_account' | 'not_us_resident';
+export interface ChallengeTodayGame {
+  game: ChallengeGameKey; status: 'played' | 'open' | 'later' | 'closed' | 'full'; opensAt: string | null;
+  counted: boolean; play: number; win: 'pending' | 'won' | 'lost' | 'off' | 'none' | null; worth: number | null; won: number;
+  eventId: string | null; contestId: string | null; percent: number | null; right: number | null;
+}
+export interface ChallengeWeek {
+  n: number; startsOn: string; endsOn: string; points: number; daysPlayed: number; counted: boolean;
+  days: { date: string; points: number; counted: boolean; waiting: number }[];      // only days played
+}
+export interface ChallengeMine {
+  score: number; wins: number; daysPlayed: number; place: number | null; level: number; canWin: boolean; whyNot: ChallengeMark | 'test' | null;
+  hasBadge: boolean; badgeWeeks: number;
+  today: { date: string; limit: number; points: number; counts: boolean; games: ChallengeTodayGame[] } | null;
+  weeks: ChallengeWeek[];
+}
+export interface ChallengeView { run: ChallengeRun | null; next: ChallengeRun | null; me: ChallengeMine | null }
+export interface ChallengeRow { name: string; score: number; wins: number; daysPlayed: number; place: number; me: boolean; badges?: string[] }
+export interface ChallengeStandings { run: ChallengeRun | null; next: ChallengeRun | null; rows: ChallengeRow[]; more: boolean; me: ChallengeRow | null }
+export interface ChallengeAccount { id: string; name: string; email: string; joined: string; score: number | null; why: ChallengeMark | 'test' | null; place: number | null }
+export interface ChallengeAdmin {
+  today: string; run: ChallengeRun | null; runs: ChallengeRun[];
+  top: { id: string; name: string; email: string; joined: string; score: number; wins: number; daysPlayed: number; reachedAt: string | null; place: number; flagged: boolean }[];
+  marked: { id: string; name: string; email: string; reason: ChallengeMark; by: string | null; at: string; score: number | null }[];
+  flags: { devices: number; lastSeen: string; reviewed: boolean; accounts: ChallengeAccount[] }[];
+  job: { enabled: boolean; reason: string; lastFinishedAt: string | null; lastError: string | null };
+}
+export const getChallenge = (token: string | null) => authGet<ChallengeView>('/challenge', token);
+export const getChallengeStandings = (token: string | null) => authGet<ChallengeStandings>('/challenge/standings', token);
+export const sendChallengeDevice = (token: string, deviceId: string) => authPost<{ ok: true }>('/challenge/device', token, { deviceId });
+export const getChallengeAdmin = (token: string) => authGet<ChallengeAdmin>('/challenge/admin', token);
+export const addChallengeRun = (token: string, startsOn: string) => authPost<{ id: string }>('/challenge/admin/runs', token, { startsOn });
+export const removeChallengeRun = (token: string, id: string) => authDelete(`/challenge/admin/runs/${id}`, token);
+export const markChallengeAccount = (token: string, input: { email: string; reason: ChallengeMark } | { userId: string; reason: ChallengeMark }) => authPost<{ name: string }>('/challenge/admin/marks', token, input);
+export const unmarkChallengeAccount = (token: string, userId: string) => authDelete(`/challenge/admin/marks/${userId}`, token);
+export const reviewChallengeFlag = (token: string, userIds: string[]) => authPost<{ devices: number }>('/challenge/admin/flags/reviewed', token, { userIds });

@@ -17,7 +17,7 @@
 //                     address owns it), deals the card and goes to it. Resend with
 //                     the cooldown counted down; the 429 and wrong-code messages are
 //                     the API's own (which limit, how many tries left).
-//   SIGNED IN      -> just "Get my card".
+//   SIGNED IN      -> just "Get my card", and a way to sign out on a shared phone.
 //
 // mode 'signup' (the second half has started, or the game has no halftime card): the
 // same door, the same account, NO card -- there is none to deal. After it: "you're
@@ -25,6 +25,7 @@
 // ============================================================================
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AgeAttestationRequiredError, AgeAttestationTerms, AgeGateAnswer, attestAge, CodeInvalidError, CodeRateLimitedError,
@@ -33,15 +34,16 @@ import {
 import { useAuth } from '../../auth-context';
 import { AgeGateField } from '../../age-gate-field';
 import { deviceId } from '../../device-id';
-import { sourceCode } from '../../track';
+import { inviteCode, sourceCode } from '../../track';
 import { fanError } from '../../fan-error';
+import { NotYou } from '../../not-you';
 
 export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
   joinCode: string; eventId: string; ageGate: AgeAttestationTerms; terms: { version: string; path: string };
   mode?: 'card' | 'signup';
 }) {
   const router = useRouter();
-  const { token, setSession } = useAuth();
+  const { token, user, setSession } = useAuth();
   const [email, setEmail] = useState('');
   const [gateTerms, setGateTerms] = useState(ageGate);
   const [answer, setAnswer] = useState<AgeGateAnswer | null>(null);
@@ -60,21 +62,37 @@ export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
     router.push(cardPath);
   }
 
+  if (mode === 'signup' && token && !signedUp && !busy && !codeSentTo) {
+    return (
+      <>
+        <p className="jl-note">Cards for this game are closed.</p>
+        <p className="jl-done">You&rsquo;re already a member, signed in as {user?.displayName}. Scan the sign at your next game for a card.</p>
+        <Link className="jl-action" href="/games/mine">Go to your games</Link>
+        <NotYou name={false} />
+      </>
+    );
+  }
+
   if (mode === 'signup' && (signedUp || token)) {
     return <p className="jl-done" role="status">You&rsquo;re signed up. Scan the sign at your next game for a card.</p>;
   }
 
   if (token) {
     return (
-      <button type="button" className="jl-action" disabled={busy} onClick={async () => { setBusy(true); await dealAndGo(token); }}>
-        {busy ? 'Getting your card…' : 'Get my card'}
-      </button>
+      <>
+        <button type="button" className="jl-action" disabled={busy} onClick={async () => { setBusy(true); await dealAndGo(token); }}>
+          {busy ? 'Getting your card…' : 'Get my card'}
+        </button>
+        {!busy && !codeSentTo && <NotYou />}
+      </>
     );
   }
 
+  const closed = mode === 'signup' && <p className="jl-note">Cards for this game are closed. Sign up now and you&rsquo;ll be ready at the next game.</p>;
+
   if (codeSentTo) {
     return (
-      <CodeBox
+      <>{closed}<CodeBox
         email={codeSentTo} joinCode={joinCode}
         onSignedIn={async (res) => {
           // An older account that never attested: the fan ticked the age box on THIS
@@ -88,7 +106,7 @@ export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
           setSession(res);
           await dealAndGo(res.accessToken);
         }}
-      />
+      /></>
     );
   }
 
@@ -102,7 +120,7 @@ export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
     try {
       const res = await startJoin({
         joinCode, email: email.trim(), ageGate: answer, termsAccepted: true, termsVersion: terms.version,
-        marketingConsent: marketing, deviceId: deviceId(), sourceCode: sourceCode(),
+        marketingConsent: marketing, deviceId: deviceId(), sourceCode: sourceCode(), inviteCode: inviteCode(),
       });
       if (res.status === 'joined') {
         setSession(res);
@@ -123,7 +141,7 @@ export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
   }
 
   return (
-    <form className="jl-form" onSubmit={submit} noValidate>
+    <>{closed}<form className="jl-form" onSubmit={submit} noValidate>
       <label className="jl-field">
         <span className="jl-label">Email</span>
         <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={busy} required />
@@ -141,7 +159,7 @@ export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
         {mode === 'signup' ? (busy ? 'Signing you up…' : 'Sign up') : (busy ? 'Getting your card…' : 'Get my card')}
       </button>
       {error && <p className="jl-error" role="alert">{fanError(error)}</p>}
-    </form>
+    </form></>
   );
 }
 

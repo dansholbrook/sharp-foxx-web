@@ -51,6 +51,7 @@ import {
   otherClashSides,
   points,
 } from '../../api';
+import { BadgeMarks } from '../../badges';
 
 // ---------------------------------------------------------------------------
 // THE CREST — the one bounded home of a bureau's own colour.
@@ -335,7 +336,7 @@ function EngineRoom({
             >
               <span className="clash-engine__rank">{i + 1}</span>
               <span className="clash-engine__who">
-                {c.userId === meId ? 'You' : c.displayName}
+                {c.userId === meId ? 'You' : c.displayName}<BadgeMarks badges={c.badges} />
               </span>
               <span className="clash-engine__pts">
                 {points(Number(c.points))}

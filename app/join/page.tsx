@@ -14,6 +14,7 @@
 
 import { leaveEntryPage } from '../nav-trail';
 import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   signup,
@@ -25,10 +26,11 @@ import {
   AgeGateAnswer,
   SignupClosedError,
 } from '../api';
-import { sourceCode } from '../track';
+import { inviteCode, sourceCode } from '../track';
 import { useSignupEnabled } from '../signup-status';
 import { AgeGateField } from '../age-gate-field';
 import { useAuth } from '../auth-context';
+import { NotYou } from '../not-you';
 import { safeNext } from '../safe-next';
 import { EntryLink } from '../sign-in-link';
 import { fanError } from '../fan-error';
@@ -146,6 +148,7 @@ function JoinForm() {
     };
     if (effectiveCode) input.referralCode = effectiveCode;
     input.sourceCode = sourceCode();
+    input.inviteCode = inviteCode();
     input.signupButton = params.get('from') ?? undefined;   // a home page button (home/new/links.ts)
 
     setSubmitting(true);
@@ -412,10 +415,33 @@ const JOIN_LOADING = (
   </main>
 );
 
+// A MEMBER WHO IS ALREADY SIGNED IN, from any link that opens this page (a friend's invite, a
+// founder's or a rep's code, a flyer): no form, which would only make them a second account.
+// With ?next= the button goes where that link was taking them.
+function AlreadyMember({ name }: { name: string }) {
+  const next = safeNext(useSearchParams().get('next')); const { guest, host } = partyErrand(next);
+  const to = next && !/^\/(join|$)/.test(next) ? next : null;
+  return (
+    <main className="apply-page join-page">
+      <div className="masthead">
+        <h1 className="masthead-title">You’re already a member</h1>
+        <p className="masthead-standfirst">Signed in as {name}.</p>
+      </div>
+      <Link href={to ?? '/games/mine'} className="btn-inline apply-confirm__cta">
+        {!to ? 'Go to your games' : guest ? 'Go to the party' : host ? 'Host a party' : 'Continue'}
+      </Link>
+      <NotYou name={false} />
+    </main>
+  );
+}
+
 // Asks GET /auth/signup-status first. Unknown and failed both read as closed
 // (signup-status.ts) -- the form appears only on a yes.
 function JoinGate() {
   const open = useSignupEnabled();
+  // Signed in when the page opened. Someone who signs up here is on their way out already.
+  const { user } = useAuth(); const [came] = useState(!!user);
+  if (came && user) return <AlreadyMember name={user.displayName} />;
   if (open === null) return JOIN_LOADING;
   if (!open) return <SignupClosed />;
   return <JoinForm />;
