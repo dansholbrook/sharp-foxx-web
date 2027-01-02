@@ -12,15 +12,19 @@
 import { useEffect, useState } from 'react';
 import { getSignupStatus } from './api';
 
-let cached: Promise<boolean> | null = null;
-const load = () => (cached ??= getSignupStatus().then((r) => r.enabled === true, () => false));
+let cached: Promise<{ enabled: boolean; invites: boolean }> | null = null;
+const load = () => (cached ??= getSignupStatus().then((r) => ({ enabled: r.enabled === true, invites: r.invites === true }), () => ({ enabled: false, invites: false })));
 
-export function useSignupEnabled(): boolean | null {
-  const [enabled, setEnabled] = useState<boolean | null>(null);
+function useStatus(key: 'enabled' | 'invites'): boolean | null {
+  const [value, setValue] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
-    void load().then((v) => { if (live) setEnabled(v); });
+    void load().then((v) => { if (live) setValue(v[key]); });
     return () => { live = false; };
-  }, []);
-  return enabled;
+  }, [key]);
+  return value;
 }
+export const useSignupEnabled = () => useStatus('enabled');
+// Can members invite friends (the API's FOUNDING_FANS_ENABLED)? Then the sign-up page, a party's link and
+// a gym sign tell a signed-in member so, with "Not you? Sign out". Off: those pages as they always were.
+export const useInvitesOn = () => useStatus('invites');

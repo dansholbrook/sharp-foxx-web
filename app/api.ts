@@ -1274,7 +1274,8 @@ export class SignupClosedError extends Error {
 
 // GET /auth/signup-status -- PUBLIC. Is sign-up open on this API? Callers treat a
 // failure as CLOSED: offering a form that then refuses is worse than not offering it.
-export async function getSignupStatus(): Promise<{ enabled: boolean }> {
+// invites: FOUNDING_FANS_ENABLED is on.
+export async function getSignupStatus(): Promise<{ enabled: boolean; invites?: true }> {
   const res = await fetch(`${BASE}/auth/signup-status`);
   if (!res.ok) throw await toError(res);
   return res.json();
@@ -10329,6 +10330,7 @@ export interface JoinLanding {
   // (sharp-foxx-api src/common/terms.ts). A draft until counsel supplies it.
   terms: { version: string; path: string };
   tracked?: true;   // tracked links are on: count this scan (track-beacon.tsx)
+  invites?: true;   // members can invite friends (FOUNDING_FANS_ENABLED)
 }
 
 export type JoinLandingResult =

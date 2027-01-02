@@ -27,7 +27,7 @@ import {
   SignupClosedError,
 } from '../api';
 import { inviteCode, sourceCode } from '../track';
-import { useSignupEnabled } from '../signup-status';
+import { useInvitesOn, useSignupEnabled } from '../signup-status';
 import { AgeGateField } from '../age-gate-field';
 import { useAuth } from '../auth-context';
 import { NotYou } from '../not-you';
@@ -438,10 +438,10 @@ function AlreadyMember({ name }: { name: string }) {
 // Asks GET /auth/signup-status first. Unknown and failed both read as closed
 // (signup-status.ts) -- the form appears only on a yes.
 function JoinGate() {
-  const open = useSignupEnabled();
+  const open = useSignupEnabled(); const invites = useInvitesOn();
   // Signed in when the page opened. Someone who signs up here is on their way out already.
   const { user } = useAuth(); const [came] = useState(!!user);
-  if (came && user) return <AlreadyMember name={user.displayName} />;
+  if (came && user && invites) return <AlreadyMember name={user.displayName} />;
   if (open === null) return JOIN_LOADING;
   if (!open) return <SignupClosed />;
   return <JoinForm />;

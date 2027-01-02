@@ -122,7 +122,7 @@ function State({ landing }: { landing: JoinLanding }) {
         <section className="jl-state">
           <p className="jl-when">Tip-off {tip}</p>
           <p className="jl-pitch">A free bingo card for this game. Squares fill as the game happens.</p>
-          <JoinForm joinCode={landing.code} eventId={event.id} ageGate={landing.ageGate} terms={landing.terms} />
+          <JoinForm invites={landing.invites} joinCode={landing.code} eventId={event.id} ageGate={landing.ageGate} terms={landing.terms} />
         </section>
       );
     case 'halftime-open':
@@ -130,7 +130,7 @@ function State({ landing }: { landing: JoinLanding }) {
         <section className="jl-state">
           <p className="jl-when">Halftime</p>
           <p className="jl-pitch">A free bingo card for the second half. Every square on it is still in play.</p>
-          <JoinForm joinCode={landing.code} eventId={event.id} ageGate={landing.ageGate} terms={landing.terms} />
+          <JoinForm invites={landing.invites} joinCode={landing.code} eventId={event.id} ageGate={landing.ageGate} terms={landing.terms} />
         </section>
       );
     case 'waiting-for-half':
@@ -156,7 +156,7 @@ function State({ landing }: { landing: JoinLanding }) {
           <p className="jl-when">
             {final ? `Final ${teamLabel(event.away.name, null)} ${event.awayScore}, ${teamLabel(event.home.name, null)} ${event.homeScore}` : landing.gameLabel?.word === "Women's" ? 'In progress' : 'Second half'}
           </p>
-          <JoinForm joinCode={landing.code} eventId={event.id} ageGate={landing.ageGate} terms={landing.terms} mode="signup" />
+          <JoinForm invites={landing.invites} joinCode={landing.code} eventId={event.id} ageGate={landing.ageGate} terms={landing.terms} mode="signup" />
           <Link className="jl-secondary" href={`/arena/square-bingo/${event.id}`}>See my card</Link>
         </section>
       );

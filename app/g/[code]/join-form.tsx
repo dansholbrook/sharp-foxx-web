@@ -38,9 +38,10 @@ import { inviteCode, sourceCode } from '../../track';
 import { fanError } from '../../fan-error';
 import { NotYou } from '../../not-you';
 
-export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
+export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card', invites = false }: {
   joinCode: string; eventId: string; ageGate: AgeAttestationTerms; terms: { version: string; path: string };
   mode?: 'card' | 'signup';
+  invites?: boolean;     // FOUNDING_FANS_ENABLED: say who is signed in, with a way out
 }) {
   const router = useRouter();
   const { token, user, setSession } = useAuth();
@@ -62,7 +63,9 @@ export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
     router.push(cardPath);
   }
 
-  if (mode === 'signup' && token && !signedUp && !busy && !codeSentTo) {
+  const closed = mode === 'signup' && <p className="jl-note">Cards for this game are closed. Sign up now and you&rsquo;ll be ready at the next game.</p>;
+
+  if (invites && mode === 'signup' && token && !signedUp && !busy && !codeSentTo) {
     return (
       <>
         <p className="jl-note">Cards for this game are closed.</p>
@@ -74,7 +77,7 @@ export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
   }
 
   if (mode === 'signup' && (signedUp || token)) {
-    return <p className="jl-done" role="status">You&rsquo;re signed up. Scan the sign at your next game for a card.</p>;
+    return <>{!invites && closed}<p className="jl-done" role="status">You&rsquo;re signed up. Scan the sign at your next game for a card.</p></>;
   }
 
   if (token) {
@@ -83,12 +86,10 @@ export function JoinForm({ joinCode, eventId, ageGate, terms, mode = 'card' }: {
         <button type="button" className="jl-action" disabled={busy} onClick={async () => { setBusy(true); await dealAndGo(token); }}>
           {busy ? 'Getting your card…' : 'Get my card'}
         </button>
-        {!busy && !codeSentTo && <NotYou />}
+        {invites && !busy && !codeSentTo && <NotYou />}
       </>
     );
   }
-
-  const closed = mode === 'signup' && <p className="jl-note">Cards for this game are closed. Sign up now and you&rsquo;ll be ready at the next game.</p>;
 
   if (codeSentTo) {
     return (
