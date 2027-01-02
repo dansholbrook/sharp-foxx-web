@@ -28387,3 +28387,41 @@ a.chal-card:focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 
 .chal-shared { margin: 16px 0; padding: 16px 18px; border: 1px solid var(--border-strong); border-radius: 12px; }
 .chal-shared > p { margin: 0; }
 .chal-shared > button { margin-top: 14px; }
+/* ============================================================================
+   BETA REPORT (admin, 2027-01-01): /beta-report. Reuses the sign-up links' .trk pieces.
+   ========================================================================== */
+.beta-when { margin: 0 0 12px; color: var(--muted); }
+.beta-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 16px; }
+.beta-copy button { min-height: 44px; margin: 0; }
+.beta-copy textarea { flex-basis: 100%; width: 100%; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.beta-problems { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 8px; }
+.beta-problems p { margin: 0; }
+.beta-problems p + p { margin-top: 6px; }
+.beta-table { width: 100%; margin: 8px 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.beta-table th, .beta-table td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--border-strong); text-align: left; vertical-align: top; }
+.beta-table th { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.beta-table td small { color: var(--muted); font-size: 0.8rem; }
+.beta-table .is-later td { color: var(--muted); }
+.beta-shares { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 8px 0; padding: 0; list-style: none; }
+.beta-shares li { display: grid; align-content: start; gap: 4px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 8px; }
+.beta-big { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.beta-met { color: var(--accent); font-weight: 600; }
+.beta-nums { grid-template-columns: repeat(4, 1fr); }
+.beta-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+@media (max-width: 599px) {
+  .beta-table { font-size: 0.9rem; }
+  .beta-table th, .beta-table td { padding-right: 6px; }
+  .beta-nums { grid-template-columns: repeat(2, 1fr); }
+  .beta-nums > div, .beta-nums > div:nth-child(n + 4) { grid-column: auto; }
+}
+.beta-big small { font-size: 1rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+@media (max-width: 599px) { .beta-table th, .beta-table td { padding-right: 14px; } }
+/* Beta report: Cy's groups and the link groups (2027-01-01) */
+.beta h3 { margin: 22px 0 8px; font-size: 1.05rem; }
+.beta-table tfoot th { border-top: 2px solid var(--border, #d6d6d6); text-align: left; }
+.beta-links { margin-top: 36px; }
+.beta-find { display: inline-flex; gap: 8px; align-items: center; margin: 4px 0 10px; }
+.beta-find input { min-width: 220px; }
+.beta-links select { max-width: 100%; }
+.beta-chosen { color: var(--accent, #b45309); font-weight: 600; }
+@media (max-width: 599px) { .beta-find { display: flex; flex-direction: column; align-items: stretch; } .beta-find input { min-width: 0; } }
