@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { bingoDayGames, pickProFirst } from '../home-data';
 import { BingoGames, MyGamesBand, useHomeData } from '../home-page';
 import { useTipClock } from '../../play/cards-open';
+import { LeadersLater } from './leaders-later';
 import { Bottom, Bracket, Games, gameTiles, Party, Scores, soonLine } from './sections';
 import type { HomeRead } from './read';
 
@@ -26,6 +27,7 @@ export default function SignedIn({ token, read: { home, bracket } }: { token: st
       <Bracket bracket={bracket} signedIn />
       {!home.partyFirst && party}
       <Scores scores={home.scores} />
+      <LeadersLater />
       {today && <p className="nh-soon nh-soon--alone"><span className="nh-tag">Coming soon</span>{soonLine(bracket)}</p>}
       <Bottom signedIn />
     </main>

@@ -13,6 +13,7 @@ import { GameArt } from '../../play/game-art';
 import { bingoCardPath, gamePath } from '../../play/play-links';
 import { ShotDialArt } from '../../play/shot-card';
 import { SHOT_TILE } from '../../shot/featured-words';
+import { LeadersLater } from './leaders-later';
 import { goTo } from './links';
 import partyTv from './party-tv.webp';
 import type { BracketNow, HomeRead } from './read';
@@ -195,6 +196,7 @@ export function SignedOut({ read: { home, open, bracket, at } }: { read: HomeRea
       <First members={home.members} />
       <Games title="More games" tiles={gameTiles(open, new Date(at), false, 'week')} soon={soonLine(bracket)} />
       <Scores scores={home.scores} />
+      <LeadersLater />
       <Bottom />
     </main>
   );

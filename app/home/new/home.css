@@ -78,6 +78,17 @@
 .nh-teams b { font-weight: 800; font-variant-numeric: tabular-nums; }
 .nh-when { flex: none; width: 92px; text-align: right; color: var(--sf-text-muted); font-size: 15px; }
 .nh-when.is-live { color: var(--sf-live); font-weight: 600; }
+/* The leaders' tabs are /leaders' own pills (globals.css .lead-tab). */
+.nh-tabs { margin: 10px 0 0; }
+.nh .nh-tabs .lead-tab { font-weight: 600; font-size: 16px; }
+.nh .nh-night { margin: 14px 0 8px; color: var(--sf-text-muted); font-size: 15px; }
+.nh-leaders a { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--sf-line); color: #fff; line-height: 1.35; }
+.nh-leader { min-width: 0; overflow-wrap: anywhere; }
+.nh-leader > * { display: block; }
+.nh-leader small, .nh-leader span { color: #B4BFD1; font-size: 14px; }
+.nh-leader b { font-weight: 600; }
+.nh-leaders strong { font-size: 27px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nh .nh-notready { padding: 12px 0; border-top: 1px solid var(--sf-line); }
 
 .nh-three { margin-top: 36px; padding: 4px var(--g); background: var(--sf-card); }
 .nh-three > div { padding: 22px 0; }
@@ -120,7 +131,7 @@
   .nh-sec { padding-top: 72px; }
   .nh .nh-games { grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
   .nh-games a { padding: 18px 20px 20px; } .nh-art { height: 76px; margin-bottom: 10px; } .nh-art svg { width: 120px; height: 72px; } .nh-games b { font-size: 19px; } .nh-games a > span:last-child { font-size: 16px; }
-  .nh .nh-scores { display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; margin-top: 14px; }
+  .nh .nh-scores, .nh .nh-leaders { display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; margin-top: 14px; }
   .nh-three { margin-top: 76px; padding: 52px var(--g); display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
   .nh-three > div { padding: 0; } .nh-three > div + div { border: 0; } .nh .nh-three h2 { font-size: 25px; }
   .nh-foot { padding: 28px var(--g) 44px; } .nh-old.pubhome { padding-top: 52px; }
