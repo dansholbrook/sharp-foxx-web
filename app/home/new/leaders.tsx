@@ -52,13 +52,16 @@ export default function Leaders() {
   const on = tabs.find((l) => l.league === picked) ?? tabs[0];
   return (
     <section className="nh-sec" aria-labelledby="nh-leaders">
-      <div className="nh-row"><h2 id="nh-leaders">{isLastNight(tabs[0].night, data.today) ? 'Last night’s leaders' : 'Latest leaders'}</h2><Link href="/leaders">All leaders <span aria-hidden="true">→</span></Link></div>
+      <h2 id="nh-leaders">{isLastNight(tabs[0].night, data.today) ? 'Last night’s leaders' : 'Latest leaders'}</h2>
       {tabs.length > 1 && (
         <div className="lead-tabs nh-tabs" role="group" aria-label="Sport">
           {tabs.map((l) => <button key={l.league} type="button" className="lead-tab" aria-pressed={l === on} onClick={() => setPicked(l.league)}>{LEAGUE_TAB[l.league]}</button>)}
         </div>
       )}
-      <p className="nh-night">{LEAGUE_NAME[on.league]}, {nightWords(on, data.today).replace(/^(Last night|Today), /, '')}</p>
+      <div className="nh-row nh-night">
+        <p>{tabs.length === 1 && `${LEAGUE_NAME[on.league]}, `}{nightWords(on, data.today).replace(/^(Last night|Today), /, '')}</p>
+        <Link href="/leaders">All leaders <span aria-hidden="true">→</span></Link>
+      </div>
       {hasBoard(on)
         ? <ul className="nh-leaders">{HOME_STATS[on.league].map((s) => <Leader key={s} l={on} stat={s} />)}</ul>
         : <p className="nh-notready">{on.coverage.gamesWithLines} of {on.coverage.finals} games have stats so far.</p>}

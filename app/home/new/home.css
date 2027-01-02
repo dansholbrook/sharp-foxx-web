@@ -79,9 +79,11 @@
 .nh-when { flex: none; width: 92px; text-align: right; color: var(--sf-text-muted); font-size: 15px; }
 .nh-when.is-live { color: var(--sf-live); font-weight: 600; }
 /* The leaders' tabs are /leaders' own pills (globals.css .lead-tab). */
-.nh-tabs { margin: 10px 0 0; }
+.nh-tabs { flex-wrap: wrap; margin: 14px 0 0; }
 .nh .nh-tabs .lead-tab { font-weight: 600; font-size: 16px; }
-.nh .nh-night { margin: 14px 0 8px; color: var(--sf-text-muted); font-size: 15px; }
+@media (max-width: 359px) { .nh .nh-tabs { gap: 6px; } .nh .nh-tabs .lead-tab { padding: 0 11px; } }
+.nh-night { margin-top: 6px; }
+.nh .nh-night p { color: var(--sf-text-muted); font-size: 15px; }
 .nh-leaders a { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--sf-line); color: #fff; line-height: 1.35; }
 .nh-leader { min-width: 0; overflow-wrap: anywhere; }
 .nh-leader > * { display: block; }
