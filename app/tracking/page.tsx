@@ -80,7 +80,7 @@ export default function TrackingPage() {
             <h2>By code</h2>
             <select aria-label="Show one type" value={type} onChange={(e) => setType(e.target.value as TrackingType | '')}>
               <option value="">All types</option>
-              {TRACKING_TYPES.map((t) => <option key={t} value={t}>{TYPE[t]}</option>)}
+              {TRACKING_TYPES.filter((t) => t !== 'invite' || type === 'invite' || report.byType.some((x) => x.type === 'invite' && x.codes > 0)).map((t) => <option key={t} value={t}>{TYPE[t]}</option>)}
             </select>
           </div>
           {!type && report.byType.some((t) => t.type === 'invite' && t.codes > 0) && <p className="muted">Members’ own invite links aren’t listed here. Choose Invite a friend to see them.</p>}
