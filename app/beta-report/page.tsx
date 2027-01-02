@@ -109,13 +109,13 @@ function Report({ r, token, reload }: { r: BetaReport; token: string; reload: ()
         ))}</tbody>
         <tfoot><tr><th>All new members</th><th>{n(r.groups.reduce((a, g) => a + g.members, 0))}</th><th>{n(r.groups.reduce((a, g) => a + g.target, 0))}</th><th>{pct(r.total.newMembers, r.total.goal)}</th><th></th></tr></tfoot>
       </table>
-      <p className="muted">Each new member counts once, in the group of the first link they used. Members with no link count as general website registration. Change a link’s group under Link groups, below.</p>
+      <p className="muted">Each new member counts once, in the group of the first link they used. A friend a member invited always counts with social media, founders and referrals. Members with no link count as general website registration. Change a link’s group under Link groups, below.</p>
 
       <h3>By our link types</h3>
       <table className="beta-table">
         <thead><tr><th>Link type</th><th>New members</th><th>Share</th><th>Goes to</th></tr></thead>
         <tbody>{r.types.filter((t) => t.members > 0 || t.type === 'none').map((t) => (
-          <tr key={t.type}><td>{typeName(t.type)}</td><td>{n(t.members)}</td><td>{pct(t.members, r.total.newMembers)}</td><td className="muted">{t.type === 'none' ? CY.web : linkTypeGroups(r.links, t.type)}</td></tr>
+          <tr key={t.type}><td>{typeName(t.type)}</td><td>{n(t.members)}</td><td>{pct(t.members, r.total.newMembers)}</td><td className="muted">{t.type === 'none' ? CY.web : t.type === 'invite' ? CY.social : linkTypeGroups(r.links, t.type)}</td></tr>
         ))}</tbody>
       </table>
 
