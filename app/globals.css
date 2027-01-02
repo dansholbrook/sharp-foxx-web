@@ -27964,7 +27964,8 @@ button.brk-board__who span.brk-board__won { font-weight: 800; color: var(--sf-te
 .trk-do button { min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-transform: none; letter-spacing: 0; text-decoration: underline; cursor: pointer; }
 @media (max-width: 599px) { .trk-nums { grid-template-columns: repeat(6, 1fr); } .trk-nums > div { grid-column: span 2; } .trk-nums > div:nth-child(n + 4) { grid-column: span 3; } }
 
-/* =====================================================================   PRIVATE GAME PARTIES (2027-01-01): /p/<code>, /party, /party/<id>, its big
+/* ============================================================================
+   PRIVATE GAME PARTIES (2027-01-01): /p/<code>, /party, /party/<id>, its big
    screen (.ptv) and its printed sign (.psign). Behind GAME_PARTIES_ENABLED.
    ========================================================================== */
 .party-band { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px; border: 1px solid var(--sf-line); border-radius: var(--sf-radius-card); background: var(--sf-surface); }
@@ -28424,7 +28425,6 @@ a.chal-card:focus-visible { outline: 2px solid var(--sf-blaze); outline-offset: 
 .beta-links select { max-width: 100%; }
 .beta-chosen { color: var(--accent, #b45309); font-weight: 600; }
 @media (max-width: 599px) { .beta-find { display: flex; flex-direction: column; align-items: stretch; } .beta-find input { min-width: 0; } }
-=======
 /* ---- "Women's" / "Men's" and the day's two games (game-label.tsx, 2027-01-01) ------------------ */
 .gword { display: inline-block; flex: 0 0 auto; padding: 1px 7px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text); font-size: 0.78rem; font-weight: 700; line-height: 1.4; }
 .daygames { display: flex; gap: 8px; margin: 0 0 12px; }
