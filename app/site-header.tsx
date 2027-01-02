@@ -63,7 +63,7 @@ import { AppNav } from './nav';
 import { isBrowsePage, isPublicPage } from './public-paths';
 import { partyErrand } from './party/on-the-way';
 import { isNavCurrent } from './roles';
-import { useSignupEnabled } from './signup-status';
+import { useInvitesOn, useSignupEnabled } from './signup-status';
 import { useStatsMenu } from './stats/stats-data';
 import { EntryLink, SignInLink, SignUpLink } from './sign-in-link';
 import { WordmarkText } from './wordmark';
@@ -211,6 +211,7 @@ export function SiteHeader() {
   const { token, restoring } = useAuth();
   // null (unknown) hides the Join link exactly as false does -- see signup-status.ts.
   const signupOpen = useSignupEnabled() === true;
+  const invitesOn = useInvitesOn();
 
   // Home draws its own bar until the session is known (home/new/home-gate.tsx).
   if (pathname === '/' && restoring) return null;
@@ -246,7 +247,7 @@ export function SiteHeader() {
               Apply to join
             </Link></NotForParty>
           </div>
-        ) : !(pathname === '/join' && token) && (   // a member there is told so (join/page.tsx)
+        ) : !(pathname === '/join' && token && invitesOn) && (   // a member there is told so (join/page.tsx)
           <EntryLink to="login" className="link-btn">
             Sign in
           </EntryLink>
