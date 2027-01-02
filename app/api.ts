@@ -8920,8 +8920,9 @@ export const getSquareBingoResolution = (token: string, id: string) =>
 // ONLY -- never a result: the card is graded from the final box score as before. While the API's
 // SQUARE_BINGO_LIVE_ENABLED is off the answer is { enabled: false } and the page is unchanged.
 // An NFL card has the same view from its own reader (live-bingo/nfl/nfl-live-view.ts, SQUARE_BINGO_NFL_LIVE_ENABLED),
-// with sport 'football': period is the quarter, 5 in overtime.
-export type SquareBingoLiveStatus = 'waiting' | 'live' | 'halftime' | 'paused' | 'game-over';
+// with sport 'football': period is the quarter, 5 in overtime. An NHL card too (live-bingo/nhl/nhl-live-view.ts,
+// SQUARE_BINGO_NHL_LIVE_ENABLED), sport 'hockey': period 4 is overtime, 5 the shootout.
+export type SquareBingoLiveStatus = 'waiting' | 'live' | 'halftime' | 'intermission' | 'paused' | 'game-over';
 export interface SquareBingoLiveCell {
   index: number;
   lit: boolean;                                   // two accepted reads agree it has happened
@@ -8931,8 +8932,8 @@ export interface SquareBingoLiveCell {
 }
 export interface SquareBingoLiveOn {
   enabled: true;
-  sport?: 'football';
-  stall?: 'frozen' | 'silent' | null;             // NFL, why it is paused: the feed's clock and score stopped, or no answer
+  sport?: 'football' | 'hockey';
+  stall?: 'frozen' | 'silent' | null;             // NFL and NHL, why it is paused: the feed's clock and score stopped, or no answer
   status: SquareBingoLiveStatus;
   label: 'Live, not final';
   lastUpdateAt: string | null;

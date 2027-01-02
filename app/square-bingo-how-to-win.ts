@@ -14,10 +14,10 @@ import { SquareBingoFourCorners, SquareBingoLive, SquareBingoLiveOn, SquareBingo
 
 // The live layer, only for a game that HAS live squares. The API's answer is one switch for the
 // whole site: for a game with no live stats feed it says 'waiting' for good. A Sidearm card
-// (kind 'naia') is read live; any other game counts once a read has arrived. An NFL card's answer is
+// (kind 'naia') is read live; any other game counts once a read has arrived. An NFL or NHL card's answer is
 // for its own game, so 'enabled' is enough.
 export function liveSquares(v: SquareBingoLive | null, fc: SquareBingoFourCorners | null): SquareBingoLiveOn | null {
-  return v?.enabled && (v.sport === 'football' || fc?.kind === 'naia' || v.lastReadAt !== null) ? v : null;
+  return v?.enabled && (v.sport !== undefined || fc?.kind === 'naia' || v.lastReadAt !== null) ? v : null;
 }
 
 // What completing a pattern pays this card: 0 = nothing more, or not known.
@@ -67,14 +67,14 @@ export function paidOnceLine(fc: SquareBingoFourCorners | null, p: SquareBingoPo
 }
 
 // Where results come from, in full: the small print under the card.
-export function resultsFinePrint(fc: SquareBingoFourCorners | null, live: boolean, football = false): string {
+export function resultsFinePrint(fc: SquareBingoFourCorners | null, live: boolean, sport?: SquareBingoLiveOn['sport']): string {
   const halftime = fc?.rule === 'halftime';
   const corners = !halftime ? ''
     : fc.kind === 'naia'
       ? 'Your four corners are decided by the halftime score, confirmed at the gym. If nobody confirms it, it’s settled from the official box score after the game. '
       : 'Your four corners are decided at halftime. ';
   const rest = live
-    ? `${halftime ? 'Your other squares' : 'Squares'} light up live and are confirmed by the final box score. ${football ? 'A yards square can go dark again if yards are lost.' : 'A square that can still change waits for the final.'}`
+    ? `${halftime ? 'Your other squares' : 'Squares'} light up live and are confirmed by the final box score. ${sport === 'football' ? 'A yards square can go dark again if yards are lost.' : sport === 'hockey' ? 'A square can go dark again if the league corrects a count.' : 'A square that can still change waits for the final.'}`
     : halftime ? 'Every other square comes from the game’s final box score.' : 'Results come from the game’s final box score.';
   return corners + rest;
 }
