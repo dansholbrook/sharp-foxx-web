@@ -23,7 +23,7 @@ const CY_ORDER = Object.keys(CY) as BetaGroup[];
 // Our link types. A type this page doesn't know yet shows its own name.
 const TYPE: Record<string, string> = { founder: 'Founders', rep: 'Reps', school: 'Schools', sponsor: 'Sponsors', campaign: 'Campaigns', game: 'Game signs', party: 'Parties', invite: 'Friend invites', none: 'No link' };
 const typeName = (t: string) => TYPE[t] ?? t.charAt(0).toUpperCase() + t.slice(1);
-const GROUP: Record<BetaBingoGroup, string> = { mens: 'Men’s college', womens: 'Women’s college', nba: 'NBA', nfl: 'NFL' };
+const GROUP: Record<BetaBingoGroup, string> = { mens: 'Men’s college', womens: 'Women’s college', nba: 'NBA', nfl: 'NFL', nhl: 'NHL' };
 const LEFT_OUT: Record<BetaLeftOut, string> = { staff: 'staff', demo: 'demo', test: 'test', bot: 'bots', inactive: 'not active', norole: 'no fan role' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

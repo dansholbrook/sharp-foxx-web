@@ -5734,7 +5734,7 @@ export const getPartyReport = (token: string) => authGet<PartyReport>('/parties/
 export type BetaGroup = 'fanplay' | 'contests' | 'campus' | 'social' | 'web' | 'jobs';
 export interface BetaLink { code: string; name: string; type: string; group: BetaGroup; defaultGroup: BetaGroup; chosen: boolean; members: number }
 export type BetaLeftOut = 'staff' | 'demo' | 'test' | 'bot' | 'inactive' | 'norole';
-export type BetaBingoGroup = 'mens' | 'womens' | 'nba' | 'nfl';
+export type BetaBingoGroup = 'mens' | 'womens' | 'nba' | 'nfl' | 'nhl';
 export interface BetaShare { yes: number; judged: number; tooEarly: number; tooEarlyYes: number; target: number }
 export interface BetaReport {
   ready: boolean;
