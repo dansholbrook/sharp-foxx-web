@@ -44,6 +44,7 @@ import {
   ContestDetail,
   SquaresGrid,
   SquaresBoard as SquaresBoardData,
+  SquaresBoardRow,
   SquaresPrizeRow,
   SquaresClaim,
   startLabel,
@@ -54,6 +55,9 @@ import { fanError } from '../../fan-error';
 // LIVE — scores and freshly-landed winning squares both move courtside, so a
 // gentle refresh keeps the board honest without a socket. 30s: cheap.
 const LIVE_POLL_MS = 30_000;
+// How many boards the list starts with, and adds each time the fan scrolls to its end.
+const LIST_STEP = 30;
+const LIST_MAX = 1500;   // the API's own limit
 
 // Match the app's ET date+time treatment used across the game/contest surfaces.
 // Labelled: kickoff is when the grid locks and the numbers get drawn.
@@ -77,7 +81,7 @@ const key = (row: number, col: number) => `${row},${col}`;
 
 // The switcher's status word for a board. 'filling' is the only claimable state,
 // and it is the one the fan needs to spot instantly.
-function boardStatusLabel(b: SquaresBoardData): string {
+function boardStatusLabel(b: SquaresBoardRow): string {
   switch (b.status) {
     case 'filling':
       return 'Filling';
@@ -190,16 +194,39 @@ export function SquaresBoard({ contest, onMatchup }: {
 
   const shakeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // ONE BOARD AT A TIME (2027-01-02): each read brings the board on screen and the start of
+  // the list. Boards already opened are kept, so going back to one is instant.
+  const listSize = useRef(LIST_STEP);
+  // The board every read asks for; the one on screen once its answer is in. null follows the action.
+  const want = useRef<number | null>(null);
+  const asked = useRef(0);
+  const [opening, setOpening] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
+
+  // Only the newest answer counts: a slow one must not paint over what came after it.
+  const load = useCallback(async () => {
+    if (!token) return;
+    const me = ++asked.current;
+    const n = want.current;
+    const g = await getSquaresGrid(token, contest.id, listSize.current, n);
+    if (me !== asked.current) return;
+    setGrid((was) => {
+      const got = new Set(g.boards.map((b) => b.boardNumber));
+      const kept = was?.contestId === g.contestId ? was.boards.filter((b) => !got.has(b.boardNumber)) : [];
+      return { ...g, boards: [...kept, ...g.boards] };
+    });
+    setViewBoard(n);
+  }, [token, contest.id]);
+
   // Silent reload (no loading flash) — used by the live poll and after a "taken"
   // 409, so the cell flips to its real owner.
   const refresh = useCallback(async () => {
-    if (!token) return;
     try {
-      setGrid(await getSquaresGrid(token, contest.id));
+      await load();
     } catch {
       /* keep the prior grid; a transient read failure isn't worth blanking it */
     }
-  }, [token, contest.id]);
+  }, [load]);
 
   // Initial load.
   useEffect(() => {
@@ -207,10 +234,7 @@ export function SquaresBoard({ contest, onMatchup }: {
     let cancelled = false;
     setLoading(true);
     setLoadError(null);
-    getSquaresGrid(token, contest.id)
-      .then((g) => {
-        if (!cancelled) setGrid(g);
-      })
+    load()
       .catch((err) => {
         if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Failed to load grid');
       })
@@ -219,16 +243,60 @@ export function SquaresBoard({ contest, onMatchup }: {
       });
     return () => {
       cancelled = true;
+      asked.current += 1;
     };
-  }, [token, contest.id]);
+  }, [token, load]);
+
+  // A tap in the list: fetch that board, then show it.
+  const top = useRef<HTMLDivElement | null>(null);
+  const openBoard = useCallback(async (n: number) => {
+    setPendingRelease(null);
+    setNotice(null);
+    setOpening(n);
+    const was = want.current;
+    want.current = n;
+    try {
+      await load();
+      top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    } catch (err) {
+      want.current = was;
+      setNotice({ kind: 'error', text: fanError(err instanceof Error ? err.message : 'Could not open that board') });
+    } finally {
+      setOpening((o) => (o === n ? null : o));
+    }
+  }, [load]);
+
+  const listed = grid?.list?.length ?? 0;
+  const more = !!grid?.list && listed < Math.min(grid.totalBoards, LIST_MAX);
+  const addBoards = useCallback(async () => {
+    if (adding) return;
+    const was = listSize.current;
+    setAdding(true);
+    listSize.current = Math.min(LIST_MAX, was + LIST_STEP);
+    try {
+      await load();
+    } catch {
+      listSize.current = was;
+    } finally {
+      setAdding(false);
+    }
+  }, [adding, load]);
+
+  // The end of the list coming into view asks for more. It is a button too, for a keyboard.
+  const listBox = useRef<HTMLUListElement | null>(null);
+  const listEnd = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!more || !listEnd.current || !listBox.current) return;
+    const seen = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) void addBoards(); }, { root: listBox.current, rootMargin: '80px' });
+    seen.observe(listEnd.current);
+    return () => seen.disconnect();
+  }, [more, listed, addBoards]);
 
   const shortAway = grid?.event?.awayShort ?? grid?.event?.awayTeam ?? null;
   const shortHome = grid?.event?.homeShort ?? grid?.event?.homeTeam ?? null;
   // One line: when, the price and what the final pays -- the stored description said it in three.
   const ledeEv = grid?.event;
-  const ledeRow = grid?.boards.find((b) => b.boardNumber === (grid?.currentBoardNumber ?? 1))?.prizeTable
-    .find((p) => String(p.period) === 'final');
-  const ledeFinal = !ledeRow ? null : 'prospectivePool' in ledeRow ? ledeRow.prospectivePool : ledeRow.basePoints;
+  const ledeFinal = grid?.prizeTable.find((p) => String(p.period) === 'final')?.points ?? null;
   const lede = grid
     ? [ledeEv?.status === 'final' ? 'Final' : ledeEv?.status === 'live' ? 'Live now' : ledeEv ? startLabel(ledeEv.scheduledAt, ledeEv.startTimeTba, formatWhen) : null,
       grid.squareCost > 0 ? `${points(grid.squareCost)} pts a square` : 'Free',
@@ -259,7 +327,7 @@ export function SquaresBoard({ contest, onMatchup }: {
   // board, which is the partially-filled one everybody wants to see.
   const boards = grid?.boards ?? [];
   const defaultBoardNumber =
-    grid?.currentBoardNumber ?? (boards.length ? boards[boards.length - 1].boardNumber : null);
+    grid?.currentBoardNumber ?? grid?.shownBoardNumber ?? (boards.length ? boards[boards.length - 1].boardNumber : null);
   const shownNumber = viewBoard ?? defaultBoardNumber;
   const board = boards.find((b) => b.boardNumber === shownNumber) ?? boards[0] ?? null;
 
@@ -294,6 +362,7 @@ export function SquaresBoard({ contest, onMatchup }: {
   // several, and the header callout is their whole take from this contest.
   const myWinnings = useMemo(() => {
     if (!grid || !user) return 0;
+    if (grid.myWinnings != null) return grid.myWinnings;
     let sum = 0;
     for (const b of grid.boards) {
       for (const p of b.prizeTable) {
@@ -363,6 +432,8 @@ export function SquaresBoard({ contest, onMatchup }: {
         ...g,
         boards: g.boards.map((b) => (b.boardNumber === boardNumber ? fn(b) : b)),
       });
+      const listMine = (g: SquaresGrid, by: number) =>
+        g.list?.map((b) => (b.boardNumber === boardNumber ? { ...b, myClaimCount: Math.max(0, b.myClaimCount + by) } : b));
       // The board's count AND the grid's (the "You own" stat reads the grid's, across boards).
       setGrid((g) =>
         g
@@ -371,7 +442,7 @@ export function SquaresBoard({ contest, onMatchup }: {
               claimed: [...b.claimed, { row, col, displayName: null, mine: true }],
               claimedCount: b.claimedCount + 1,
               myClaimCount: b.myClaimCount + 1,
-            })), myClaimCount: g.myClaimCount + 1 }
+            })), myClaimCount: g.myClaimCount + 1, list: listMine(g, 1) }
           : g,
       );
 
@@ -423,6 +494,7 @@ export function SquaresBoard({ contest, onMatchup }: {
             text: `You filled board ${res.boardNumber}! Board ${res.nextBoardNumber} is now open.`,
           });
           setViewBoard(null); // follow the action onto the new filling board
+          want.current = null;
           void refresh();
         }
       } catch (err) {
@@ -435,7 +507,7 @@ export function SquaresBoard({ contest, onMatchup }: {
                 claimed: b.claimed.filter((c) => !(c.row === row && c.col === col)),
                 claimedCount: Math.max(0, b.claimedCount - 1),
                 myClaimCount: Math.max(0, b.myClaimCount - 1),
-              })), myClaimCount: Math.max(0, g.myClaimCount - 1) }
+              })), myClaimCount: Math.max(0, g.myClaimCount - 1), list: listMine(g, -1) }
             : g,
         );
         const msg = err instanceof Error ? err.message : 'Could not claim that square';
@@ -477,6 +549,7 @@ export function SquaresBoard({ contest, onMatchup }: {
           ? {
               ...g,
               myClaimCount: Math.max(0, g.myClaimCount - 1),
+              list: g.list?.map((b) => (b.boardNumber === boardNumber ? { ...b, myClaimCount: Math.max(0, b.myClaimCount - 1) } : b)),
               boards: g.boards.map((b) =>
                 b.boardNumber === boardNumber
                   ? {
@@ -523,7 +596,7 @@ export function SquaresBoard({ contest, onMatchup }: {
     ev?.status === 'final' ? 'Final' : ev?.status === 'live' ? 'Live' : startLabel(ev?.scheduledAt ?? '', ev?.startTimeTba, formatWhen);
 
   return (
-    <div className="contest-detail__body sqboard">
+    <div className="contest-detail__body sqboard" ref={top}>
       {/* ---- Status / digit note ---- */}
       {grid.status === 'draft' && (
         <p className="sqgrid-note muted">This squares board isn&apos;t open yet.</p>
@@ -563,7 +636,7 @@ export function SquaresBoard({ contest, onMatchup }: {
           <button
             type="button"
             className="sqboards__jump"
-            onClick={() => setViewBoard(grid.currentBoardNumber)}
+            onClick={() => void openBoard(grid.currentBoardNumber!)}
           >
             Go there
           </button>
@@ -760,8 +833,8 @@ export function SquaresBoard({ contest, onMatchup }: {
           mobile the pills wrap rather than scroll sideways. */}
       {grid.totalBoards > 1 ? (
         <nav className="sqboards" aria-label="Score Squares boards">
-          <ul className="sqboards__list">
-            {grid.boards.map((b) => {
+          <ul className="sqboards__list" ref={listBox}>
+            {(grid.list ?? grid.boards).map((b) => {
               const shown = b.boardNumber === board.boardNumber;
               return (
                 <li key={b.boardNumber}>
@@ -776,7 +849,8 @@ export function SquaresBoard({ contest, onMatchup }: {
                       .filter(Boolean)
                       .join(' ')}
                     aria-current={shown ? 'true' : undefined}
-                    onClick={() => setViewBoard(b.boardNumber)}
+                    aria-busy={opening === b.boardNumber || undefined}
+                    onClick={() => void openBoard(b.boardNumber)}
                   >
                     <span className="sqboards__name">Board {b.boardNumber}</span>
                     <span className="sqboards__sep" aria-hidden="true">
@@ -784,7 +858,7 @@ export function SquaresBoard({ contest, onMatchup }: {
                     </span>
                     <span className="sqboards__state">{boardStatusLabel(b)}</span>
                     {b.isCurrent && (
-                      <span className="sqboards__here">← you are here</span>
+                      <span className="sqboards__here">← claims go here</span>
                     )}
                     {b.myClaimCount > 0 && (
                       <span className="sqboards__mine" title="Your squares on this board">
@@ -795,6 +869,13 @@ export function SquaresBoard({ contest, onMatchup }: {
                 </li>
               );
             })}
+            {more && (
+              <li key="more">
+                <button type="button" ref={listEnd} className="sqboards__pill" disabled={adding} onClick={() => void addBoards()}>
+                  {adding ? 'Loading more…' : 'More boards'}
+                </button>
+              </li>
+            )}
           </ul>
           <p className="sqboards__note muted">
             Boards fill one at a time — board {board.boardNumber} of {grid.totalBoards}

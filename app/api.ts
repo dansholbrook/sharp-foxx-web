@@ -5298,7 +5298,9 @@ export interface SquaresBoard {
   periodResults: SquaresPeriodResult[];
 }
 
-// GET /contests/:id/squares — every board of the contest plus the contest-level
+export type SquaresBoardRow = Pick<SquaresBoard, 'boardNumber' | 'status' | 'isCurrent' | 'myClaimCount'>;
+
+// GET /contests/:id/squares — one board of the contest plus the contest-level
 // header they share. status is the CONTEST status (open → the filling board is
 // claimable; locked/live/final → every board's digits revealed, no more claims).
 //
@@ -5319,7 +5321,12 @@ export interface SquaresGrid {
   // The board-INVARIANT configured prize ladder — what EVERY board pays at each
   // boundary. Each board's live table (winners / dedications) is on the board.
   prizeTable: { period: SquaresPeriod; points: number }[];
+  // Only the board asked for (the API before 2027-01-02 sent every board).
   boards: SquaresBoard[];
+  shownBoardNumber?: number;
+  myWinnings?: number;   // across every board
+  // The start of the list of boards: the fan's own first, then the one taking claims, then the rest.
+  list?: SquaresBoardRow[];
   // A squares board IS one game, so a covering correspondent is refused the
   // whole grid — see EntryAdvisory.
   entry: EntryAdvisory;
@@ -5359,8 +5366,9 @@ export interface SquareReleaseResult {
 // The boards read — any authenticated fan (a lobby surface), entered or not. Lazy
 // auto-locks + reveals EVERY board's digits on first post-kickoff read, so
 // status/rowDigits here are honest.
-export const getSquaresGrid = (token: string, id: string) =>
-  authGet<SquaresGrid>(`/contests/${id}/squares`, token);
+// `list`: how many of the boards to list. No `board`: the one taking claims, or the fan's own.
+export const getSquaresGrid = (token: string, id: string, list: number, board?: number | null) =>
+  authGet<SquaresGrid>(`/contests/${id}/squares?list=${list}${board ? `&board=${board}` : ''}`, token);
 
 // THE SCORE SQUARES LIST (2026-12-29) -- GET /contests/squares/open
 // (SquaresService.openBoards). Every board a fan can still claim on, soonest first.

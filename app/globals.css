@@ -12260,10 +12260,13 @@ a.school-teamcard__conf:hover {
 .sqboards {
   margin-top: 20px;
 }
+/* Hundreds of boards: the list scrolls in its own box and loads more at its end. */
 .sqboards__list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 2px;
+  max-height: 264px;
+  overflow-y: auto;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
