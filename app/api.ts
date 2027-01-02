@@ -8810,7 +8810,7 @@ export function bingoCallCountdown(
 //   * pushesFill is READ OFF THE CARD, never assumed: it was fixed at issue.
 // ----------------------------------------------------------------------------
 
-export type SquareBingoLeague = 'cbb' | 'nba' | 'nfl';   // nfl: API 2026-12-31, off until its switch is on
+export type SquareBingoLeague = 'cbb' | 'nba' | 'nfl' | 'nhl';   // nfl: API 2026-12-31, nhl: 2027-01-01, each off until its switch is on
 export type SquareBingoBand = 'high' | 'mid' | 'low';
 
 export interface SquareBingoSquareCell {
@@ -9013,6 +9013,7 @@ export type SquareBingoVoidReason =
   | 'not-checked'
   | 'stat-missing'
   | 'quarters-missing'
+  | 'periods-missing'
   | 'not-in-box-score';
 
 export type SquareBingoUnresolvable =
@@ -9125,8 +9126,9 @@ export const getSquareBingoResolution = (token: string, id: string) =>
 // ONLY -- never a result: the card is graded from the final box score as before. While the API's
 // SQUARE_BINGO_LIVE_ENABLED is off the answer is { enabled: false } and the page is unchanged.
 // An NFL card has the same view from its own reader (live-bingo/nfl/nfl-live-view.ts, SQUARE_BINGO_NFL_LIVE_ENABLED),
-// with sport 'football': period is the quarter, 5 in overtime.
-export type SquareBingoLiveStatus = 'waiting' | 'live' | 'halftime' | 'paused' | 'game-over';
+// with sport 'football': period is the quarter, 5 in overtime. An NHL card too (live-bingo/nhl/nhl-live-view.ts,
+// SQUARE_BINGO_NHL_LIVE_ENABLED), sport 'hockey': period 4 is overtime, 5 the shootout.
+export type SquareBingoLiveStatus = 'waiting' | 'live' | 'halftime' | 'intermission' | 'paused' | 'game-over';
 export interface SquareBingoLiveCell {
   index: number;
   lit: boolean;                                   // two accepted reads agree it has happened
@@ -9136,8 +9138,8 @@ export interface SquareBingoLiveCell {
 }
 export interface SquareBingoLiveOn {
   enabled: true;
-  sport?: 'football';
-  stall?: 'frozen' | 'silent' | null;             // NFL, why it is paused: the feed's clock and score stopped, or no answer
+  sport?: 'football' | 'hockey';
+  stall?: 'frozen' | 'silent' | null;             // NFL and NHL, why it is paused: the feed's clock and score stopped, or no answer
   status: SquareBingoLiveStatus;
   label: 'Live, not final';
   lastUpdateAt: string | null;
@@ -9225,6 +9227,8 @@ export function squareBingoVoidLabel(reason: string): string {
       return 'The box score didn’t include the stat this square needs.';
     case 'quarters-missing':
       return 'Waiting on the score by quarter.';
+    case 'periods-missing':
+      return 'Waiting on the score by period.';
     case 'not-in-box-score':
       return 'This square needs play-by-play, which this game’s box score doesn’t have.';
     default:

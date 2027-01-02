@@ -31,17 +31,17 @@
 // THE BINGO RULES ARE THE HOME PAGE'S (pickBingoDay, dayWord, bingoWhen), not a copy:
 // college games first, NBA only on a day with no college game left, and today /
 // tonight / a weekday by the first game's start. NFL games have their own list under the
-// basketball one (BingoDay.nfl), and the button goes to them only after every basketball
+// basketball one (BingoDay.others), as do NHL games, and the button goes to them only after every basketball
 // game in the list is carded.
 //
 // Buttons: play/play-links.ts. Signed out, sign-up and then on to the game; signed in,
 // straight to it. On localhost, ?mock=<scenario> shows every state (home/home-mock.ts).
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { EventListItem, OpenToday, teamLabel } from '../api';
 import { useAuth } from '../auth-context';
-import { BingoDay, bingoDayGames, bingoWhen, dayWord, homeSource, pickBingoDay } from '../home/home-data';
+import { BingoDay, bingoDayGames, BingoSport, bingoSportOf, bingoWhen, dayWord, homeSource, pickBingoDay } from '../home/home-data';
 import { startWord } from '../start-words';
 import { useTipClock } from './cards-open';
 import { bingoCardPath, playHref } from './play-links';
@@ -133,10 +133,10 @@ function BingoCard({ day, now, href, points }: {
   // Games the fan can still get a card for first, then the ones they hold ("Card in").
   const next = nextBingoGame(day);
   const target = next ?? first;
-  const nfl = day.nfl;
-  const words = `${day.league === 'cbb' ? 'college' : day.league.toUpperCase()}${nfl && nfl.day === day.day ? ' and NFL' : ''}`;
-  const closes = nfl ? 'tip-off, or kickoff for the NFL' : startWord(first.sport);
-  const list = (all: EventListItem[], sport: 'basketball' | 'football') => {
+  const joined = (xs: string[], word: string, comma = '') => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')}${comma} ${word} ${xs[xs.length - 1]}`);
+  const words = joined([day.league === 'cbb' ? 'college' : day.league.toUpperCase(), ...day.others.filter((o) => o.day === day.day).map((o) => o.name)], 'and');
+  const closes = joined([startWord(first.sport), ...day.others.map((o) => `${startWord(o.sport)} for the ${o.name}`)], 'or', ',');
+  const list = (all: EventListItem[], sport: BingoSport) => {
     const shown = [...all.filter((g) => !holds(g)), ...all.filter(holds)].slice(0, BINGO_GAMES);
     const more = all.length - shown.length;
     return (
@@ -176,13 +176,13 @@ function BingoCard({ day, now, href, points }: {
           A card for one of {possessive(word)} {words} games. Each square is something that could happen in it. Hit five in a row and you&rsquo;ve got bingo.
         </p>
         <p className="pbingo-cost">{cost} <span className="pgame-closes">Cards close at {closes}.</span></p>
-        {list(day.games, day.league === 'nfl' ? 'football' : 'basketball')}
-        {nfl && (
-          <>
-            <p className="play-bingo-sub">NFL</p>
-            {list(nfl.games, 'football')}
-          </>
-        )}
+        {list(day.games, bingoSportOf(day.league))}
+        {day.others.map((o) => (
+          <Fragment key={o.league}>
+            <p className="play-bingo-sub">{o.name}</p>
+            {list(o.games, o.sport)}
+          </Fragment>
+        ))}
         <div className="pbingo-cta">
           {next
             ? <Link href={href(`${bingoCardPath(next.id)}?deal=1`)} className="pubhome-btn-primary-lg" aria-label={`Get my free card for ${matchup(next)}`}>Get my free card</Link>

@@ -115,8 +115,8 @@ function resultWords(r: Settled | null, pushesFill: boolean, kind: ExactFill): s
     case 'push':
       return exactWords(kind, pushesFill);
     case 'void':
-      // An NFL quarter square whose quarters are not in yet: it settles when they are, so it is not void.
-      if (r.voidReason === 'quarters-missing') return squareBingoVoidLabel(r.voidReason);
+      // An NFL quarter or NHL period square whose scores are not in yet: it settles when they are, so it is not void.
+      if (r.voidReason === 'quarters-missing' || r.voidReason === 'periods-missing') return squareBingoVoidLabel(r.voidReason);
       return `Void — ${squareBingoVoidLabel(r.voidReason)}`;
   }
 }

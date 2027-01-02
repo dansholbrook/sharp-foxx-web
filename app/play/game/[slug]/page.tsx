@@ -163,9 +163,12 @@ export default function GameExplainerPage() {
 
         <section className="pubhome-section" aria-labelledby="how-title">
           <h2 id="how-title" className="pubhome-section-title pubhome-section-title--sm">How it works</h2>
-          <ol className="game-explain-steps">{STEPS[slug].map((s) => <li key={s}>{s}</li>)}</ol>
+          <ol className="game-explain-steps">{STEPS[slug].map((s) => <li key={s}>{slug === 'bingo' && bingoDayGames(day).some((g) => g.bingo?.league === 'nhl') ? s.replace('a basketball game before it tips off', 'a game before it starts') : s}</li>)}</ol>
           {slug === 'bingo' && bingoDayGames(day).some((g) => g.bingo?.league === 'nfl') && (
             <p className="pubhome-muted">NFL cards: overtime isn’t part of the fourth quarter. Every square that isn’t about a quarter counts it.</p>
+          )}
+          {slug === 'bingo' && bingoDayGames(day).some((g) => g.bingo?.league === 'nhl') && (
+            <p className="pubhome-muted">NHL cards: a shootout win counts as one goal for the winning team, and for no player. Overtime isn’t part of the third period. Every square that isn’t about a period counts it.</p>
           )}
         </section>
 
