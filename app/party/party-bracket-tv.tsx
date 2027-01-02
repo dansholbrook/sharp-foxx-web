@@ -13,6 +13,7 @@
 // join): it goes only when the host closes the party to new guests.
 import type { Party } from '../api';
 import { placeWord } from '../bracket/award-words';
+import { standingsTime } from '../bracket/standings-time';
 import { useShareUrl } from './host-tools';
 import { bracketLabel, bracketsWord, closesWords, num, type PartyBracketOne } from './party-bracket';
 import { spokenLink } from './party-words';
@@ -93,7 +94,7 @@ function Standings({ one: { b, s }, titled, rows, small }: { one: PartyBracketOn
   return (
     <section className={`ptv-brk__one${small ? ' is-small' : ''}`}>
       {titled && <h2 className="ptv-bingo-head">{bracketLabel(b)}</h2>}
-      {s.rows.length === 0 ? <p className="ptv-mid">Nobody here made one.</p> : (
+      {s.updatedAt === null ? <p className="ptv-mid">{standingsTime(s)}</p> : s.rows.length === 0 ? <p className="ptv-mid">Nobody here made one.</p> : (
         <ol className="ptv-brk__rows">{s.rows.slice(0, rows).map((r) => (
           <li key={r.entryId}>
             <span className="ptv-brk__place">{placeWord(r)}</span>
@@ -103,7 +104,7 @@ function Standings({ one: { b, s }, titled, rows, small }: { one: PartyBracketOn
           </li>))}
         </ol>
       )}
-      {more > 0 && <p className="ptv-mid">and {num(more)} more</p>}
+      {(more > 0 || (s.updatedAt && !small && b.status !== 'final')) && <p className="ptv-mid">{[more > 0 && `and ${num(more)} more`, s.updatedAt && !small && b.status !== 'final' && standingsTime(s)].filter(Boolean).join(' · ')}</p>}
     </section>
   );
 }

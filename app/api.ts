@@ -5595,6 +5595,8 @@ export interface NflBracketMe {
   // score: the BRACKET SCORE, and maxPoints the most it can still reach (both null until picks close).
   // won: the POINTS this bracket won, null until they are paid. Never the same number, never added up.
   bigGameTotal: number | null; savedAt: string | null; score: number | null; maxPoints: number | null; won: number | null;
+  // The saved standings score and maxPoints come from, once picks close (see NflBracketStandings).
+  updatedAt?: string | null; updating?: boolean;
 }
 // The points fans can win. Nothing here is part of a bracket score. places: 1st, 2nd, 3rd...;
 // topPercent/topPoints: everyone else that high; bestPoints: every fan with the best score
@@ -5618,6 +5620,9 @@ export interface NflBracketRow {
 export interface NflBracketStandings {
   closed: boolean; entries: number; group: { id: string; name: string } | null; bigGameTotal?: number | null; exact?: boolean;
   rows: NflBracketRow[]; me: Omit<NflBracketRow, 'canStillWin'> | null; message?: string;
+  // Worked out once after a score changes, and saved. updating: a newer set is on its way, and these
+  // are the last ones, from updatedAt (null = the first ones are still coming, and rows is empty).
+  updatedAt?: string | null; updating?: boolean;
 }
 export interface NflBracketSave { picks: { slot: number; teamId: string }[]; bigGameTotal?: number }
 export const getNflBracket = (token: string | null) => authGet<NflBracketView>('/brackets/nfl', token);

@@ -19,6 +19,7 @@
 // (sessionStorage) while the fan joins, and are here when they come back.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { lookAgainMs, standingsTime } from './standings-time';
 import {
   etDateTime, getNflBracket, getNflBracketCard, getNflBracketEntry, getNflBracketStandings, NflBracket, NflBracketMe,
   NflBracketStandings, NflBracketTeam, NflBracketView as NflBracketViewT, NflPickResult, saveNflBracket,
@@ -216,7 +217,7 @@ function Standing({ b, saved, editing, onEdit }: { b: NflBracket; saved: boolean
     head = `Bracket score: ${num(me.score ?? 0)}`;
     won = b.status === 'final' ? me.won ?? 0 : null;
     lines = [
-      b.status === 'final' ? '' : alive ? `It can still reach ${num(me.maxPoints!)}.` : 'It can’t go any higher.',
+      b.status === 'final' || me.maxPoints === null ? '' : alive ? `It can still reach ${num(me.maxPoints!)}.` : 'It can’t go any higher.',
       b.status === 'final' ? '' : `Points are won by the top brackets, and added about ${b.payAfterHours === 24 ? 'a day' : `${b.payAfterHours} hours`} after the Big Game.`,
       champ ? `Your Big Game pick: ${champ.name}${me.results[BIG_GAME] === 'out' ? ' (out)' : ''}.` : '',
     ].filter(Boolean);
@@ -359,9 +360,15 @@ function Board({ b, token }: { b: NflBracket; token: string | null }) {
   const [err, setErr] = useState<string | null>(null);
   const [seeing, setSeeing] = useState<NflBracketMe | null>(null);
   useEffect(() => {
-    let live = true;
-    getNflBracketStandings(token, b.id, { group: group ?? undefined }).then((x) => live && setS(x), (e) => live && setErr(e instanceof Error ? e.message : String(e)));
-    return () => { live = false; };
+    let live = true; let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = (tries: number) => getNflBracketStandings(token, b.id, { group: group ?? undefined }).then((x) => {
+      if (!live) return;
+      setS(x); setErr(null);
+      const soon = lookAgainMs([x], tries);
+      if (soon !== null) timer = setTimeout(() => void load(tries + 1), soon);
+    }, (e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
+    void load(0);
+    return () => { live = false; clearTimeout(timer); };
   }, [token, b.id, group, b.games]);
   const name = (id: string | null) => b.teams.find((t) => t.teamId === id)?.shortName ?? '—';
   return (
@@ -376,8 +383,9 @@ function Board({ b, token }: { b: NflBracket; token: string | null }) {
       {err && <p className="error" role="alert">{fanError(err)}</p>}
       {s && (
         <>
-          <p className="brk-count"><b>{num(s.entries)}</b> {s.entries === 1 ? 'bracket' : 'brackets'}</p>
-          <p className="brk-board__head" aria-hidden="true">Bracket score</p>
+          {s.updatedAt !== null && <p className="brk-count"><b>{num(s.entries)}</b> {s.entries === 1 ? 'bracket' : 'brackets'}</p>}
+          {standingsTime(s) && <p className="brk-fine" role="status">{standingsTime(s)}</p>}
+          {s.rows.length > 0 && <p className="brk-board__head" aria-hidden="true">Bracket score</p>}
           <ol className="brk-board">
             {s.rows.map((r) => (
               <li key={r.entryId} className={r.isMe ? 'is-me' : ''}>
