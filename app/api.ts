@@ -5511,6 +5511,7 @@ export interface SurvivorPicks {
   contestStatus: ContestStatus;
   alive: number;
   eliminated: number;
+  updatedAt?: string | null; updating?: boolean;   // when those two were worked out; true while newer ones are on their way
   rounds: SurvivorRound[];
   // Refuses when the caller covers a game they could still pick — see
   // EntryAdvisory. A fact about the BOARD, not about one round: rendered once
@@ -5564,6 +5565,8 @@ export interface WeeklyGame { eventId: string; scheduledAt: string; open: boolea
 export interface WeeklyRun {
   contestId: string; title: string; startsOn: string; week: number; weekKey: string | null; lastTip: string | null;
   state: 'playing' | 'settling' | 'over'; noWinner: boolean; entryOpen: boolean; entryClosesAt: string | null; entrants: number; stillIn: number;
+  // When who is in and out was last worked out. updating: a result is in, and newer ones are on their way.
+  updatedAt?: string; updating?: boolean;
   me: WeeklyMe | null; games: WeeklyGame[];
   lastWeek: { week: number; through: number; out: number; noPick: number;
     picks: { team: string; outcome: SurvivorOutcome; fans: number; teamScore: number | null; opponentScore: number | null; opponent: string | null }[] } | null;

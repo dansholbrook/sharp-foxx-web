@@ -22,7 +22,8 @@
 // that when not entered); nothing here is money. Mobile-first — the round timeline
 // stacks clean at 390px and the two team buttons per game are thumb-sized.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { beingAdded, lookAgainMs } from '../../bracket/standings-time';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../auth-context';
 import { useAgeGate } from '../../age-gate';
 import { usePoints } from '../../points-context';
@@ -472,6 +473,16 @@ export function SurvivorBoard({
     return () => clearInterval(timer);
   }, [live, token, refresh]);
 
+  // A result is in and the counts are being redone: look again in a few seconds, for a minute at most.
+  const tries = useRef(0);
+  useEffect(() => {
+    if (!picks?.updating) { tries.current = 0; return; }
+    const ms = lookAgainMs([{ closed: true, updatedAt: picks.updatedAt ?? undefined, updating: true }], tries.current);
+    if (ms === null) return;
+    const timer = setTimeout(() => { tries.current += 1; void refresh(); }, ms);
+    return () => clearTimeout(timer);
+  }, [picks, refresh]);
+
   // Resolve the events index on demand (the first round opened).
   const ensureEvents = useCallback(async () => {
     if (!token || eventsById || loadingEvents) return;
@@ -628,6 +639,7 @@ export function SurvivorBoard({
           <span className="survivor-counts__sep">·</span>
           <span className="survivor-counts__out">{picks.eliminated} out</span>
         </div>
+        {picks.updating && picks.updatedAt && <p className="muted" aria-live="polite">{beingAdded(picks.updatedAt)}</p>}
       </header>
 
       {/* ---- The conflict refusal, ONCE, between the standing and the timeline.

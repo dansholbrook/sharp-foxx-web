@@ -15,6 +15,7 @@ import Link from 'next/link';
 import {
   enterContest, etDateKey, etDateTime, getWeeklySurvivor, submitSurvivorPick, WeeklyGame, WeeklyRun, WeeklySide, WeeklySurvivor, withdrawContest,
 } from '../api';
+import { beingAdded, lookAgainMs } from '../bracket/standings-time';
 import { AgeGateDeclinedError, useAgeGate } from '../age-gate';
 import { useAuth } from '../auth-context';
 import { BackLink } from '../back-link';
@@ -64,6 +65,15 @@ export function WeeklySurvivorView({ run: runId, onOff }: { run?: string; onOff:
 
   const run = view?.run ?? null;
   const me = run?.me ?? null;
+  // A result is in and the standings are being redone: look again in a few seconds, for a minute at most.
+  const tries = useRef(0);
+  useEffect(() => {
+    if (!run?.updating) { tries.current = 0; return; }
+    const ms = lookAgainMs([{ closed: true, updatedAt: run.updatedAt, updating: true }], tries.current);
+    if (ms === null) return;
+    const timer = setTimeout(() => { tries.current += 1; void load(true); }, ms);
+    return () => clearTimeout(timer);
+  }, [view, run?.updating, run?.updatedAt, load]);
   const canPick = !!run && run.state === 'playing' && (me ? me.state === 'in' && !me.pick?.locked : run.entryOpen);
   const showGames = canPick && (!me?.pick || changing);
   const takes = (g: WeeklyGame) => g.open && Date.parse(g.scheduledAt) > now;
@@ -244,6 +254,7 @@ function StillIn({ run }: { run: WeeklyRun }) {
     <section className="pubhome-section" aria-labelledby="surv-in">
       <h2 id="surv-in" className="pubhome-section-title">{over ? 'Who won' : 'Who’s still in'}</h2>
       {!over && <p className="surv-count"><b>{num(run.stillIn)}</b> of {fans(run.entrants)}</p>}
+      {run.updating && run.updatedAt && <p className="surv-fine" aria-live="polite">{beingAdded(run.updatedAt)}</p>}
       <ul className="surv-rows">
         {rows.map((f, i) => (
           <li key={i}>
